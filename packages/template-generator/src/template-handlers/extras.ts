@@ -18,11 +18,6 @@ export async function processExtrasTemplates(
 
   processPnpmWorkspaceConfig(vfs, config);
 
-  if (config.packageManager === "bun" && hasNative) {
-    const bunConfig = vfs.readFile("bunfig.toml") ?? "";
-    vfs.writeFile("bunfig.toml", `${bunConfig}[install]\nlinker = "hoisted"\n`);
-  }
-
   if (config.packageManager === "pnpm" && (hasNative || hasNuxt)) {
     processSingleTemplate(vfs, templates, "extras/_npmrc", ".npmrc", config);
   }
