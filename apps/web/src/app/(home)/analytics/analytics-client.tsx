@@ -351,7 +351,8 @@ export function AnalyticsClient({
   initialDailyStats: FunctionReturnType<typeof api.analytics.getDailyStats>;
   initialMonthlyStats: FunctionReturnType<typeof api.analytics.getMonthlyStats>;
 }) {
-  const stats = useQuery(api.analytics.getStats, {}) ?? initialStats;
+  const liveStats = useQuery(api.analytics.getStats, {});
+  const stats = liveStats === undefined ? initialStats : liveStats;
   const dailyStats = useQuery(api.analytics.getDailyStats, { days: 30 }) ?? initialDailyStats;
   const monthlyStats = useQuery(api.analytics.getMonthlyStats, {}) ?? initialMonthlyStats;
   const connectionState = useConvexConnectionState();

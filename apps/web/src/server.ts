@@ -54,8 +54,14 @@ function readRoute(request: Request, pathname: string) {
     );
   }
   if (area === "og" && name === "site" && rest.length === 1) {
+    let page: string;
+    try {
+      page = decodeURIComponent(rest[0]!);
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
     return import("@/app/og/site/[page]/route").then(({ GET }) =>
-      GET(request, { params: { page: rest[0]! } }),
+      GET(request, { params: { page } }),
     );
   }
 }

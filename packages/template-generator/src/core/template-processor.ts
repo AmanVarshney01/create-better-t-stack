@@ -3,7 +3,6 @@ import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
 import { PRECOMPILED_TEMPLATES, PRECOMPILED_PARTIALS } from "../templates-precompiled.generated";
-import { EMBEDDED_TEMPLATES } from "../templates.generated";
 import { templatePartials } from "./template-partials";
 
 Handlebars.registerHelper("eq", (a, b) => a === b);
@@ -119,10 +118,9 @@ export function processTemplateString(
   context: ProjectConfig,
   templatePath?: string,
 ): string {
-  if (templatePath && EMBEDDED_TEMPLATES.get(templatePath) === content) {
-    const spec = PRECOMPILED_TEMPLATES.get(templatePath);
-    return spec ? Handlebars.template(spec)(context) : content;
-  }
+  if (!content.includes("{{")) return content;
+  const prepared = templatePath ? PRECOMPILED_TEMPLATES.get(templatePath) : undefined;
+  if (prepared?.[0] === content) return Handlebars.template(prepared[1])(context);
   return Handlebars.compile(content)(context, { partials: templatePartials });
 }
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getDocumentationMarkdownUrl } from "@/lib/agent-content";
 import type { Metadata } from "@/lib/metadata";
+import { SITE_URL } from "@/lib/site";
 import { getPageImage, source } from "@/lib/source";
 
 export const loadDocsPage = createServerFn()
@@ -13,11 +14,6 @@ export const loadDocsPage = createServerFn()
     if (!page) throw notFound();
 
     const { title, description, author, date, full } = page.data;
-    const toc = page.data.toc.map(({ title, url, depth }) => ({
-      title: String(title),
-      url,
-      depth,
-    }));
     return {
       path: page.path,
       url: page.url,
@@ -25,7 +21,6 @@ export const loadDocsPage = createServerFn()
       description,
       author,
       date,
-      toc,
       full,
       image: getPageImage(page).url,
     };
@@ -45,6 +40,7 @@ export function docsMetadata(page: DocPageData): Metadata {
       title: page.title,
       description: page.description,
       type: "article",
+      url: new URL(page.url, SITE_URL).href,
       images: [{ url: page.image }],
     },
     twitter: {

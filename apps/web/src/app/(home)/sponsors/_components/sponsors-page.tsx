@@ -119,6 +119,7 @@ function SpecialSponsorCard({ sponsor }: { sponsor: Sponsor }) {
       </div>
       <div className="flex flex-1 gap-4 p-4">
         <img
+          loading="lazy"
           src={sponsor.avatarUrl}
           alt={sponsor.name}
           width={112}
@@ -162,6 +163,7 @@ function SponsorCard({ sponsor }: { sponsor: Sponsor }) {
       </div>
       <div className="flex gap-4 p-4">
         <img
+          loading="lazy"
           src={sponsor.avatarUrl}
           alt={sponsor.name}
           width={100}
@@ -203,6 +205,7 @@ function BackerChip({ sponsor }: { sponsor: Sponsor }) {
       })}
     >
       <img
+        loading="lazy"
         src={sponsor.avatarUrl}
         alt={sponsor.name}
         width={28}
@@ -234,6 +237,7 @@ function PastSponsorRow({ sponsor }: { sponsor: Sponsor }) {
       })}
     >
       <img
+        loading="lazy"
         src={sponsor.avatarUrl}
         alt={sponsor.name}
         width={36}

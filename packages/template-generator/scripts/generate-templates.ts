@@ -41,7 +41,7 @@ async function generateTemplates() {
       const content = fs.readFileSync(fullPath, "utf-8");
       if (normalizedPath.endsWith(".hbs") && content.includes("{{")) {
         precompiled.push(
-          `  [${JSON.stringify(normalizedPath)}, ${Handlebars.precompile(content)}]`,
+          `  [${JSON.stringify(normalizedPath)}, [${JSON.stringify(content)}, ${Handlebars.precompile(content)}]]`,
         );
       }
       const escapedContent = content
@@ -73,7 +73,7 @@ export const TEMPLATE_COUNT = ${files.length};
 // @ts-nocheck
 import type { TemplateSpecification } from "handlebars";
 
-export const PRECOMPILED_TEMPLATES: Map<string, TemplateSpecification> = new Map([
+export const PRECOMPILED_TEMPLATES: Map<string, [source: string, spec: TemplateSpecification]> = new Map([
 ${precompiled.join(",\n")}
 ]);
 

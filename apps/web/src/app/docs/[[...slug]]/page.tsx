@@ -1,26 +1,42 @@
+import type { TOCItemType } from "fumadocs-core/toc";
 import collections from "fumadocs-mdx:collections/browser";
 import * as FilesComponents from "fumadocs-ui/components/files";
 import * as TabsComponents from "fumadocs-ui/components/tabs";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import defaultMdxComponents from "fumadocs-ui/mdx";
+import type { ReactNode } from "react";
 
 import { LLMCopyButton, ViewOptions } from "@/components/ai/page-actions";
 import { getDocumentationMarkdownUrl } from "@/lib/agent-content";
 import type { DocPageData } from "@/lib/docs-page";
 
-const Content = collections.docs.createClientLoader<{}>({
+const Content = collections.docs.createClientLoader<{ page: DocPageData }>({
   id: "docs",
-  component: ({ default: MDX }) => (
-    <MDX components={{ ...defaultMdxComponents, ...TabsComponents, ...FilesComponents }} />
+  component: ({ default: MDX, toc }, { page }) => (
+    <Article page={page} toc={toc}>
+      <MDX components={{ ...defaultMdxComponents, ...TabsComponents, ...FilesComponents }} />
+    </Article>
   ),
 });
 
 export default function Page({ page }: { page: DocPageData }) {
   const MDX = Content.getComponent(page.path);
+  return <MDX page={page} />;
+}
+
+function Article({
+  page,
+  toc,
+  children,
+}: {
+  page: DocPageData;
+  toc: TOCItemType[];
+  children: ReactNode;
+}) {
   const markdownUrl = getDocumentationMarkdownUrl(page.url);
 
   return (
-    <DocsPage toc={page.toc} tableOfContent={{ style: "clerk" }} full={page.full}>
+    <DocsPage toc={toc} tableOfContent={{ style: "clerk" }} full={page.full}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
       {page.author && (
@@ -53,9 +69,7 @@ export default function Page({ page }: { page: DocPageData }) {
           githubUrl={`https://github.com/AmanVarshney01/create-better-t-stack/blob/main/apps/web/content/docs/${page.path}`}
         />
       </div>
-      <DocsBody className="[&_:not(pre)>code]:wrap-break-word">
-        <MDX />
-      </DocsBody>
+      <DocsBody className="[&_:not(pre)>code]:wrap-break-word">{children}</DocsBody>
     </DocsPage>
   );
 }

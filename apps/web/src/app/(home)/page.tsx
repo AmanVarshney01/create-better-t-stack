@@ -25,9 +25,17 @@ export const metadata: Metadata = {
 };
 
 export const loadPage = createServerFn().handler(async () => {
-  const sponsorsData = await fetchSponsors();
-  const fetchedTweets = await fetchQuery(api.testimonials.getTweets);
-  const fetchedVideos = await fetchQuery(api.testimonials.getVideos);
+  const [sponsorsData, fetchedTweets, fetchedVideos] = await Promise.all([
+    fetchSponsors(),
+    fetchQuery(api.testimonials.getTweets).catch((error) => {
+      console.error("Could not load tweet testimonials:", error);
+      return [];
+    }),
+    fetchQuery(api.testimonials.getVideos).catch((error) => {
+      console.error("Could not load video testimonials:", error);
+      return [];
+    }),
+  ]);
   const videos = fetchedVideos.map((v) => ({ embedId: v.embedId, title: v.title }));
   const tweets = fetchedTweets.map((t) => ({ tweetId: t.tweetId }));
 
