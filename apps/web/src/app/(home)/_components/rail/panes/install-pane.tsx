@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { track } from "@/lib/analytics";
@@ -89,20 +88,20 @@ export default function InstallPane() {
           Configure every option in the browser, then copy the generated command.
         </p>
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <Link
+          <a
             href="/new"
             onClick={() => track("home_cta", { target: "builder" })}
             className="builder-focus-ring font-mono text-[13px] text-primary transition-colors duration-150 hover:text-primary/70"
           >
             open builder -&gt;
-          </Link>
-          <Link
+          </a>
+          <a
             href="/docs/cli/agent-workflows#mcp"
             onClick={() => track("home_cta", { target: "mcp-docs" })}
             className="builder-focus-ring font-mono text-[13px] text-fd-muted-foreground transition-colors duration-150 hover:text-primary"
           >
             or run it as an MCP server -&gt;
-          </Link>
+          </a>
         </div>
       </div>
     </>

@@ -1,7 +1,6 @@
 "use client";
 
 import { Globe, Plus, Star } from "lucide-react";
-import Image from "next/image";
 import { FaGithub } from "react-icons/fa6";
 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -57,7 +56,7 @@ export function SpecialSponsorsPanel({ sponsors, compact = false }: SpecialSpons
                   />
                 }
               >
-                <Image
+                <img
                   src={entry.avatarUrl}
                   alt={entry.name}
                   width={64}
@@ -66,20 +65,18 @@ export function SpecialSponsorsPanel({ sponsors, compact = false }: SpecialSpons
                     "shrink-0 rounded-md border transition-colors duration-150 hover:border-primary",
                     compact ? "h-9 w-9" : "h-10 w-10",
                   )}
-                  unoptimized
                 />
               </HoverCardTrigger>
 
               <HoverCardContent align="start" sideOffset={8} className="bg-fd-background">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <Image
+                    <img
                       src={entry.avatarUrl}
                       alt={entry.name}
                       width={48}
                       height={48}
                       className="h-11 w-11 rounded border"
-                      unoptimized
                     />
                     <div className="min-w-0">
                       <h3 className="truncate font-mono text-[13px] leading-[1.55]">

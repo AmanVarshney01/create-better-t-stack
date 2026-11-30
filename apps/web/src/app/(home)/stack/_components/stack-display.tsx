@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Copy, Edit, Share2, Terminal } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -91,7 +90,7 @@ export function StackDisplay({ stackState }: StackDisplayProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href={editUrl} onClick={() => track("stack_edit", {})}>
+          <a href={editUrl} onClick={() => track("stack_edit", {})}>
             <button
               type="button"
               className="flex items-center gap-2 rounded border border-border bg-fd-background px-3 py-2 font-mono text-muted-foreground text-xs transition-all hover:border-muted-foreground/30 hover:bg-muted hover:text-foreground"
@@ -99,7 +98,7 @@ export function StackDisplay({ stackState }: StackDisplayProps) {
               <Edit className="h-3 w-3" />
               <span>./edit --stack</span>
             </button>
-          </Link>
+          </a>
 
           <ShareDialog stackUrl={stackUrl} stackState={stackState} page="stack">
             <button

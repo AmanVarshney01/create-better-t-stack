@@ -44,7 +44,9 @@
     "prebuild": "bun run generate-templates",
     "build": "tsdown",
     "prepublishOnly": "bun run build",
+    "predev": "bun run generate-templates",
     "dev": "tsdown --watch",
+    "pretypecheck": "bun run generate-templates",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,9 +1,11 @@
-import { RootProvider } from "fumadocs-ui/provider/next";
-import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { HeadContent, Scripts } from "@tanstack/react-router";
+import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import type { ReactNode } from "react";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 
 import Providers from "@/components/providers";
+import type { Metadata } from "@/lib/metadata";
 import {
   NPM_PACKAGE_URL,
   REPOSITORY_URL,
@@ -14,20 +16,6 @@ import {
 } from "@/lib/site";
 
 import "./global.css";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-geist",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-geist-mono",
-});
-
 const ogImage = `${SITE_URL}/og/site/home.png`;
 
 const structuredData = {
@@ -94,34 +82,6 @@ const structuredData = {
 export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_DESCRIPTION,
-  keywords: [
-    "TypeScript",
-    "project scaffolding",
-    "boilerplate",
-    "type safety",
-    "Drizzle",
-    "Prisma",
-    "hono",
-    "elysia",
-    "turborepo",
-    "trpc",
-    "orpc",
-    "turso",
-    "neon",
-    "Better-Auth",
-    "convex",
-    "monorepo",
-    "Better-T-Stack",
-    "create-better-t-stack",
-  ],
-  authors: [{ name: "Better-T-Stack Team" }],
-  creator: "Better-T-Stack",
-  publisher: "Better-T-Stack",
-  formatDetection: {
-    email: false,
-    telephone: false,
-  },
-  metadataBase: new URL(SITE_URL),
   openGraph: {
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
@@ -144,41 +104,24 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [ogImage],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-video-preview": -1,
-      "max-snippet": -1,
-    },
-  },
-  category: "Technology",
-  icons: {
-    icon: [
-      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-      { url: "/logo-light.svg", media: "(prefers-color-scheme: light)", type: "image/svg+xml" },
-      { url: "/logo-dark.svg", media: "(prefers-color-scheme: dark)", type: "image/svg+xml" },
-    ],
-    shortcut: "/favicon/favicon.svg",
-    apple: "/favicon/apple-touch-icon.png",
-  },
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1.0,
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={cn(geist.variable, geistMono.variable, "font-sans")}
-      suppressHydrationWarning
-    >
+    <html lang="en" className="font-sans" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="googlebot"
+          content="max-image-preview:large, max-video-preview:-1, max-snippet:-1"
+        />
+        <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/logo-light.svg" media="(prefers-color-scheme: light)" />
+        <link rel="icon" href="/logo-dark.svg" media="(prefers-color-scheme: dark)" />
+        <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+      </head>
       <body>
         <script
           type="application/ld+json"
@@ -199,6 +142,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         >
           <Providers>{children}</Providers>
         </RootProvider>
+        <Scripts />
       </body>
     </html>
   );

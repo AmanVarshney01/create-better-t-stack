@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
-import { loadStackParams, serializeStackParams } from "@/lib/stack-url-state";
+import { type LoadedStackState, serializeStackParams } from "@/lib/stack-url-state";
 import {
   generateStackOgImageUrl,
   generateStackSharingUrl,
@@ -11,12 +11,7 @@ import {
 
 import { StackDisplay } from "./_components/stack-display";
 
-interface StackPageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
-
-export async function generateMetadata({ searchParams }: StackPageProps): Promise<Metadata> {
-  const params = await loadStackParams(searchParams);
+export function stackMetadata(params: LoadedStackState): Metadata {
   const projectName = params.projectName || "my-better-t-app";
   const title = `${projectName} – Better-T-Stack`;
   const description = generateStackSummary(params);
@@ -49,9 +44,7 @@ export async function generateMetadata({ searchParams }: StackPageProps): Promis
   };
 }
 
-export default async function StackPage({ searchParams }: StackPageProps) {
-  const stackState = await loadStackParams(searchParams);
-
+export default function StackPage({ stackState }: { stackState: LoadedStackState }) {
   return (
     <Suspense>
       <StackDisplay stackState={stackState} />

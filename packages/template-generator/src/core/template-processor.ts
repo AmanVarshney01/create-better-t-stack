@@ -2,6 +2,9 @@ import { type ProjectConfig, usesAlchemyManagedDatabase } from "@better-t-stack/
 import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
+import { PRECOMPILED_TEMPLATES, PRECOMPILED_PARTIALS } from "../templates-precompiled.generated";
+import { templatePartials } from "./template-partials";
+
 Handlebars.registerHelper("eq", (a, b) => a === b);
 Handlebars.registerHelper("ne", (a, b) => a !== b);
 Handlebars.registerHelper("and", (...args) => args.slice(0, -1).every(Boolean));
@@ -106,51 +109,19 @@ Handlebars.registerHelper(
     (frontend.includes("nuxt") || frontend.includes("svelte")),
 );
 
-const getServerUrlSource = `{{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-function getServerUrl(url: string) {
-	const processEnv = typeof process === "undefined" ? undefined : process.env;
-	if (typeof window === "undefined" && processEnv?.SERVER_URL) {
-{{#if (eq webDeploy "vercel")}}
-		return new URL("api", processEnv.SERVER_URL).toString().replace(/\\/$/, "");
-{{else}}
-		return processEnv.SERVER_URL.endsWith("/")
-			? processEnv.SERVER_URL.slice(0, -1)
-			: processEnv.SERVER_URL;
-{{/if}}
-	}
-
-{{#if (eq webDeploy "vercel")}}
-	const normalized = url.endsWith("/") ? url.slice(0, -1) : url;
-
-	if (!normalized.startsWith("/")) {
-		return normalized;
-	}
-
-	if (typeof window !== "undefined") {
-		return \`\${window.location.origin}\${normalized}\`;
-	}
-
-	const vercelUrl =
-		processEnv?.VERCEL_ENV === "production"
-			? (processEnv?.VERCEL_PROJECT_PRODUCTION_URL ?? processEnv?.VERCEL_URL)
-			: (processEnv?.VERCEL_URL ?? processEnv?.VERCEL_PROJECT_PRODUCTION_URL);
-	if (vercelUrl) {
-		const origin = vercelUrl.startsWith("http") ? vercelUrl : \`https://\${vercelUrl}\`;
-		return \`\${origin}\${normalized}\`;
-	}
-
-	return \`http://localhost:3000\${normalized}\`;
-{{else}}
-	return url.endsWith("/") ? url.slice(0, -1) : url;
-{{/if}}
+for (const [name, spec] of Object.entries(PRECOMPILED_PARTIALS)) {
+  Handlebars.registerPartial(name, Handlebars.template(spec));
 }
-{{/if}}`;
 
-Handlebars.registerPartial("getServerUrl", getServerUrlSource);
-Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("\t", "  "));
-
-export function processTemplateString(content: string, context: ProjectConfig): string {
-  return Handlebars.compile(content)(context);
+export function processTemplateString(
+  content: string,
+  context: ProjectConfig,
+  templatePath?: string,
+): string {
+  if (!content.includes("{{")) return content;
+  const prepared = templatePath ? PRECOMPILED_TEMPLATES.get(templatePath) : undefined;
+  if (prepared?.[0] === content) return Handlebars.template(prepared[1])(context);
+  return Handlebars.compile(content)(context, { partials: templatePartials });
 }
 
 export function isBinaryFile(filePath: string): boolean {

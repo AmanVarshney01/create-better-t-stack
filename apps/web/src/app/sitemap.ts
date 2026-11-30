@@ -1,7 +1,3 @@
-export const dynamic = "force-static";
-
-import type { MetadataRoute } from "next";
-
 import { SITE_URL } from "@/lib/site";
 import { source } from "@/lib/source";
 
@@ -18,7 +14,7 @@ const staticPages = [
   { path: "/privacy", priority: 0.4 },
 ] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default function sitemap() {
   const lastModified = new Date();
   const docsPages = source
     .getPages()

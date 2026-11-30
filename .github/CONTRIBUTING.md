@@ -81,10 +81,10 @@ This repository is organized as a monorepo containing:
    ```
 
 3. **Configure environment**
-   Copy the Convex URL from `packages/backend/.env.local` to `apps/web/.env`:
+   Copy the Convex URL from `packages/backend/.env.local` to `apps/web/.env.local`:
 
    ```
-   NEXT_PUBLIC_CONVEX_URL=http://127.0.0.1:3210/
+   VITE_CONVEX_URL=http://127.0.0.1:3210/
    ```
 
 4. **Set GitHub tokens**
@@ -99,7 +99,7 @@ This repository is organized as a monorepo containing:
    ```bash
    bun dev
    ```
-   This starts the Next.js development server for the documentation site.
+   This starts the TanStack Start development server for the documentation site.
 
 ## Contribution Guidelines
 

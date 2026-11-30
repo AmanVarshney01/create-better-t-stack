@@ -4,11 +4,9 @@ import type { ReactNode } from "react";
 import { baseOptions } from "@/app/layout.config";
 import { DocsSiteHeader } from "@/components/site-header";
 import { SpecialSponsorBanner } from "@/components/special-sponsor-banner";
-import { source } from "@/lib/source";
 
-const docsOptions: DocsLayoutProps = {
+const docsOptions: Omit<DocsLayoutProps, "tree"> = {
   ...baseOptions,
-  tree: source.pageTree,
   slots: {
     header: DocsSiteHeader,
   },
@@ -17,9 +15,15 @@ const docsOptions: DocsLayoutProps = {
   },
 };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({
+  children,
+  tree,
+}: {
+  children: ReactNode;
+  tree: DocsLayoutProps["tree"];
+}) {
   return (
-    <DocsLayout {...docsOptions} nav={{ ...baseOptions.nav, mode: "top" }}>
+    <DocsLayout {...docsOptions} tree={tree} nav={{ ...baseOptions.nav, mode: "top" }}>
       {children}
     </DocsLayout>
   );

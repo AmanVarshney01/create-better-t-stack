@@ -1,13 +1,10 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-
 import {
   agentPageSlugByPath,
   MARKDOWN_CONTENT_TYPE,
   MARKDOWN_NOT_FOUND,
 } from "@/lib/agent-content";
 
-function acceptsMarkdown(request: NextRequest) {
+function acceptsMarkdown(request: Request) {
   const ranges = request.headers
     .get("Accept")
     ?.split(",")
@@ -69,7 +66,7 @@ function acceptsMarkdown(request: NextRequest) {
   return markdownQuality > 0 && markdownQuality >= qualityFor("text/html");
 }
 
-function withAcceptVary(response: NextResponse) {
+export function withAcceptVary(response: Response) {
   const values = response.headers
     .get("Vary")
     ?.split(",")
@@ -83,41 +80,33 @@ function withAcceptVary(response: NextResponse) {
   return response;
 }
 
-function rewrite(request: NextRequest, pathname: string) {
-  const destination = request.nextUrl.clone();
-  destination.pathname = pathname;
-  return withAcceptVary(NextResponse.rewrite(destination));
-}
+export function markdownPath(request: Request) {
+  const pathname = new URL(request.url).pathname.replace(/\/$/, "") || "/";
 
-export function proxy(request: NextRequest) {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return NextResponse.next();
-  }
-
-  if (!acceptsMarkdown(request)) {
-    return withAcceptVary(NextResponse.next());
-  }
-
-  const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
+  if (!acceptsMarkdown(request)) return;
 
   if (pathname === "/") {
-    return rewrite(request, "/llms.txt");
+    return "/llms.txt";
   }
 
   if (pathname === "/docs") {
-    return rewrite(request, "/docs/index.mdx");
+    return "/docs/index.mdx";
   }
 
   if (pathname.startsWith("/docs/")) {
-    return rewrite(request, `${pathname}.mdx`);
+    return `${pathname}.mdx`;
   }
 
   const agentPageSlug = agentPageSlugByPath[pathname as keyof typeof agentPageSlugByPath];
   if (agentPageSlug) {
-    return rewrite(request, `/agent-content/${agentPageSlug}`);
+    return `/agent-content/${agentPageSlug}`;
   }
 
-  return new NextResponse(MARKDOWN_NOT_FOUND, {
+  return null;
+}
+
+export function markdownNotFound() {
+  return new Response(MARKDOWN_NOT_FOUND, {
     status: 404,
     headers: {
       "Cache-Control": "no-store",
@@ -127,7 +116,3 @@ export function proxy(request: NextRequest) {
     },
   });
 }
-
-export const config = {
-  matcher: ["/((?!api|mcp|_next/static|_next/image|agent-content|og|.*\\.[^/]+$).*)"],
-};

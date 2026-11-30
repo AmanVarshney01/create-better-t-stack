@@ -150,6 +150,8 @@
 }
 
 :root {
+  --font-geist: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
   --color-fd-primary: #8839ef;
   --color-fd-primary-foreground: #ffffff;
   --background: oklch(1 0 0);
@@ -397,7 +399,7 @@
 }
 
 :root {
-  /* Geist Mono ships without U+2500-259F: next/font/google exposes no symbols2 subset for it. */
+  /* Geist Mono ships without U+2500-259F: the font has no symbols2 subset. */
   --font-ascii:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, "DejaVu Sans Mono", "Liberation Mono",
     Consolas, "Courier New", monospace;
