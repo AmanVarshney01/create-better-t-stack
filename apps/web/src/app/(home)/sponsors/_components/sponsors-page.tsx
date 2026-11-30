@@ -1,6 +1,4 @@
 import { Archive, Globe, Heart, Star, Users } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import { FaGithub } from "react-icons/fa6";
 
 import { trackAttrs } from "@/lib/analytics";
@@ -120,13 +118,12 @@ function SpecialSponsorCard({ sponsor }: { sponsor: Sponsor }) {
         </div>
       </div>
       <div className="flex flex-1 gap-4 p-4">
-        <Image
+        <img
           src={sponsor.avatarUrl}
           alt={sponsor.name}
           width={112}
           height={112}
           className="@2xs:size-24 @sm:size-28 size-20 shrink-0 self-start rounded-[4px] border"
-          unoptimized
         />
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
           <div className="min-w-0">
@@ -164,13 +161,12 @@ function SponsorCard({ sponsor }: { sponsor: Sponsor }) {
         </span>
       </div>
       <div className="flex gap-4 p-4">
-        <Image
+        <img
           src={sponsor.avatarUrl}
           alt={sponsor.name}
           width={100}
           height={100}
           className="@2xs:size-20 @xs:size-24 size-16 shrink-0 self-start rounded-[4px] border"
-          unoptimized
         />
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
           <div className="min-w-0">
@@ -206,13 +202,12 @@ function BackerChip({ sponsor }: { sponsor: Sponsor }) {
         location: "sponsors",
       })}
     >
-      <Image
+      <img
         src={sponsor.avatarUrl}
         alt={sponsor.name}
         width={28}
         height={28}
         className="size-7 shrink-0 rounded-[4px] border"
-        unoptimized
       />
       <span className="wrap-anywhere text-[13px] text-fd-foreground leading-[1.55] transition-colors duration-150 group-hover:text-primary">
         {sponsor.name}
@@ -238,13 +233,12 @@ function PastSponsorRow({ sponsor }: { sponsor: Sponsor }) {
         location: "sponsors-past",
       })}
     >
-      <Image
+      <img
         src={sponsor.avatarUrl}
         alt={sponsor.name}
         width={36}
         height={36}
         className="size-9 shrink-0 rounded-[4px] border"
-        unoptimized
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -432,12 +426,12 @@ export function SponsorsPage({
                 {totalProjects.toLocaleString("en-US")}
               </span>{" "}
               projects since Dec 2025 alone. See{" "}
-              <Link
+              <a
                 href="/analytics"
                 className="builder-focus-ring text-primary transition-colors duration-150 hover:text-fd-foreground"
               >
                 CLI analytics
-              </Link>{" "}
+              </a>{" "}
               and{" "}
               <a
                 href="https://umami.amanv.cloud/share/pHvqHleyOl9PBfaK"

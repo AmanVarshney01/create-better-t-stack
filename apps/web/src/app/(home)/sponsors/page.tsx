@@ -1,9 +1,8 @@
-export const dynamic = "force-static";
-
 import { api } from "@better-t-stack/backend/convex/_generated/api";
-import { fetchQuery } from "convex/nextjs";
-import type { Metadata } from "next";
+import { createServerFn } from "@tanstack/react-start";
 
+import { fetchQuery } from "@/lib/convex";
+import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
 import { fetchSponsors } from "@/lib/sponsors";
 
@@ -36,10 +35,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function Sponsors() {
+export const loadPage = createServerFn().handler(async () => {
   const [sponsorsData, stats] = await Promise.all([
     fetchSponsors(),
     fetchQuery(api.analytics.getStats, {}),
   ]);
+  return { sponsorsData, stats };
+});
+
+export default function Sponsors({ sponsorsData, stats }: Awaited<ReturnType<typeof loadPage>>) {
   return <SponsorsPage sponsorsData={sponsorsData} totalProjects={stats?.totalProjects ?? 0} />;
 }

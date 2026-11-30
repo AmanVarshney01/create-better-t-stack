@@ -1,8 +1,6 @@
-import { NextResponse } from "next/server";
 import { fetchTweet, TwitterApiError, type Tweet } from "react-tweet/api";
+import curatedTweets from "virtual:curated-tweets";
 import { z } from "zod";
-
-export const revalidate = 86_400;
 
 type TweetEntityArrays = Partial<NonNullable<Tweet["entities"]>>;
 
@@ -17,25 +15,28 @@ type TweetWithEntities = {
 };
 
 type RouteContext = {
-  params: Promise<{
-    id: string;
-  }>;
+  params: { id: string };
 };
 
 export async function GET(_request: Request, { params }: RouteContext) {
-  const { id } = await params;
+  const { id } = params;
+
+  if (!/^[0-9]{1,40}$/.test(id)) return Response.json({ data: null }, { status: 404 });
+  if (Object.hasOwn(curatedTweets, id)) {
+    return Response.json({ data: normalizeTweet(curatedTweets[id]!) });
+  }
 
   try {
     const { data, notFound, tombstone } = await fetchTweet(id);
 
     if (notFound || tombstone || !data) {
-      return NextResponse.json({ data: null }, { status: 404 });
+      return Response.json({ data: null }, { status: 404 });
     }
 
-    return NextResponse.json({ data: normalizeTweet(data) });
+    return Response.json({ data: normalizeTweet(data) });
   } catch (error) {
     if (error instanceof TwitterApiError) {
-      return NextResponse.json(
+      return Response.json(
         {
           data: null,
           error: error.message,
@@ -45,7 +46,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     }
 
     console.error("Tweet fetch error:", error);
-    return NextResponse.json({ data: null, error: "Failed to fetch tweet" }, { status: 500 });
+    return Response.json({ data: null, error: "Failed to fetch tweet" }, { status: 500 });
   }
 }
 

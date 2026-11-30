@@ -1,7 +1,8 @@
 "use client";
 
 import { api } from "@better-t-stack/backend/convex/_generated/api";
-import { type Preloaded, useConvexConnectionState, usePreloadedQuery } from "convex/react";
+import { useConvexConnectionState, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 
 import {
@@ -342,17 +343,17 @@ const emptyData: AggregatedAnalyticsData = {
 };
 
 export function AnalyticsClient({
-  preloadedStats,
-  preloadedDailyStats,
-  preloadedMonthlyStats,
+  initialStats,
+  initialDailyStats,
+  initialMonthlyStats,
 }: {
-  preloadedStats: Preloaded<typeof api.analytics.getStats>;
-  preloadedDailyStats: Preloaded<typeof api.analytics.getDailyStats>;
-  preloadedMonthlyStats: Preloaded<typeof api.analytics.getMonthlyStats>;
+  initialStats: FunctionReturnType<typeof api.analytics.getStats>;
+  initialDailyStats: FunctionReturnType<typeof api.analytics.getDailyStats>;
+  initialMonthlyStats: FunctionReturnType<typeof api.analytics.getMonthlyStats>;
 }) {
-  const stats = usePreloadedQuery(preloadedStats);
-  const dailyStats = usePreloadedQuery(preloadedDailyStats);
-  const monthlyStats = usePreloadedQuery(preloadedMonthlyStats);
+  const stats = useQuery(api.analytics.getStats, {}) ?? initialStats;
+  const dailyStats = useQuery(api.analytics.getDailyStats, { days: 30 }) ?? initialDailyStats;
+  const monthlyStats = useQuery(api.analytics.getMonthlyStats, {}) ?? initialMonthlyStats;
   const connectionState = useConvexConnectionState();
   const [hasHydrated, setHasHydrated] = useState(false);
 

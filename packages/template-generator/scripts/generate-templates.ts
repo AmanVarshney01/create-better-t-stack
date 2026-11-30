@@ -2,14 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 import { glob } from "tinyglobby";
+
+import { templatePartials } from "../src/core/template-partials";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const TEMPLATES_DIR = path.join(__dirname, "../templates");
 const OUTPUT_FILE = path.join(__dirname, "../src/templates.generated.ts");
+const PRECOMPILED_OUTPUT_FILE = path.join(__dirname, "../src/templates-precompiled.generated.ts");
 const BINARY_OUTPUT_DIR = path.join(__dirname, "../templates-binary");
 
 async function generateTemplates() {
@@ -24,6 +28,7 @@ async function generateTemplates() {
 
   const entries: string[] = [];
   const binaryFiles: string[] = [];
+  const precompiled: string[] = [];
 
   for (const file of files) {
     const fullPath = path.join(TEMPLATES_DIR, file);
@@ -34,6 +39,11 @@ async function generateTemplates() {
       entries.push(`  ["${normalizedPath}", \`[Binary file]\`]`);
     } else {
       const content = fs.readFileSync(fullPath, "utf-8");
+      if (normalizedPath.endsWith(".hbs") && content.includes("{{")) {
+        precompiled.push(
+          `  [${JSON.stringify(normalizedPath)}, ${Handlebars.precompile(content)}]`,
+        );
+      }
       const escapedContent = content
         .replace(/\\/g, "\\\\")
         .replace(/`/g, "\\`")
@@ -41,6 +51,10 @@ async function generateTemplates() {
       entries.push(`  ["${normalizedPath}", \`${escapedContent}\`]`);
     }
   }
+
+  const partials = Object.entries(templatePartials).map(
+    ([name, source]) => `  ${name}: ${Handlebars.precompile(source)}`,
+  );
 
   const output = `// Auto-generated - DO NOT EDIT
 // Run 'bun run generate-templates' to regenerate
@@ -53,6 +67,21 @@ export const TEMPLATE_COUNT = ${files.length};
 `;
 
   fs.writeFileSync(OUTPUT_FILE, output);
+  fs.writeFileSync(
+    PRECOMPILED_OUTPUT_FILE,
+    `// Auto-generated - DO NOT EDIT
+// @ts-nocheck
+import type { TemplateSpecification } from "handlebars";
+
+export const PRECOMPILED_TEMPLATES: Map<string, TemplateSpecification> = new Map([
+${precompiled.join(",\n")}
+]);
+
+export const PRECOMPILED_PARTIALS: Record<string, TemplateSpecification> = {
+${partials.join(",\n")}
+};
+`,
+  );
 
   const stats = fs.statSync(OUTPUT_FILE);
   const sizeMB = (stats.size / (1024 * 1024)).toFixed(2);

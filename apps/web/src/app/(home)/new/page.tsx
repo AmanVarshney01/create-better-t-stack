@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import { createServerFn } from "@tanstack/react-start";
 import { Suspense } from "react";
 
+import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
 import { fetchSponsors } from "@/lib/sponsors";
 
@@ -33,9 +34,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function FullScreenStackBuilder() {
+export const loadPage = createServerFn().handler(async () => {
   const sponsorsData = await fetchSponsors();
 
+  return { sponsorsData };
+});
+
+export default function FullScreenStackBuilder({
+  sponsorsData,
+}: Awaited<ReturnType<typeof loadPage>>) {
   return (
     <Suspense>
       <div className="grid h-[calc(100svh-64px)] w-full flex-1 grid-cols-1 overflow-hidden">

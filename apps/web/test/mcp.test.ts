@@ -86,7 +86,7 @@ describe("hosted MCP over HTTP", () => {
     expect(plan.data?.files).toContain("package.json");
     expect(plan.data?.fileCount).toBeGreaterThan(10);
     expect(plan.data?.command).toBe("bun create better-t-stack@latest my-app --yes");
-    expect(plan.data?.builderUrl).toStartWith("https://www.better-t-stack.dev/new?");
+    expect(plan.data?.builderUrl).toStartWith("https://better-t-stack.dev/new?");
   });
 
   test("previews a generated file from the same config", async () => {

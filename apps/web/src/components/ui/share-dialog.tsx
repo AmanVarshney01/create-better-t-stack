@@ -2,7 +2,6 @@
 
 import { Check, Copy, Link2, QrCode, Share2, SquareTerminal, Terminal } from "lucide-react";
 import { useTheme } from "next-themes";
-import Image from "next/image";
 import QRCode from "qrcode";
 import React, { useEffect, useRef, useState } from "react";
 import { FaXTwitter } from "react-icons/fa6";
@@ -196,12 +195,12 @@ export function ShareDialog({ children, stackUrl, stackState, page }: ShareDialo
                 <span className="animate-pulse">rendering preview...</span>
               </div>
             )}
-            <Image
+            <img
               src={ogImageUrl}
               alt={`Social preview card for ${projectName}`}
               width={1200}
               height={630}
-              unoptimized
+
               onLoad={() => setPreviewLoaded(true)}
               className={cn(
                 "h-full w-full object-cover transition-opacity duration-300",
@@ -268,7 +267,7 @@ export function ShareDialog({ children, stackUrl, stackState, page }: ShareDialo
         {showQr && (
           <div className="flex flex-col items-center gap-2 rounded border border-border bg-muted/10 p-4">
             {qrCodeDataUrl ? (
-              <Image
+              <img
                 src={qrCodeDataUrl}
                 width={160}
                 height={160}

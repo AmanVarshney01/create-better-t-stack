@@ -43,6 +43,7 @@ yarn-error.log*
 .idea
 
 templates-binary
+packages/template-generator/src/templates-precompiled.generated.ts
 
 # opensrc - source code for packages
 opensrc/

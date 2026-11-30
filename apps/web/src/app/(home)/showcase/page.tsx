@@ -1,9 +1,8 @@
-export const dynamic = "force-static";
-
 import { api } from "@better-t-stack/backend/convex/_generated/api";
-import { fetchQuery } from "convex/nextjs";
-import type { Metadata } from "next";
+import { createServerFn } from "@tanstack/react-start";
 
+import { fetchQuery } from "@/lib/convex";
+import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
 
 import { ShowcasePage } from "./_components/showcase-page";
@@ -35,7 +34,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function Showcase() {
+export const loadPage = createServerFn().handler(async () => {
   const showcaseProjects = await fetchQuery(api.showcase.getShowcaseProjects);
+  return { showcaseProjects };
+});
+
+export default function Showcase({ showcaseProjects }: Awaited<ReturnType<typeof loadPage>>) {
   return <ShowcasePage showcaseProjects={showcaseProjects} />;
 }

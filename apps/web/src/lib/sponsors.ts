@@ -4,9 +4,7 @@ const SPONSORS_URL = "https://sponsors.better-t-stack.dev/sponsors.json";
 
 export async function fetchSponsors() {
   try {
-    const response = await fetch(SPONSORS_URL, {
-      next: { revalidate: 3600 },
-    });
+    const response = await fetch(SPONSORS_URL, { cf: { cacheTtl: 3600 } } as RequestInit);
 
     if (!response.ok) {
       throw new Error(`Failed to fetch sponsors: ${response.status}`);
