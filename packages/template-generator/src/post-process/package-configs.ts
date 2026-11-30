@@ -47,7 +47,7 @@ type PackageManagerConfig = {
 type DesktopWebScript = "build" | "dev" | "generate";
 type WorkspacesConfig = NonNullable<PackageJson["workspaces"]>;
 
-const VITE_PLUS_VERSION = dependencyVersionMap["vite-plus"];
+const VITE_PLUS_CORE_VERSION = dependencyVersionMap["@voidzero-dev/vite-plus-core"];
 
 /**
  * Update all package.json files with proper names, scripts, and workspaces
@@ -295,14 +295,14 @@ function updateRootPackageJson(vfs: VirtualFileSystem, config: ProjectConfig): v
   if (hasVitePlus && packageManager !== "pnpm") {
     pkgJson.overrides = {
       ...pkgJson.overrides,
-      vite: `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_VERSION}`,
+      vite: `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`,
     };
     if (packageManager === "bun") {
       pkgJson.devDependencies = {
         ...pkgJson.devDependencies,
         vite: pkgJson.devDependencies?.vite?.startsWith("catalog:")
           ? pkgJson.devDependencies.vite
-          : `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_VERSION}`,
+          : `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`,
       };
     }
   }
@@ -757,7 +757,7 @@ function updateVitePlusPackages(vfs: VirtualFileSystem, config: ProjectConfig): 
   const webPkgPath = "apps/web/package.json";
   const webPkg = vfs.readJson<PackageJson>(webPkgPath);
 
-  const coreAlias = `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_VERSION}`;
+  const coreAlias = `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`;
   const rootPkg = vfs.readJson<PackageJson>("package.json");
   const catalogNames = new Set<string>();
   for (const pkg of [rootPkg, webPkg]) {

@@ -16,10 +16,10 @@ export const dependencyVersionMap = {
   // TS 7 removes the compiler API required by vue-tsc, svelte-check and our tooling.
   typescript: "^6.0.3",
 
-  "better-auth": "1.7.22",
-  "@better-auth/core": "1.7.22",
-  "@better-auth/drizzle-adapter": "1.7.22",
-  "@better-auth/expo": "1.7.22",
+  "better-auth": "1.7.29",
+  "@better-auth/core": "1.7.29",
+  "@better-auth/drizzle-adapter": "1.7.29",
+  "@better-auth/expo": "1.7.29",
 
   "@clerk/backend": "^3.27.0",
   "@clerk/express": "^2.1.88",
@@ -31,8 +31,8 @@ export const dependencyVersionMap = {
   "@clerk/tanstack-react-start": "^1.7.11",
   "@clerk/expo": "^4.15.1",
 
-  "drizzle-orm": "1.0.0-rc.5",
-  "drizzle-kit": "1.0.0-rc.5",
+  "drizzle-orm": "1.0.0-rc.6",
+  "drizzle-kit": "1.0.0-rc.6",
   // Intentional: drizzle-orm's planetscale-serverless driver still passes query params, which
   // @planetscale/database 2.0 rejects (drizzle-team/drizzle-orm#6398).
   "@planetscale/database": "^1.20.1",
@@ -71,7 +71,7 @@ export const dependencyVersionMap = {
   "@biomejs/biome": "^2.6.7",
 
   oxlint: "^1.93.0",
-  oxfmt: "^0.78.0",
+  oxfmt: "^0.81.0",
 
   husky: "^9.1.7",
   lefthook: "^2.2.2",
@@ -104,8 +104,9 @@ export const dependencyVersionMap = {
 
   turbo: "^2.11.11",
   nx: "^24.0.6",
-  "vite-plus": "1.6.0",
-  rolldown: "1.3.2",
+  "vite-plus": "1.8.0",
+  "@voidzero-dev/vite-plus-core": "8.3.8001",
+  rolldown: "1.3.4",
   unwasm: "^0.6.3",
 
   ai: "^7.0.170",
@@ -155,10 +156,10 @@ export const dependencyVersionMap = {
   "@tanstack/solid-query": "6.0.0-rc.6",
   "@tanstack/query-core": "5.107.1",
 
-  wrangler: "^4.161.0",
-  "@cloudflare/vite-plugin": "1.69.1",
+  wrangler: "^4.168.0",
+  "@cloudflare/vite-plugin": "1.70.2",
   "@opennextjs/cloudflare": "^1.20.17",
-  "@sveltejs/adapter-cloudflare": "^8.0.2",
+  "@sveltejs/adapter-cloudflare": "^9.0.1",
   "@sveltejs/adapter-node": "^6.0.2",
   "@sveltejs/adapter-vercel": "^7.0.3",
   "@cloudflare/workers-types": "^5.20261112.1",
@@ -189,9 +190,9 @@ export const dependencyVersionMap = {
   tsdown: "^0.23.7",
   zod: "^4.6.7",
 
-  "@polar-sh/better-auth": "^2.1.4",
+  "@polar-sh/better-auth": "^3.0.0",
   "@polar-sh/checkout": "^0.6.0",
-  "@polar-sh/sdk": "^1.1.0",
+  "@polar-sh/sdk": "^1.3.3",
   "@stripe/react-stripe-js": "^7.0.1",
   "@stripe/stripe-js": "^10.2.1",
 

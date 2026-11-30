@@ -378,6 +378,8 @@ Web deployment configuration:
 - `docker`: Self-hosted deployment with a Dockerfile and a root `docker-compose.yml`
 - `vercel`: Vercel Services deployment with a root `vercel.json`
 
+With `--web-deploy none`, SvelteKit projects use the automatic adapter, which detects Cloudflare Workers through `WORKERS_CI`. Projects that include Tauri or Electrobun use the static adapter. Use `--web-deploy cloudflare` to generate a Workers deployment with Alchemy. Cloudflare Pages requires a separate deployment setup.
+
 ```bash
 create-better-t-stack --web-deploy docker
 ```

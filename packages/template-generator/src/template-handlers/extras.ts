@@ -52,7 +52,7 @@ export function processPnpmWorkspaceConfig(vfs: VirtualFileSystem, config: Proje
     }
     workspace.overrides = {
       ...workspace.overrides,
-      "vite@*": `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["vite-plus"]}`,
+      "vite@*": `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`,
     };
   }
   if (config.frontend.includes("solid")) {
