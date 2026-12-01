@@ -1,6 +1,6 @@
-{{#unless (eq webDeploy "cloudflare")}}
+{{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
 import { varlockVitePlugin } from "@varlock/vite-integration";
-{{/unless}}
+{{/if}}
 {{#if (and (eq webDeploy "cloudflare") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
 import { fileURLToPath } from "node:url";
 {{/if}}
@@ -16,9 +16,9 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
     entries: ["src/**/*.{ts,tsx}"],
   },
   plugins: [
-{{#unless (eq webDeploy "cloudflare")}}
+{{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
     varlockVitePlugin({ ssrInjectMode: "{{#if (or (eq webDeploy "vercel") (eq webDeploy "prisma"))}}resolved-env{{else}}auto-load{{/if}}" }),
-{{/unless}}
+{{/if}}
     tailwindcss(),
     reactRouter(),
   ],

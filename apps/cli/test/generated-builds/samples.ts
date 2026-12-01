@@ -1065,9 +1065,38 @@ function expandBuildSample(sample: BuildSample): SelectedBuildSample[] {
   }));
 }
 
+const varlockSamples = new Set([
+  "tanstack-start-self-auth-todo",
+  "nuxt-auth-todo-ai",
+  "next-prisma-compute-artifact",
+  "sveltekit-default-pnpm",
+  "prisma-sveltekit-web",
+  "solid-v2-self-docker-pnpm",
+  "solid-v2-self-vercel-npm",
+  "workers-d1",
+  "expo-orpc-auth-todo",
+  "astro-prisma-compute-artifact",
+]);
+
 export function getSelectedBuildSamples() {
   const sampleFilter = process.env.BTS_BUILD_SAMPLE_FILTER;
-  const samples = buildSamples.flatMap(expandBuildSample);
+  const defaultSamples = buildSamples.flatMap(expandBuildSample);
+  const samples = [
+    ...defaultSamples,
+    ...defaultSamples
+      .filter((sample) => varlockSamples.has(sample.name))
+      .map((sample) => ({
+        ...sample,
+        name: `${sample.name}-varlock`,
+        config: {
+          ...sample.config,
+          addons: [
+            ...(sample.config.addons ?? []).filter((addon) => addon !== "none"),
+            "varlock" as const,
+          ],
+        },
+      })),
+  ];
   let selected = sampleFilter
     ? samples.filter((sample) => sample.name.includes(sampleFilter))
     : samples;

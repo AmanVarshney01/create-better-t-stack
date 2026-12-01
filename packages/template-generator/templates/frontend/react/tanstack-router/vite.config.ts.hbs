@@ -1,6 +1,6 @@
-{{#unless (eq webDeploy "cloudflare")}}
+{{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
 import { varlockVitePlugin } from "@varlock/vite-integration";
-{{/unless}}
+{{/if}}
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -14,9 +14,9 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   plugins: [
-{{#unless (eq webDeploy "cloudflare")}}
+{{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
     varlockVitePlugin({ ssrInjectMode: "auto-load" }),
-{{/unless}}
+{{/if}}
     tailwindcss(),
     tanstackRouter({
       target: "react",

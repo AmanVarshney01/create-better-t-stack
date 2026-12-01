@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { parseEnv } from "node:util";
 
 import { execa } from "execa";
 import fs from "fs-extra";
@@ -367,7 +368,12 @@ export async function bootAndValidateAxiomRuntime(sample: SelectedBuildSample, p
 
 /** Next.js on Prisma Compute freezes its env into the build, encrypted with this key. */
 export function prismaNextEnvKey(sample: SelectedBuildSample): string | undefined {
-  if (sample.config.webDeploy !== "prisma" || !sample.config.frontend?.includes("next")) return;
+  if (
+    !sample.config.addons?.includes("varlock") ||
+    sample.config.webDeploy !== "prisma" ||
+    !sample.config.frontend?.includes("next")
+  )
+    return;
   return "0".repeat(64);
 }
 
@@ -410,7 +416,10 @@ export async function bootAndValidatePrismaWebArtifact(
   const runtimeRoot = await fs.mkdtemp(path.join(tmpdir(), "bts-prisma-artifact-"));
   const artifactDirectory = entrypoint.split("/")[0]!;
   await fs.copy(path.join(webDir, artifactDirectory), path.join(runtimeRoot, artifactDirectory));
-  // Next copies .env files into standalone output; the server must boot from the frozen env alone.
+  // Prisma supplies runtime env separately from the staged build artifact.
+  const runtimeEnv = sample.config.addons?.includes("varlock")
+    ? { _VARLOCK_ENV_KEY: prismaNextEnvKey(sample) }
+    : parseEnv(await fs.readFile(path.join(webDir, ".env"), "utf8"));
   const entryDir = path.join(runtimeRoot, path.dirname(entrypoint));
   for (const file of await fs.readdir(entryDir)) {
     if (file.startsWith(".env")) await fs.remove(path.join(entryDir, file));
@@ -425,10 +434,10 @@ export async function bootAndValidatePrismaWebArtifact(
         reject: false,
         env: {
           ...process.env,
+          ...runtimeEnv,
           HOST: "127.0.0.1",
           NODE_ENV: "production",
           PORT: String(port),
-          _VARLOCK_ENV_KEY: prismaNextEnvKey(sample),
         },
       });
 
