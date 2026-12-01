@@ -685,6 +685,14 @@ export const TECH_OPTIONS: TechOptions = {
       default: false,
     },
     {
+      id: "varlock",
+      name: "Varlock",
+      description: "Environment schemas, validation, and typed accessors",
+      icon: "",
+      color: "from-emerald-500 to-teal-700",
+      default: false,
+    },
+    {
       id: "axiom",
       name: "Axiom",
       description: "Managed production observability through evlog and Alchemy",

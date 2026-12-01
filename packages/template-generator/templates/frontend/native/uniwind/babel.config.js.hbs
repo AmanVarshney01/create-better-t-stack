@@ -1,7 +1,9 @@
 module.exports = {
   presets: ["babel-preset-expo"],
   plugins: [
+{{#if (includes addons "varlock")}}
     require("@varlock/expo-integration/babel-plugin"),
+{{/if}}
     require("./babel-plugins/hermes-async-arrow-rest-params"),
   ],
 };

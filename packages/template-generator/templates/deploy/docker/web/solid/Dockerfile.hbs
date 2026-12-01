@@ -46,7 +46,9 @@ ENV NODE_ENV=production
 
 COPY --from=builder /app/apps/web/.output ./.output
 COPY --from=builder /app/node_modules /app/node_modules
+{{#if (includes addons "varlock")}}
 COPY --from=builder /app/apps/web/.env.schema ./.env.schema
+{{/if}}
 
 ENV HOST=0.0.0.0
 ENV PORT=3001

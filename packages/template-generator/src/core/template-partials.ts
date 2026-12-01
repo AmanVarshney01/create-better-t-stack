@@ -38,7 +38,22 @@ function getServerUrl(url: string) {
 }
 {{/if}}`;
 
+const databaseEnvLoader = `{{#if (includes addons "varlock")}}
+import "varlock/auto-load";
+{{else}}
+import { config } from "dotenv";
+
+config({
+  path: [
+    "../../apps/{{#if (eq backend "self")}}web{{else}}server{{/if}}/.env.local",
+    "../../apps/{{#if (eq backend "self")}}web{{else}}server{{/if}}/.env",
+  ],
+  quiet: true,
+});
+{{/if}}`;
+
 export const templatePartials = {
+  databaseEnvLoader,
   getServerUrl: getServerUrlSource,
   getServerUrlSpaces: getServerUrlSource.replaceAll("\t", "  "),
 };

@@ -34,7 +34,7 @@ export function processInfraDeps(vfs: VirtualFileSystem, config: ProjectConfig):
         "effect",
         "@effect/platform-node",
         "@effect/platform-bun",
-        "varlock",
+        config.addons.includes("varlock") ? "varlock" : "dotenv",
         ...getAlchemyProviders(createAlchemyDeploymentPlan(config)).map(
           (provider) => ALCHEMY_PROVIDER_PACKAGES[provider],
         ),

@@ -4,6 +4,7 @@ import { dirname, relative } from "pathe";
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { processSingleTemplate, type TemplateData } from "../template-handlers/utils";
 import { addPackageDependency } from "../utils/add-deps";
+import { writeDefaultPublicEnv, writeDefaultServerEnv } from "./default-env";
 
 type Package = {
   scripts?: Record<string, string>;
@@ -206,12 +207,13 @@ function processCloudflarePublicEnv(vfs: VirtualFileSystem, config: ProjectConfi
 }
 
 /** App-owned schemas, loading, and composition of configured shared services. */
-export function processVarlock(
+export function processEnvironment(
   vfs: VirtualFileSystem,
   templates: TemplateData,
   config: ProjectConfig,
 ): void {
   const server = config.backend === "self" ? "apps/web" : "apps/server";
+  const hasVarlock = config.addons.includes("varlock");
   const commands: string[] = [];
   const allKeys = new Set([
     "NODE_ENV",
@@ -220,7 +222,7 @@ export function processVarlock(
     "VERCEL_ENV",
     "VERCEL_URL",
     "VERCEL_PROJECT_PRODUCTION_URL",
-    "_VARLOCK_ENV_KEY",
+    ...(hasVarlock ? ["_VARLOCK_ENV_KEY"] : []),
   ]);
   for (const app of ["apps/web", "apps/server", "apps/native"]) {
     if (!vfs.exists(`${app}/package.json`)) continue;
@@ -240,6 +242,22 @@ export function processVarlock(
       );
     }
     for (const key of keys) allKeys.add(key);
+    const ignore = `${app}/.gitignore`;
+    if (!hasVarlock) {
+      vfs.writeFile(`${app}/.env.example`, [...keys].map((key) => `${key}=\n`).join(""));
+      vfs.writeFile(ignore, `${vfs.readFile(ignore) ?? ""}\n!.env.example\n`);
+      writeDefaultPublicEnv(vfs, app, keys, config);
+      if (
+        app === server &&
+        config.backend !== "none" &&
+        config.backend !== "convex" &&
+        (config.backend === "self" ? config.webDeploy : config.serverDeploy) !== "cloudflare"
+      ) {
+        writeDefaultServerEnv(vfs, app, keys, config);
+      }
+      continue;
+    }
+
     const envFile =
       app === "apps/web" && config.frontend.includes("svelte") ? "env.generated.ts" : "env.ts";
     vfs.writeFile(`${app}/.env.schema`, schema(keys, config, envFile, app));
@@ -248,10 +266,9 @@ export function processVarlock(
     pkg.scripts = { ...pkg.scripts, "env:generate": "varlock codegen" };
     vfs.writeJson(`${app}/package.json`, pkg);
     commands.push(`varlock codegen --path ./${app}/`);
-    const ignore = `${app}/.gitignore`;
     vfs.writeFile(ignore, `${vfs.readFile(ignore) ?? ""}\n!.env.schema\n/src/${envFile}\n`);
   }
-  if (vfs.exists("packages/db/package.json")) {
+  if (hasVarlock && vfs.exists("packages/db/package.json")) {
     const keys = config.dbSetup === "d1" ? ["NODE_ENV"] : ["NODE_ENV", "DATABASE_*"];
     vfs.writeFile(
       "packages/db/.env.schema",
@@ -266,9 +283,11 @@ export function processVarlock(
     const ignore = "packages/db/.gitignore";
     vfs.writeFile(ignore, `${vfs.readFile(ignore) ?? ""}\n!.env.schema\n/src/env.ts\n`);
   }
-  processAlchemySchema(vfs, config);
-  processCloudflarePublicEnv(vfs, config);
-  vfs.writeFile("bunfig.toml", `env = false\n${vfs.readFile("bunfig.toml") ?? ""}`);
+  if (hasVarlock) {
+    processAlchemySchema(vfs, config);
+    processCloudflarePublicEnv(vfs, config);
+    vfs.writeFile("bunfig.toml", `env = false\n${vfs.readFile("bunfig.toml") ?? ""}`);
+  }
   const root = vfs.readJson<Package>("package.json")!;
   root.scripts ??= {};
   if (commands.length) {
@@ -294,7 +313,7 @@ export function processVarlock(
     const app = vfs.readJson<Package>(`${server}/package.json`)!;
     app.scripts ??= {};
     app.scripts["auth:generate"] =
-      `varlock run -- ${execute} auth@latest generate --config src/services.ts --output ../../packages/db/${output} --yes`;
+      `${hasVarlock ? "varlock run -- " : ""}${execute} auth@latest generate --config src/services.ts --output ../../packages/db/${output} --yes`;
     vfs.writeJson(`${server}/package.json`, app);
     root.scripts["auth:generate"] = `cd ${server} && ${config.packageManager} run auth:generate`;
   }

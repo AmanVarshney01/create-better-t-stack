@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { parseEnv } from "node:util";
 
 import { execa } from "execa";
 import fs from "fs-extra";
@@ -367,7 +368,12 @@ export async function bootAndValidateAxiomRuntime(sample: SelectedBuildSample, p
 
 /** Next.js on Prisma Compute freezes its env into the build, encrypted with this key. */
 export function prismaNextEnvKey(sample: SelectedBuildSample): string | undefined {
-  if (sample.config.webDeploy !== "prisma" || !sample.config.frontend?.includes("next")) return;
+  if (
+    !sample.config.addons?.includes("varlock") ||
+    sample.config.webDeploy !== "prisma" ||
+    !sample.config.frontend?.includes("next")
+  )
+    return;
   return "0".repeat(64);
 }
 
@@ -410,7 +416,10 @@ export async function bootAndValidatePrismaWebArtifact(
   const runtimeRoot = await fs.mkdtemp(path.join(tmpdir(), "bts-prisma-artifact-"));
   const artifactDirectory = entrypoint.split("/")[0]!;
   await fs.copy(path.join(webDir, artifactDirectory), path.join(runtimeRoot, artifactDirectory));
-  // Next copies .env files into standalone output; the server must boot from the frozen env alone.
+  // Prisma supplies runtime env separately from the staged build artifact.
+  const runtimeEnv = sample.config.addons?.includes("varlock")
+    ? { _VARLOCK_ENV_KEY: prismaNextEnvKey(sample) }
+    : parseEnv(await fs.readFile(path.join(webDir, ".env"), "utf8"));
   const entryDir = path.join(runtimeRoot, path.dirname(entrypoint));
   for (const file of await fs.readdir(entryDir)) {
     if (file.startsWith(".env")) await fs.remove(path.join(entryDir, file));
@@ -425,10 +434,10 @@ export async function bootAndValidatePrismaWebArtifact(
         reject: false,
         env: {
           ...process.env,
+          ...runtimeEnv,
           HOST: "127.0.0.1",
           NODE_ENV: "production",
           PORT: String(port),
-          _VARLOCK_ENV_KEY: prismaNextEnvKey(sample),
         },
       });
 
@@ -648,6 +657,54 @@ export async function bootAndValidateSolidDevRuntime(
         .join("\n\n"),
     );
   }
+}
+
+export async function validateVercelServerEnv(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("vercel-server-env")) return;
+
+  // The Vercel function runs from the repository root with platform configuration.
+  const load = async (env: NodeJS.ProcessEnv) => {
+    const { stdout } = await execa(
+      "bun",
+      [
+        "--no-env-file",
+        "-e",
+        'import { ENV } from "./apps/server/src/env.server"; console.log(JSON.stringify({ authUrl: ENV.BETTER_AUTH_URL, corsOrigin: ENV.CORS_ORIGIN }));',
+      ],
+      { cwd: projectDir, env },
+    );
+    return JSON.parse(stdout);
+  };
+  const productionOrigin = "https://primary.example.test";
+  const authPath = sample.config.webDeploy === "vercel" ? "/api/auth" : "";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "production",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "preview.example.test",
+    }),
+  ).toEqual({ authUrl: productionOrigin + authPath, corsOrigin: productionOrigin });
+  const previewOrigin = "https://http-preview.example.test";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "http-preview.example.test",
+    }),
+  ).toEqual({ authUrl: previewOrigin + authPath, corsOrigin: previewOrigin });
+  expect(
+    await load({
+      BETTER_AUTH_URL: "https://auth.example.test",
+      CORS_ORIGIN: "https://web.example.test",
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: "invalid deployment URL",
+    }),
+  ).toEqual({ authUrl: "https://auth.example.test", corsOrigin: "https://web.example.test" });
 }
 
 export async function writeSyntheticBuildConfig(projectDir: string) {

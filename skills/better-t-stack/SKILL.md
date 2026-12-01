@@ -54,7 +54,7 @@ If the folder already has a `bts.jsonc`, the project exists. Go to [Change an ex
 3. **Apply** after the user agrees: `bts_add_addons`, or `add-json` without `dryRun`.
 4. **Prove it runs** and **report**, as in steps 6 and 7 above.
 
-`axiom` can't be added later. It sets up deployment infrastructure, so it must be chosen at creation. A workspace package (`package: "shared"`) scaffolds `packages/shared` with a manifest, the shared tsconfig and `src/index.ts`.
+Choose `axiom` and `varlock` during project creation. They configure deployment infrastructure or environment loading. A workspace package (`package: "shared"`) scaffolds `packages/shared` with a manifest, the shared tsconfig and `src/index.ts`.
 
 ## Rules
 
