@@ -659,6 +659,54 @@ export async function bootAndValidateSolidDevRuntime(
   }
 }
 
+export async function validateVercelServerEnv(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("vercel-server-env")) return;
+
+  // The Vercel function runs from the repository root with platform configuration.
+  const load = async (env: NodeJS.ProcessEnv) => {
+    const { stdout } = await execa(
+      "bun",
+      [
+        "--no-env-file",
+        "-e",
+        'import { ENV } from "./apps/server/src/env.server"; console.log(JSON.stringify({ authUrl: ENV.BETTER_AUTH_URL, corsOrigin: ENV.CORS_ORIGIN }));',
+      ],
+      { cwd: projectDir, env },
+    );
+    return JSON.parse(stdout);
+  };
+  const productionOrigin = "https://primary.example.test";
+  const authPath = sample.config.webDeploy === "vercel" ? "/api/auth" : "";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "production",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "preview.example.test",
+    }),
+  ).toEqual({ authUrl: productionOrigin + authPath, corsOrigin: productionOrigin });
+  const previewOrigin = "https://http-preview.example.test";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "http-preview.example.test",
+    }),
+  ).toEqual({ authUrl: previewOrigin + authPath, corsOrigin: previewOrigin });
+  expect(
+    await load({
+      BETTER_AUTH_URL: "https://auth.example.test",
+      CORS_ORIGIN: "https://web.example.test",
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: "invalid deployment URL",
+    }),
+  ).toEqual({ authUrl: "https://auth.example.test", corsOrigin: "https://web.example.test" });
+}
+
 export async function writeSyntheticBuildConfig(projectDir: string) {
   const publishableKey = `pk_test_${Buffer.from("clerk.example.test$").toString("base64")}`;
   for (const app of ["web", "server", "native"]) {

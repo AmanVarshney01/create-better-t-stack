@@ -66,17 +66,19 @@ export function writeDefaultServerEnv(
     lines.push(
       'function vercelOrigin(path = "") {',
       '  const url = process.env.VERCEL_ENV === "production"',
-      "    ? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL",
-      "    : process.env.VERCEL_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL;",
-      '  return url ? new URL(path, url.startsWith("http") ? url : `https://${url}`).href.replace(/\\/$/, "") : undefined;',
+      "    ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL",
+      "    : process.env.VERCEL_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;",
+      "  if (!url) return;",
+      "  const origin = new URL(/^https?:\\/\\//i.test(url) ? url : `https://${url}`).origin;",
+      "  return origin + path;",
       "}",
       "",
     );
   }
   if ([...keys].some((key) => !key.startsWith("AXIOM_"))) {
     lines.push(
-      "function required(key: string, fallback?: string) {",
-      "  const value = process.env[key] || fallback;",
+      "function required(key: string, fallback?: () => string | undefined) {",
+      "  const value = process.env[key] || fallback?.();",
       "  if (!value) throw new Error(`Missing environment variable: ${key}`);",
       "  return value;",
       "}",
@@ -88,12 +90,12 @@ export function writeDefaultServerEnv(
     let value = `required("${key}")`;
     if (key.startsWith("AXIOM_")) value = `process.env.${key}`;
     else if (hasVercelOrigin && key === "CORS_ORIGIN")
-      value = 'required("CORS_ORIGIN", vercelOrigin())';
+      value = 'required("CORS_ORIGIN", vercelOrigin)';
     else if (hasVercelOrigin && key === "BETTER_AUTH_URL") {
-      value =
-        config.backend === "self"
-          ? 'required("BETTER_AUTH_URL", vercelOrigin())'
-          : 'required("BETTER_AUTH_URL", vercelOrigin("/api/auth"))';
+      const combined = config.backend !== "self" && config.webDeploy === "vercel";
+      value = combined
+        ? 'required("BETTER_AUTH_URL", () => vercelOrigin("/api/auth"))'
+        : 'required("BETTER_AUTH_URL", vercelOrigin)';
     }
     lines.push(`  get ${key}() { return ${value}; },`);
   }

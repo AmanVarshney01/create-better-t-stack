@@ -21,7 +21,9 @@ export type SampleCheck =
   /** Boot the Solid dev server and check it serves the app. */
   | "solid-dev-runtime"
   /** Typecheck the scaffold as generated, without the oRPC inference fixtures. */
-  | "scaffold-types-only";
+  | "scaffold-types-only"
+  /** Resolve explicit and platform-provided auth origins in a generated Vercel server. */
+  | "vercel-server-env";
 
 type BuildSample = {
   name: string;
@@ -48,6 +50,28 @@ const baseConfig = {
 } satisfies Partial<CreateInput>;
 
 const buildSamples: BuildSample[] = [
+  ...(["none", "vercel"] as const).map(
+    (webDeploy) =>
+      ({
+        name: webDeploy === "none" ? "vercel-server-only-env" : "vercel-combined-env",
+        checks: ["vercel-server-env"],
+        config: {
+          ...baseConfig,
+          frontend: ["tanstack-router"],
+          backend: "hono",
+          runtime: "node",
+          database: "sqlite",
+          orm: "drizzle",
+          api: "orpc",
+          auth: "better-auth",
+          payments: "none",
+          addons: [],
+          examples: [],
+          webDeploy,
+          serverDeploy: "vercel",
+        },
+      }) satisfies BuildSample,
+  ),
   ...(["tanstack-router", "svelte"] as const).map(
     (frontend) =>
       ({

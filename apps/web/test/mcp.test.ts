@@ -111,6 +111,20 @@ describe("hosted MCP over HTTP", () => {
     expect(metadata.frontend).toEqual(["tanstack-router"]);
   });
 
+  test("plans Varlock only when the stack selects it", async () => {
+    const defaults = await call("bts_plan_project", baseStack);
+    expect(defaults.ok).toBe(true);
+    expect(defaults.data?.files).toContain("apps/server/.env.example");
+    expect(defaults.data?.files).not.toContain("apps/server/.env.schema");
+
+    const varlock = await call("bts_plan_project", {
+      ...baseStack,
+      addons: [...baseStack.addons, "varlock"],
+    });
+    expect(varlock.ok).toBe(true);
+    expect(varlock.data?.files).toContain("apps/server/.env.schema");
+  });
+
   test("rejects an incompatible stack instead of rewriting it", async () => {
     const plan = await call("bts_plan_project", { ...baseStack, database: "mongodb" });
     expect(plan.ok).toBe(false);
