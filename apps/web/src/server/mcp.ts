@@ -220,7 +220,11 @@ function resolveHostedStack(input: HostedProjectInput) {
 
 async function generateProject(input: HostedProjectInput) {
   const { stack, config, notes } = resolveHostedStack(input);
-  const result = await generate({ config, templates: EMBEDDED_TEMPLATES });
+  const result = await generate({
+    config,
+    templates: EMBEDDED_TEMPLATES,
+    version: cliPackage.version,
+  });
   if (result.isErr()) throw new Error("Unable to generate this project. Please try again.");
   return { stack, config, notes, tree: result.value };
 }
