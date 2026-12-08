@@ -249,7 +249,9 @@ export function addPackageDependency(options: AddDepsOptions): void {
 
   // Add dev dependencies
   for (const dep of devDependencies) {
-    const section = pkgJson.dependencies[dep] ? pkgJson.dependencies : pkgJson.devDependencies;
+    const section: Record<string, string> = pkgJson.dependencies[dep]
+      ? pkgJson.dependencies
+      : pkgJson.devDependencies;
     if (updateExisting || !section[dep]) {
       const version = dependencyVersionMap[dep as AvailableDependencies];
       if (!version) {
