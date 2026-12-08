@@ -146,8 +146,8 @@ export default {
   "scripts": {},
   "devDependencies": {
     "@types/bun": "^1.4.4",
-    "concurrently": "^10.0.7",
-    "electrobun": "^2.0.6",
+    "concurrently": "^10.1.0",
+    "electrobun": "^2.0.8",
     "typescript": "^6.0.3"
   }
 }
@@ -15160,12 +15160,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 {{#if (and (includes examples "ai") (or (eq runtime "bun") (eq runtime "node")))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
 import { google } from "@ai-sdk/google";
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 {{#if (and (includes examples "ai") (eq runtime "workers"))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
@@ -15285,7 +15285,7 @@ app.use(
 
 {{#if (and (includes examples "ai") (or (eq runtime "bun") (eq runtime "node")))}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-	const body = await c.req.json();
+	const body = await c.req.json<{ messages?: UIMessage[] }>();
 	const uiMessages = body.messages || [];
 	const model = wrapLanguageModel({
 		model: google("gemini-2.5-flash"),
@@ -15304,7 +15304,7 @@ app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
 
 {{#if (and (includes examples "ai") (eq runtime "workers"))}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-	const body = await c.req.json();
+	const body = await c.req.json<{ messages?: UIMessage[] }>();
 	const uiMessages = body.messages || [];
 	const google = createGoogleGenerativeAI({
 		apiKey: ENV.GOOGLE_GENERATIVE_AI_API_KEY,

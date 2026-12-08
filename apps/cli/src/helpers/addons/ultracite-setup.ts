@@ -71,7 +71,7 @@ const HOOKS = {
 
 // Pin the preset version so generated lint behavior is reproducible.
 // Validate both linter presets against generated projects when bumping.
-const ULTRACITE_VERSION = "8.0.0";
+const ULTRACITE_VERSION = "8.3.2";
 
 const DEFAULT_LINTER: UltraciteLinter = "biome";
 const DEFAULT_EDITORS: UltraciteEditor[] = ["vscode"];

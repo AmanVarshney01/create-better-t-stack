@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join, relative } from "node:path";
 
+import { dependencyVersionMap } from "@better-t-stack/template-generator";
 import fs from "fs-extra";
 import { parse } from "jsonc-parser";
 import yaml from "yaml";
@@ -28,6 +29,120 @@ async function snapshot(projectDir: string) {
 }
 
 describe("adding to an existing project", () => {
+  for (const packageManager of ["bun", "npm", "pnpm"] as const) {
+    test(`updates the ${packageManager} Vite+ toolchain together when adding an addon`, async () => {
+      const projectDir = join(SMOKE_DIR, `${packageManager}-add-current-vite-plus`);
+      const result = await create(projectDir, {
+        frontend: ["tanstack-router"],
+        backend: "none",
+        runtime: "none",
+        database: "none",
+        orm: "none",
+        dbSetup: "none",
+        auth: "none",
+        api: "none",
+        payments: "none",
+        webDeploy: "none",
+        serverDeploy: "none",
+        examples: [],
+        install: false,
+        git: false,
+        packageManager,
+        addons: ["vite-plus"],
+      });
+      if (result.isErr()) throw result.error;
+
+      const version = "1.8.0";
+      const alias = "npm:@voidzero-dev/vite-plus-core@8.3.8001";
+      const rootPath = join(projectDir, "package.json");
+      const webPath = join(projectDir, "apps/web/package.json");
+      const workspacePath = join(projectDir, "pnpm-workspace.yaml");
+      const root = await fs.readJson(rootPath);
+      const web = await fs.readJson(webPath);
+      const currentVitePlus = root.devDependencies["vite-plus"];
+      const currentRolldown = root.devDependencies.rolldown;
+      const currentAlias = `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`;
+      root.devDependencies["vite-plus"] = version;
+      root.devDependencies.rolldown = "1.3.4";
+      web.devDependencies.vite = alias;
+      if (packageManager === "pnpm") {
+        const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
+        workspace.overrides["vite@*"] = alias;
+        await fs.writeFile(workspacePath, yaml.stringify(workspace));
+      } else {
+        root.overrides.vite = alias;
+        if (packageManager === "bun") root.devDependencies.vite = alias;
+      }
+      await fs.writeJson(rootPath, root);
+      await fs.writeJson(webPath, web);
+
+      const added = await add({ projectDir, addons: ["lefthook"], install: false });
+      expect(added.success).toBe(true);
+      const updatedRoot = await fs.readJson(rootPath);
+      expect(updatedRoot.devDependencies["vite-plus"]).toBe(currentVitePlus);
+      expect(updatedRoot.devDependencies.rolldown).toBe(currentRolldown);
+      expect((await fs.readJson(webPath)).devDependencies.vite).toBe(currentAlias);
+      if (packageManager === "pnpm") {
+        const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
+        expect(workspace.overrides["vite@*"]).toBe(currentAlias);
+      } else {
+        expect(updatedRoot.overrides.vite).toBe(currentAlias);
+        if (packageManager === "bun") expect(updatedRoot.devDependencies.vite).toBe(currentAlias);
+      }
+    });
+  }
+
+  test("uses current dependency versions when adding addons to a project", async () => {
+    const projectDir = join(SMOKE_DIR, "add-current-addon-dependencies");
+    const result = await create(projectDir, {
+      frontend: ["tanstack-router"],
+      backend: "hono",
+      runtime: "bun",
+      database: "none",
+      orm: "none",
+      dbSetup: "none",
+      auth: "none",
+      api: "none",
+      payments: "none",
+      webDeploy: "none",
+      serverDeploy: "none",
+      examples: [],
+      addons: ["none"],
+      install: false,
+      git: false,
+    });
+    if (result.isErr()) throw result.error;
+
+    const rootPath = join(projectDir, "package.json");
+    const webPath = join(projectDir, "apps/web/package.json");
+    const serverPath = join(projectDir, "apps/server/package.json");
+    const root = await fs.readJson(rootPath);
+    const web = await fs.readJson(webPath);
+    const server = await fs.readJson(serverPath);
+    root.devDependencies.turbo = "1.13.0";
+    root.dependencies = { ...root.dependencies, "@biomejs/biome": "2.0.0" };
+    web.dependencies["vite-plugin-pwa"] = "0.21.0";
+    server.dependencies.evlog = "1.0.0";
+    await fs.writeJson(rootPath, root);
+    await fs.writeJson(webPath, web);
+    await fs.writeJson(serverPath, server);
+
+    const added = await add({
+      projectDir,
+      addons: ["turborepo", "pwa", "evlog", "biome"],
+      install: false,
+    });
+    expect(added.success).toBe(true);
+    const updatedRoot = await fs.readJson(rootPath);
+    expect(updatedRoot.devDependencies.turbo).toBe(dependencyVersionMap.turbo);
+    expect(updatedRoot.dependencies["@biomejs/biome"]).toBe(dependencyVersionMap["@biomejs/biome"]);
+    expect(updatedRoot.devDependencies["@biomejs/biome"]).toBeUndefined();
+    expect((await fs.readJson(webPath)).dependencies["vite-plugin-pwa"]).toBe(
+      dependencyVersionMap["vite-plugin-pwa"],
+    );
+    expect((await fs.readJson(serverPath)).dependencies.evlog).toBe(dependencyVersionMap.evlog);
+  });
+
   for (const packageManager of ["npm", "pnpm"] as const) {
     test(`preserves ${packageManager} user build denials and workspace settings`, async () => {
       const projectDir = join(SMOKE_DIR, `${packageManager}-add-preservation`);
