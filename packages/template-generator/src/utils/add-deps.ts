@@ -12,6 +12,16 @@ type PackageJson = {
   [key: string]: JsonValue | undefined;
 };
 
+const vitePlusCorePrefix = "npm:@voidzero-dev/vite-plus-core@";
+
+export function getVitePlusCoreAlias(...existing: (string | undefined)[]): string {
+  // Keep an existing project's alias paired with its installed Vite+ version.
+  return (
+    existing.find((value) => value?.startsWith(vitePlusCorePrefix)) ??
+    `${vitePlusCorePrefix}${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`
+  );
+}
+
 export const dependencyVersionMap = {
   // TS 7 removes the compiler API required by vue-tsc, svelte-check and our tooling.
   typescript: "^6.0.3",
@@ -66,16 +76,16 @@ export const dependencyVersionMap = {
   "@vite-pwa/assets-generator": "^2.0.0",
   "workbox-window": "^7.4.1",
 
-  "@tauri-apps/cli": "^2.12.4",
+  "@tauri-apps/cli": "^2.13.0",
 
-  "@biomejs/biome": "^2.6.7",
+  "@biomejs/biome": "^2.6.10",
 
-  oxlint: "^1.93.0",
-  oxfmt: "^0.81.0",
+  oxlint: "^1.97.0",
+  oxfmt: "^0.82.0",
 
   husky: "^9.1.7",
-  lefthook: "^2.2.2",
-  "lint-staged": "^17.6.0",
+  lefthook: "^2.3.2",
+  "lint-staged": "^17.7.0",
 
   tsx: "^4.23.15",
   "@types/node": "^26.6.6",
@@ -102,11 +112,11 @@ export const dependencyVersionMap = {
   fastify: "^5.12.8",
   "@fastify/cors": "^11.4.1",
 
-  turbo: "^2.11.11",
-  nx: "^24.0.6",
-  "vite-plus": "1.8.0",
-  "@voidzero-dev/vite-plus-core": "8.3.8001",
-  rolldown: "1.3.4",
+  turbo: "^2.11.14",
+  nx: "^24.1.1",
+  "vite-plus": "1.9.0",
+  "@voidzero-dev/vite-plus-core": "8.4.0",
+  rolldown: "1.4.0",
   unwasm: "^0.6.3",
 
   ai: "^7.0.170",
@@ -196,7 +206,7 @@ export const dependencyVersionMap = {
   "@stripe/react-stripe-js": "^7.0.1",
   "@stripe/stripe-js": "^10.2.1",
 
-  evlog: "^2.35.1",
+  evlog: "^2.39.0",
 } as const;
 
 export type AvailableDependencies = keyof typeof dependencyVersionMap;

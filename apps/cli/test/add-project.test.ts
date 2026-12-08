@@ -28,6 +28,64 @@ async function snapshot(projectDir: string) {
 }
 
 describe("adding to an existing project", () => {
+  for (const packageManager of ["bun", "npm", "pnpm"] as const) {
+    test(`keeps an existing ${packageManager} Vite+ version and Vite alias paired`, async () => {
+      const projectDir = join(SMOKE_DIR, `${packageManager}-add-vite-plus-preservation`);
+      const result = await create(projectDir, {
+        frontend: ["tanstack-router"],
+        backend: "none",
+        runtime: "none",
+        database: "none",
+        orm: "none",
+        dbSetup: "none",
+        auth: "none",
+        api: "none",
+        payments: "none",
+        webDeploy: "none",
+        serverDeploy: "none",
+        examples: [],
+        install: false,
+        git: false,
+        packageManager,
+        addons: ["vite-plus"],
+      });
+      if (result.isErr()) throw result.error;
+
+      const version = "1.8.0";
+      const alias = "npm:@voidzero-dev/vite-plus-core@8.3.8001";
+      const rootPath = join(projectDir, "package.json");
+      const webPath = join(projectDir, "apps/web/package.json");
+      const workspacePath = join(projectDir, "pnpm-workspace.yaml");
+      const root = await fs.readJson(rootPath);
+      const web = await fs.readJson(webPath);
+      root.devDependencies["vite-plus"] = version;
+      web.devDependencies.vite = alias;
+      if (packageManager === "pnpm") {
+        const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
+        workspace.overrides["vite@*"] = alias;
+        await fs.writeFile(workspacePath, yaml.stringify(workspace));
+      } else {
+        root.overrides.vite = alias;
+        if (packageManager === "bun") root.devDependencies.vite = alias;
+      }
+      await fs.writeJson(rootPath, root);
+      await fs.writeJson(webPath, web);
+
+      const added = await add({ projectDir, addons: ["lefthook"], install: false });
+      expect(added.success).toBe(true);
+      const updatedRoot = await fs.readJson(rootPath);
+      expect(updatedRoot.devDependencies["vite-plus"]).toBe(version);
+      expect((await fs.readJson(webPath)).devDependencies.vite).toBe(alias);
+      if (packageManager === "pnpm") {
+        const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
+        expect(workspace.overrides["vite@*"]).toBe(alias);
+      } else {
+        expect(updatedRoot.overrides.vite).toBe(alias);
+        if (packageManager === "bun") expect(updatedRoot.devDependencies.vite).toBe(alias);
+      }
+    });
+  }
+
   for (const packageManager of ["npm", "pnpm"] as const) {
     test(`preserves ${packageManager} user build denials and workspace settings`, async () => {
       const projectDir = join(SMOKE_DIR, `${packageManager}-add-preservation`);

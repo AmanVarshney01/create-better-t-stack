@@ -13,7 +13,7 @@ import { parse, stringify } from "yaml";
 
 import type { JsonValue } from "../core/json-types";
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { dependencyVersionMap } from "../utils/add-deps";
+import { getVitePlusCoreAlias } from "../utils/add-deps";
 import { getDbScriptSupport } from "../utils/db-scripts";
 import { getAllowedDependencyScripts } from "../utils/dependency-scripts";
 
@@ -46,8 +46,6 @@ type PackageManagerConfig = {
 
 type DesktopWebScript = "build" | "dev" | "generate";
 type WorkspacesConfig = NonNullable<PackageJson["workspaces"]>;
-
-const VITE_PLUS_CORE_VERSION = dependencyVersionMap["@voidzero-dev/vite-plus-core"];
 
 /**
  * Update all package.json files with proper names, scripts, and workspaces
@@ -293,16 +291,17 @@ function updateRootPackageJson(vfs: VirtualFileSystem, config: ProjectConfig): v
   }
 
   if (hasVitePlus && packageManager !== "pnpm") {
+    const coreAlias = getVitePlusCoreAlias(pkgJson.overrides?.vite);
     pkgJson.overrides = {
       ...pkgJson.overrides,
-      vite: `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`,
+      vite: coreAlias,
     };
     if (packageManager === "bun") {
       pkgJson.devDependencies = {
         ...pkgJson.devDependencies,
         vite: pkgJson.devDependencies?.vite?.startsWith("catalog:")
           ? pkgJson.devDependencies.vite
-          : `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`,
+          : coreAlias,
       };
     }
   }
@@ -757,8 +756,15 @@ function updateVitePlusPackages(vfs: VirtualFileSystem, config: ProjectConfig): 
   const webPkgPath = "apps/web/package.json";
   const webPkg = vfs.readJson<PackageJson>(webPkgPath);
 
-  const coreAlias = `npm:@voidzero-dev/vite-plus-core@${VITE_PLUS_CORE_VERSION}`;
   const rootPkg = vfs.readJson<PackageJson>("package.json");
+  const pnpmWorkspace =
+    config.packageManager === "pnpm"
+      ? (parse(vfs.readFile("pnpm-workspace.yaml") ?? "") ?? {})
+      : undefined;
+  const coreAlias = getVitePlusCoreAlias(
+    pnpmWorkspace?.overrides?.["vite@*"],
+    rootPkg?.overrides?.vite,
+  );
   const catalogNames = new Set<string>();
   for (const pkg of [rootPkg, webPkg]) {
     for (const dependencies of [pkg?.dependencies, pkg?.devDependencies]) {
@@ -781,10 +787,9 @@ function updateVitePlusPackages(vfs: VirtualFileSystem, config: ProjectConfig): 
       }
     }
   };
-  if (config.packageManager === "pnpm") {
-    const workspace = parse(vfs.readFile("pnpm-workspace.yaml") ?? "") ?? {};
-    updateCatalogs(workspace);
-    vfs.writeFile("pnpm-workspace.yaml", stringify(workspace));
+  if (pnpmWorkspace) {
+    updateCatalogs(pnpmWorkspace);
+    vfs.writeFile("pnpm-workspace.yaml", stringify(pnpmWorkspace));
   } else if (rootPkg) {
     updateCatalogs(rootPkg);
     if (rootPkg.workspaces && !Array.isArray(rootPkg.workspaces)) {
