@@ -2,7 +2,7 @@ import type { ProjectConfig } from "@better-t-stack/types";
 
 import type { JsonValue } from "../core/json-types";
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency } from "../utils/add-deps";
+import { addPackageDependency, type AddDepsOptions } from "../utils/add-deps";
 
 type PackageJson = {
   name?: string;
@@ -16,6 +16,9 @@ type PackageJson = {
 export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   if (!config.addons || config.addons.length === 0) return;
 
+  const addAddonDependencies = (options: Omit<AddDepsOptions, "vfs" | "updateExisting">) =>
+    addPackageDependency({ ...options, vfs, updateExisting: true });
+
   const hasViteReactFrontend =
     config.frontend.includes("react-router") || config.frontend.includes("tanstack-router");
   const hasSolidFrontend = config.frontend.includes("solid");
@@ -25,16 +28,15 @@ export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig)
   );
 
   if (config.addons.includes("turborepo")) {
-    addPackageDependency({ vfs, packagePath: "package.json", devDependencies: ["turbo"] });
+    addAddonDependencies({ packagePath: "package.json", devDependencies: ["turbo"] });
   }
 
   if (config.addons.includes("nx")) {
-    addPackageDependency({ vfs, packagePath: "package.json", devDependencies: ["nx"] });
+    addAddonDependencies({ packagePath: "package.json", devDependencies: ["nx"] });
   }
 
   if (config.addons.includes("vite-plus")) {
-    addPackageDependency({
-      vfs,
+    addAddonDependencies({
       packagePath: "package.json",
       devDependencies: ["vite-plus", "rolldown"],
     });
@@ -43,13 +45,12 @@ export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig)
   if (config.addons.includes("evlog") || config.addons.includes("axiom")) {
     const serverPkgPath = "apps/server/package.json";
     if (vfs.exists(serverPkgPath) && config.backend !== "self" && config.backend !== "none") {
-      addPackageDependency({ vfs, packagePath: serverPkgPath, dependencies: ["evlog"] });
+      addAddonDependencies({ packagePath: serverPkgPath, dependencies: ["evlog"] });
     }
 
     const webPkgPath = "apps/web/package.json";
     if (vfs.exists(webPkgPath) && hasEvlogWebServer) {
-      addPackageDependency({
-        vfs,
+      addAddonDependencies({
         packagePath: webPkgPath,
         dependencies: config.frontend.includes("tanstack-start") ? ["evlog", "nitro"] : ["evlog"],
       });
@@ -59,8 +60,7 @@ export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig)
   if (config.addons.includes("pwa") && hasPwaCompatibleFrontend) {
     const webPkgPath = "apps/web/package.json";
     if (vfs.exists(webPkgPath)) {
-      addPackageDependency({
-        vfs,
+      addAddonDependencies({
         packagePath: webPkgPath,
         dependencies: ["vite-plugin-pwa"],
         devDependencies: config.frontend.some((f) => ["react-router", "solid"].includes(f))
@@ -78,7 +78,7 @@ export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig)
   if (config.addons.includes("tauri")) {
     const webPkgPath = "apps/web/package.json";
     if (vfs.exists(webPkgPath)) {
-      addPackageDependency({ vfs, packagePath: webPkgPath, devDependencies: ["@tauri-apps/cli"] });
+      addAddonDependencies({ packagePath: webPkgPath, devDependencies: ["@tauri-apps/cli"] });
       const webPkg = vfs.readJson<PackageJson>(webPkgPath);
       if (webPkg) {
         webPkg.scripts = {

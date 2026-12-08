@@ -206,6 +206,7 @@ export type AddDepsOptions = {
   packagePath: string;
   dependencies?: AvailableDependencies[];
   devDependencies?: AvailableDependencies[];
+  updateExisting?: boolean;
   customDependencies?: Record<string, string>;
   customDevDependencies?: Record<string, string>;
 };
@@ -219,6 +220,7 @@ export function addPackageDependency(options: AddDepsOptions): void {
     packagePath,
     dependencies = [],
     devDependencies = [],
+    updateExisting = false,
     customDependencies = {},
     customDevDependencies = {},
   } = options;
@@ -232,7 +234,7 @@ export function addPackageDependency(options: AddDepsOptions): void {
 
   // Add regular dependencies
   for (const dep of dependencies) {
-    if (!pkgJson.dependencies[dep]) {
+    if (updateExisting || !pkgJson.dependencies[dep]) {
       const version = dependencyVersionMap[dep as AvailableDependencies];
       if (!version) {
         throw new Error(
@@ -247,14 +249,16 @@ export function addPackageDependency(options: AddDepsOptions): void {
 
   // Add dev dependencies
   for (const dep of devDependencies) {
-    if (!pkgJson.devDependencies[dep] && !pkgJson.dependencies[dep]) {
+    const section = pkgJson.dependencies[dep] ? pkgJson.dependencies : pkgJson.devDependencies;
+    if (updateExisting || !section[dep]) {
       const version = dependencyVersionMap[dep as AvailableDependencies];
       if (!version) {
         throw new Error(
           `Missing version for devDependency: ${dep}. Add it to dependencyVersionMap in add-deps.ts`,
         );
       }
-      pkgJson.devDependencies[dep] = version;
+      section[dep] = version;
+      if (section === pkgJson.dependencies) delete pkgJson.devDependencies[dep];
     }
   }
 
