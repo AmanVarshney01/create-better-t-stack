@@ -160,7 +160,7 @@ function getAddonNodeRequirements(config: RequirementConfig): VersionRequirement
   const requirements: VersionRequirement[] = [];
 
   if (config.addons.includes("ultracite")) {
-    addNodeRequirement(requirements, ">=22.18.0", "the Ultracite CLI");
+    addNodeRequirement(requirements, "^22.22.2 || >=24.15.0", "the Ultracite CLI");
   }
 
   if (
