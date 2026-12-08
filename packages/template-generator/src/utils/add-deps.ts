@@ -12,16 +12,6 @@ type PackageJson = {
   [key: string]: JsonValue | undefined;
 };
 
-const vitePlusCorePrefix = "npm:@voidzero-dev/vite-plus-core@";
-
-export function getVitePlusCoreAlias(...existing: (string | undefined)[]): string {
-  // Keep an existing project's alias paired with its installed Vite+ version.
-  return (
-    existing.find((value) => value?.startsWith(vitePlusCorePrefix)) ??
-    `${vitePlusCorePrefix}${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`
-  );
-}
-
 export const dependencyVersionMap = {
   // TS 7 removes the compiler API required by vue-tsc, svelte-check and our tooling.
   typescript: "^6.0.3",

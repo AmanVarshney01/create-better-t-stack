@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join, relative } from "node:path";
 
+import { dependencyVersionMap } from "@better-t-stack/template-generator";
 import fs from "fs-extra";
 import { parse } from "jsonc-parser";
 import yaml from "yaml";
@@ -29,8 +30,8 @@ async function snapshot(projectDir: string) {
 
 describe("adding to an existing project", () => {
   for (const packageManager of ["bun", "npm", "pnpm"] as const) {
-    test(`keeps an existing ${packageManager} Vite+ version and Vite alias paired`, async () => {
-      const projectDir = join(SMOKE_DIR, `${packageManager}-add-vite-plus-preservation`);
+    test(`updates the ${packageManager} Vite+ toolchain together when adding an addon`, async () => {
+      const projectDir = join(SMOKE_DIR, `${packageManager}-add-current-vite-plus`);
       const result = await create(projectDir, {
         frontend: ["tanstack-router"],
         backend: "none",
@@ -58,7 +59,11 @@ describe("adding to an existing project", () => {
       const workspacePath = join(projectDir, "pnpm-workspace.yaml");
       const root = await fs.readJson(rootPath);
       const web = await fs.readJson(webPath);
+      const currentVitePlus = root.devDependencies["vite-plus"];
+      const currentRolldown = root.devDependencies.rolldown;
+      const currentAlias = `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`;
       root.devDependencies["vite-plus"] = version;
+      root.devDependencies.rolldown = "1.3.4";
       web.devDependencies.vite = alias;
       if (packageManager === "pnpm") {
         const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
@@ -74,14 +79,15 @@ describe("adding to an existing project", () => {
       const added = await add({ projectDir, addons: ["lefthook"], install: false });
       expect(added.success).toBe(true);
       const updatedRoot = await fs.readJson(rootPath);
-      expect(updatedRoot.devDependencies["vite-plus"]).toBe(version);
-      expect((await fs.readJson(webPath)).devDependencies.vite).toBe(alias);
+      expect(updatedRoot.devDependencies["vite-plus"]).toBe(currentVitePlus);
+      expect(updatedRoot.devDependencies.rolldown).toBe(currentRolldown);
+      expect((await fs.readJson(webPath)).devDependencies.vite).toBe(currentAlias);
       if (packageManager === "pnpm") {
         const workspace = yaml.parse(await fs.readFile(workspacePath, "utf8"));
-        expect(workspace.overrides["vite@*"]).toBe(alias);
+        expect(workspace.overrides["vite@*"]).toBe(currentAlias);
       } else {
-        expect(updatedRoot.overrides.vite).toBe(alias);
-        if (packageManager === "bun") expect(updatedRoot.devDependencies.vite).toBe(alias);
+        expect(updatedRoot.overrides.vite).toBe(currentAlias);
+        if (packageManager === "bun") expect(updatedRoot.devDependencies.vite).toBe(currentAlias);
       }
     });
   }

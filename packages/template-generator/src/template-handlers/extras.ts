@@ -2,7 +2,7 @@ import type { ProjectConfig } from "@better-t-stack/types";
 import { parse, stringify } from "yaml";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { getVitePlusCoreAlias } from "../utils/add-deps";
+import { dependencyVersionMap } from "../utils/add-deps";
 import { getAllowedDependencyScripts } from "../utils/dependency-scripts";
 import { type TemplateData, processSingleTemplate } from "./utils";
 
@@ -47,16 +47,12 @@ export function processPnpmWorkspaceConfig(vfs: VirtualFileSystem, config: Proje
     workspace.allowBuilds = { ...allowBuilds, ...workspace.allowBuilds };
   }
   if (config.addons.includes("vite-plus")) {
-    const coreAlias = getVitePlusCoreAlias(
-      workspace.overrides?.["vite@*"],
-      workspace.overrides?.vite,
-    );
     if (workspace.overrides?.vite?.startsWith("npm:@voidzero-dev/vite-plus-core@")) {
       delete workspace.overrides.vite;
     }
     workspace.overrides = {
       ...workspace.overrides,
-      "vite@*": coreAlias,
+      "vite@*": `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`,
     };
   }
   if (config.frontend.includes("solid")) {
