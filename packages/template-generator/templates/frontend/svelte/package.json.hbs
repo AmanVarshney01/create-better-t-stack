@@ -21,11 +21,11 @@
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 		"@sveltejs/adapter-static": "^4.0.1",
 		{{else if (eq webDeploy "prisma")}}
-		"@sveltejs/adapter-node": "^6.0.2",
+		"@sveltejs/adapter-node": "^6.0.7",
 		{{else}}
 		"@sveltejs/adapter-auto": "^9.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"svelte": "^5.57.3",

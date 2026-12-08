@@ -26227,7 +26227,7 @@ export default defineConfig({
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.11"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
 		"@astrojs/check": "^0.9.12",
@@ -27622,9 +27622,9 @@ module.exports = withVarlockMetroConfig(config);
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit"
   },
   "dependencies": {
-    "@expo/ui": "~58.0.30",
+    "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.0.2",
-    "@tanstack/react-query": "^5.107.1",
+    "@tanstack/react-query": "^5.108.7",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@ungap/structured-clone": "^1.4.0",
@@ -27636,7 +27636,7 @@ module.exports = withVarlockMetroConfig(config);
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
     "expo-network": "~58.0.6",
-    "expo-router": "~58.0.33",
+    "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
@@ -29021,7 +29021,7 @@ module.exports = withVarlockMetroConfig(config);
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
     "expo-network": "~58.0.6",
-    "expo-router": "~58.0.33",
+    "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
@@ -29035,13 +29035,13 @@ module.exports = withVarlockMetroConfig(config);
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
-    "react-native-unistyles": "^3.8.1",
+    "react-native-unistyles": "^3.9.1",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
-    "@babel/core": "^7.29.7",
+    "@babel/core": "^7.29.17",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
@@ -30219,7 +30219,7 @@ module.exports = withVarlockMetroConfig(uniwindConfig);
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",
     "expo-network": "~58.0.6",
-    "expo-router": "~58.0.33",
+    "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
@@ -30240,7 +30240,7 @@ module.exports = withVarlockMetroConfig(uniwindConfig);
     "tailwind-merge": "^3.7.0",
     "tailwind-variants": "^3.3.1",
     "tailwindcss": "^4.3.5",
-    "uniwind": "^1.13.2"
+    "uniwind": "^1.14.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -30662,14 +30662,14 @@ export default defineNuxtConfig({
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.12.0",
+    "@nuxt/ui": "^4.13.1",
     "nuxt": "^4.6.4",
     "vue": "^3.5.45",
-    "vue-router": "^5.5.0"
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
     "tailwindcss": "^4.3.5",
-    "@iconify-json/lucide": "^1.2.154",
+    "@iconify-json/lucide": "^1.2.165",
     "vue-tsc": "^3.3.14"
   },
   "engines": {
@@ -30772,7 +30772,7 @@ initOpenNextCloudflareForDev();
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
     "@swc/helpers": "^0.5.24",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.89.0",
     "next": "^16.4.6",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
@@ -31193,7 +31193,7 @@ export function ThemeProvider({
     "@react-router/node": "^8.5.1",
     "@react-router/serve": "^8.5.1",
     "isbot": "^5.2.3",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.89.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31777,7 +31777,7 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
         "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/react-router": "^1.170.46",
-		"lucide-react": "^1.72.0",
+		"lucide-react": "^1.89.0",
         "next-themes": "^0.4.6",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
@@ -31790,7 +31790,7 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.3.0",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"tailwindcss": "^4.3.5",
 		"vite": "^8.3.8"
 	}
@@ -32229,10 +32229,10 @@ export default defineConfig({
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.107.1",
+    "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.5",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.89.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -32246,7 +32246,7 @@ export default defineConfig({
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "jsdom": "^31.0.0",
+    "jsdom": "^31.0.1",
     "vite": "^8.3.8",
     "web-vitals": "^6.2.3"
   }
@@ -33470,11 +33470,11 @@ vite.config.ts.timestamp-*
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 		"@sveltejs/adapter-static": "^4.0.1",
 		{{else if (eq webDeploy "prisma")}}
-		"@sveltejs/adapter-node": "^6.0.2",
+		"@sveltejs/adapter-node": "^6.0.7",
 		{{else}}
 		"@sveltejs/adapter-auto": "^9.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"svelte": "^5.57.3",
@@ -33888,7 +33888,7 @@ export default defineConfig({
     "shadcn": "^4.23.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.89.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

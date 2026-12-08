@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@better-t-stack/types": "workspace:*",
-    "@convex-dev/crons": "^0.2.2",
+    "@convex-dev/crons": "^0.2.4",
     "@erquhart/convex-oss-stats": "catalog:",
     "convex": "catalog:",
     "convex-helpers": "catalog:"
