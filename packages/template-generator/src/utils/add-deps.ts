@@ -193,6 +193,8 @@ export const dependencyVersionMap = {
   "@polar-sh/better-auth": "^3.0.0",
   "@polar-sh/checkout": "^0.6.1",
   "@polar-sh/sdk": "^1.3.3",
+  "@stripe/react-stripe-js": "^8.0.0",
+  "@stripe/stripe-js": "^10.5.0",
 
   evlog: "^2.39.0",
 } as const;
