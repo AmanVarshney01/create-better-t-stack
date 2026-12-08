@@ -1,4 +1,4 @@
-{{#unless (eq webDeploy "cloudflare")}}
+{{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
 import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
 
 {{#if (eq webDeploy "docker")}}
@@ -10,7 +10,7 @@ const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: true });
 {{else}}
 const withVarlock = varlockNextConfigPlugin();
 {{/if}}
-{{/unless}}
+{{/if}}
 {{#if (eq webDeploy "cloudflare")}}
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 {{/if}}
@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
 	{{/if}}
 };
 
-export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(nextConfig){{/if}};
+export default {{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}withVarlock(nextConfig){{else}}nextConfig{{/if}};
 
 {{#if (eq webDeploy "cloudflare")}}
 initOpenNextCloudflareForDev();

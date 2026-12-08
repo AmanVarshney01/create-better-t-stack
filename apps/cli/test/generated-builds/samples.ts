@@ -21,7 +21,9 @@ export type SampleCheck =
   /** Boot the Solid dev server and check it serves the app. */
   | "solid-dev-runtime"
   /** Typecheck the scaffold as generated, without the oRPC inference fixtures. */
-  | "scaffold-types-only";
+  | "scaffold-types-only"
+  /** Resolve explicit and platform-provided auth origins in a generated Vercel server. */
+  | "vercel-server-env";
 
 type BuildSample = {
   name: string;
@@ -48,6 +50,28 @@ const baseConfig = {
 } satisfies Partial<CreateInput>;
 
 const buildSamples: BuildSample[] = [
+  ...(["none", "vercel"] as const).map(
+    (webDeploy) =>
+      ({
+        name: webDeploy === "none" ? "vercel-server-only-env" : "vercel-combined-env",
+        checks: ["vercel-server-env"],
+        config: {
+          ...baseConfig,
+          frontend: ["tanstack-router"],
+          backend: "hono",
+          runtime: "node",
+          database: "sqlite",
+          orm: "drizzle",
+          api: "orpc",
+          auth: "better-auth",
+          payments: "none",
+          addons: [],
+          examples: [],
+          webDeploy,
+          serverDeploy: "vercel",
+        },
+      }) satisfies BuildSample,
+  ),
   ...(["tanstack-router", "svelte"] as const).map(
     (frontend) =>
       ({
@@ -1065,9 +1089,38 @@ function expandBuildSample(sample: BuildSample): SelectedBuildSample[] {
   }));
 }
 
+const varlockSamples = new Set([
+  "tanstack-start-self-auth-todo",
+  "nuxt-auth-todo-ai",
+  "next-prisma-compute-artifact",
+  "sveltekit-default-pnpm",
+  "prisma-sveltekit-web",
+  "solid-v2-self-docker-pnpm",
+  "solid-v2-self-vercel-npm",
+  "workers-d1",
+  "expo-orpc-auth-todo",
+  "astro-prisma-compute-artifact",
+]);
+
 export function getSelectedBuildSamples() {
   const sampleFilter = process.env.BTS_BUILD_SAMPLE_FILTER;
-  const samples = buildSamples.flatMap(expandBuildSample);
+  const defaultSamples = buildSamples.flatMap(expandBuildSample);
+  const samples = [
+    ...defaultSamples,
+    ...defaultSamples
+      .filter((sample) => varlockSamples.has(sample.name))
+      .map((sample) => ({
+        ...sample,
+        name: `${sample.name}-varlock`,
+        config: {
+          ...sample.config,
+          addons: [
+            ...(sample.config.addons ?? []).filter((addon) => addon !== "none"),
+            "varlock" as const,
+          ],
+        },
+      })),
+  ];
   let selected = sampleFilter
     ? samples.filter((sample) => sample.name.includes(sampleFilter))
     : samples;

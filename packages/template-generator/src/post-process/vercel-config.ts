@@ -70,6 +70,7 @@ export function processVercelConfig(vfs: VirtualFileSystem, config: ProjectConfi
   }
 
   if (hasServer) {
+    const hasVarlock = addons.includes("varlock");
     services.server = {
       root: "apps/server",
       framework: backend,
@@ -77,18 +78,22 @@ export function processVercelConfig(vfs: VirtualFileSystem, config: ProjectConfi
       installCommand,
       // Vercel compiles the entrypoint itself; a dist bundle would be deployed apart
       // from apps/server/node_modules, which bun and pnpm installs rely on
-      buildCommand: `${packageManager} run env:generate && ${packageManager} run check-types`,
-      functions: {
-        // varlock/auto-load runs the Varlock CLI, which file tracing can't follow.
-        // Paths are relative to the repository root, the function's working directory
-        "src/index.ts": {
-          includeFiles:
-            "{package.json,apps/server/.env.schema,node_modules/.bin/varlock,node_modules/varlock/**}",
-        },
-      },
+      buildCommand: `${hasVarlock ? `${packageManager} run env:generate && ` : ""}${packageManager} run check-types`,
+      functions: hasVarlock
+        ? {
+            // varlock/auto-load runs the Varlock CLI, which file tracing can't follow.
+            // Paths are relative to the repository root, the function's working directory
+            "src/index.ts": {
+              includeFiles:
+                "{package.json,apps/server/.env.schema,node_modules/.bin/varlock,node_modules/varlock/**}",
+            },
+          }
+        : undefined,
     };
-    const pkg = vfs.readJson<PackageJson>("package.json");
-    if (pkg) vfs.writeJson("package.json", { ...pkg, varlock: { loadPath: "./apps/server/" } });
+    if (hasVarlock) {
+      const pkg = vfs.readJson<PackageJson>("package.json");
+      if (pkg) vfs.writeJson("package.json", { ...pkg, varlock: { loadPath: "./apps/server/" } });
+    }
   }
 
   if (config.orm === "prisma" && config.database !== "none") {

@@ -16,7 +16,7 @@ import {
   processPwaPlugins,
   processEnvVariables,
 } from "./processors";
-import { processVarlock } from "./processors/varlock";
+import { processEnvironment } from "./processors/env-config";
 import {
   type TemplateData,
   processBaseTemplate,
@@ -89,7 +89,7 @@ export async function generate(
       processAuthPlugins(vfs, config);
       processAlchemyPlugins(vfs, config);
       processPwaPlugins(vfs, config);
-      processVarlock(vfs, templates, config);
+      processEnvironment(vfs, templates, config);
       processCatalogs(vfs, config);
       processVercelConfig(vfs, config);
       processReadme(vfs, config);
