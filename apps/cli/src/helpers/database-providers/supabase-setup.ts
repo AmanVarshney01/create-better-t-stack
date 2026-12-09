@@ -24,7 +24,7 @@ import {
 type SupabaseSetupResult = Result<void, DatabaseSetupError | UserCancelledError>;
 
 // Keep automatic setup and the printed manual commands on the same stable release.
-export const SUPABASE_CLI_PACKAGE = "supabase@2.121.0";
+export const SUPABASE_CLI_PACKAGE = "supabase@3.5.0";
 const supabaseEnv = { SUPABASE_EXPERIMENTAL_STACK: "0" };
 const statusSchema = z.object({
   DB_URL: z.url().refine((value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol)),
@@ -97,7 +97,9 @@ async function initializeSupabase(
   cliLog.info("Initializing Supabase project...");
   return Result.tryPromise({
     try: async () => {
-      if (await fs.pathExists(path.join(serverDir, "supabase/config.toml"))) return;
+      for (const file of ["config.jsonc", "config.json", "config.toml"]) {
+        if (await fs.pathExists(path.join(serverDir, "supabase", file))) return;
+      }
       const supabaseInitArgs = getPackageExecutionArgs(
         packageManager,
         `${SUPABASE_CLI_PACKAGE} init --agent no`,
@@ -191,7 +193,7 @@ function displayManualSupabaseInstructions(
   cliLog.info(
     `"Manual Supabase Setup Instructions:"
 1. Open your project's \`packages/db\` directory.
-2. Run \`${command} init\` if \`supabase/config.toml\` does not exist.
+2. Run \`${command} init\` if there is no Supabase configuration.
 3. Ensure Docker or a Docker-compatible container runtime is installed and running.
 4. Run \`${command} start\`.
 5. Run \`${command} status --output json\` and copy \`DB_URL\`.${
