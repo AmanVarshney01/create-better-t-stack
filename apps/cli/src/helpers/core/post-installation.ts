@@ -411,6 +411,12 @@ async function getDatabaseInstructions(
     }
   }
 
+  if (dbSetup === "prisma-postgres") {
+    notes.push(
+      `Get Prisma with Better T Stack referral: ${pc.cyan("https://prisma.io/?via=btstack")}`,
+    );
+  }
+
   if (isAlchemyManagedDatabase) {
     const provider =
       dbSetup === "prisma-postgres"
