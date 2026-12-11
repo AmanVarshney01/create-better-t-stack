@@ -7,6 +7,7 @@ import fs from "fs-extra";
 import pc from "picocolors";
 import { z } from "zod";
 
+import { PRISMA_REFERRAL_URL } from "../../constants";
 import { DbSetupModeSchema } from "../../types";
 import type { PackageManager, ProjectConfig } from "../../types";
 import { isSilent } from "../../utils/context";
@@ -47,7 +48,6 @@ const AVAILABLE_REGIONS = [
 ];
 
 const CREATE_DB_USER_AGENT = "aman/better-t-stack";
-const PRISMA_REFERRAL_URL = "https://prisma.io/?via=btstack";
 
 async function setupWithCreateDb(
   serverDir: string,
