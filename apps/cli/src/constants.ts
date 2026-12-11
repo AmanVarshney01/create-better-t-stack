@@ -13,6 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const distPath = path.dirname(__filename);
 export const PKG_ROOT = path.join(distPath, "../");
 
+export const NEON_REFERRAL_URL = "https://get.neon.com/sbA3tIe";
 export const PRISMA_REFERRAL_URL = "https://prisma.io/?via=btstack";
 
 export const DEFAULT_CONFIG_BASE = {
