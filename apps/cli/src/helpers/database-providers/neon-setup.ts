@@ -25,6 +25,7 @@ import {
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { formatDatabaseReferral, NEON_REFERRAL_CODE } from "./referrals";
 
 type NeonConfig = {
   connectionString: string;
@@ -199,7 +200,7 @@ async function setupWithNeonDb(
 
   const packageArgs = getPackageExecutionArgs(
     packageManager,
-    `neon-new@latest --yes --ref "sbA3tIe"`,
+    `neon-new@latest --yes --ref "${NEON_REFERRAL_CODE}"`,
   );
 
   return Result.tryPromise({
@@ -221,7 +222,7 @@ async function setupWithNeonDb(
 function displayManualSetupInstructions(target: "apps/web" | "apps/server") {
   cliLog.info(`Manual Neon PostgreSQL Setup Instructions:
 
-1. Get Neon with Better T Stack referral: https://get.neon.com/sbA3tIe
+1. ${formatDatabaseReferral("neon", { colorUrl: false })}
 2. Create a new project from the dashboard
 3. Get your connection string
 4. Add the database URL to the .env file in ${target}/.env
@@ -342,9 +343,7 @@ export async function setupNeonPostgres(
       return Result.ok(undefined);
     }
 
-    cliLog.info(
-      `Get Neon with Better T Stack referral: ${pc.cyan("https://get.neon.com/sbA3tIe")}`,
-    );
+    cliLog.info(formatDatabaseReferral("neon"));
     return Result.ok(undefined);
   }
 
@@ -412,6 +411,6 @@ export async function setupNeonPostgres(
   }
 
   finalSpinner.stop("Neon database configured!");
-  cliLog.info(`Get Neon with Better T Stack referral: ${pc.cyan("https://get.neon.com/sbA3tIe")}`);
+  cliLog.info(formatDatabaseReferral("neon"));
   return Result.ok(undefined);
 }

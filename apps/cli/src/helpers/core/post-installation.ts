@@ -26,6 +26,7 @@ import {
   formatPostInstallSpecialSponsorsSection,
 } from "../../utils/sponsors";
 import { cliLog } from "../../utils/terminal-output";
+import { formatDatabaseReferral } from "../database-providers/referrals";
 
 function getDesktopStaticBuildNote(frontend: Frontend[]): string {
   const staticBuildFrontends = new Map<Frontend, string>([
@@ -421,7 +422,9 @@ async function getDatabaseInstructions(
     notes.push(
       `${pc.cyan("INFO:")} Alchemy provisions ${provider}, injects its connection credentials, and applies checked-in migrations during deploy.`,
     );
-    if (dbSetup === "planetscale") {
+    if (dbSetup === "prisma-postgres" || dbSetup === "neon") {
+      notes.push(formatDatabaseReferral(dbSetup));
+    } else if (dbSetup === "planetscale") {
       notes.push(
         `${pc.yellow("NOTE:")} The generated PlanetScale database uses the PS_DEV size, which may incur usage charges.`,
       );
