@@ -7,7 +7,6 @@ import fs from "fs-extra";
 import pc from "picocolors";
 import { z } from "zod";
 
-import { PRISMA_REFERRAL_URL } from "../../constants";
 import { DbSetupModeSchema } from "../../types";
 import type { PackageManager, ProjectConfig } from "../../types";
 import { isSilent } from "../../utils/context";
@@ -20,6 +19,7 @@ import {
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { formatDatabaseReferral } from "./referrals";
 
 type PrismaConfig = {
   databaseUrl: string;
@@ -173,7 +173,7 @@ async function writeEnvFile(
 function displayManualSetupInstructions(target: "apps/web" | "apps/server") {
   cliLog.info(`Manual Prisma PostgreSQL Setup Instructions:
 
-1. Get Prisma with Better T Stack referral: ${PRISMA_REFERRAL_URL}
+1. ${formatDatabaseReferral("prisma-postgres", { colorUrl: false })}
 2. Create a new PostgreSQL database from the dashboard
 3. Get your database URL
 4. Add the database URL to the .env file in ${target}/.env
@@ -290,6 +290,6 @@ export async function setupPrismaPostgres(
     cliLog.info(pc.blue(`Claim URL saved to .env: ${prismaConfigResult.value.claimUrl}`));
   }
 
-  cliLog.info(`Get Prisma with Better T Stack referral: ${pc.cyan(PRISMA_REFERRAL_URL)}`);
+  cliLog.info(formatDatabaseReferral("prisma-postgres"));
   return Result.ok(undefined);
 }

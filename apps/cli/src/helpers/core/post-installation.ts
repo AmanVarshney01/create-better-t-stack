@@ -1,7 +1,6 @@
 import { box, log } from "@clack/prompts";
 import pc from "picocolors";
 
-import { NEON_REFERRAL_URL, PRISMA_REFERRAL_URL } from "../../constants";
 import type {
   Backend,
   Database,
@@ -27,6 +26,7 @@ import {
   formatPostInstallSpecialSponsorsSection,
 } from "../../utils/sponsors";
 import { cliLog } from "../../utils/terminal-output";
+import { formatDatabaseReferral } from "../database-providers/referrals";
 
 function getDesktopStaticBuildNote(frontend: Frontend[]): string {
   const staticBuildFrontends = new Map<Frontend, string>([
@@ -422,10 +422,8 @@ async function getDatabaseInstructions(
     notes.push(
       `${pc.cyan("INFO:")} Alchemy provisions ${provider}, injects its connection credentials, and applies checked-in migrations during deploy.`,
     );
-    if (dbSetup === "prisma-postgres") {
-      notes.push(`Get Prisma with Better T Stack referral: ${pc.cyan(PRISMA_REFERRAL_URL)}`);
-    } else if (dbSetup === "neon") {
-      notes.push(`Get Neon with Better T Stack referral: ${pc.cyan(NEON_REFERRAL_URL)}`);
+    if (dbSetup === "prisma-postgres" || dbSetup === "neon") {
+      notes.push(formatDatabaseReferral(dbSetup));
     } else if (dbSetup === "planetscale") {
       notes.push(
         `${pc.yellow("NOTE:")} The generated PlanetScale database uses the PS_DEV size, which may incur usage charges.`,
