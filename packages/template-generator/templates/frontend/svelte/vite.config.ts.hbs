@@ -38,6 +38,9 @@ export default defineConfig({
       adapter: adapter({ pages: "build", assets: "build", fallback: "index.html" }),
 {{else if (eq webDeploy "vercel")}}
       adapter: adapter({ runtime: "nodejs24.x" }),
+{{else if (and (eq webDeploy "cloudflare") (eq backend "self") (eq dbSetup "d1"))}}
+      // Share local D1 state with Wrangler's migration command.
+      adapter: adapter({ persistState: { path: ".wrangler/state" } }),
 {{else}}
       adapter: adapter(),
 {{/if}}

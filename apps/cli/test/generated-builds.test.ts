@@ -23,6 +23,7 @@ import {
   validateBiomeConfig,
   validatePwaBuildArtifacts,
   validateSolidBuildArtifacts,
+  validateSvelteCloudflareArtifacts,
   writeNuxtSsrAuthProbe,
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
@@ -113,6 +114,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
           await bootAndValidateSolidDevRuntime(sample, projectDir);
           await bootAndValidateSolidRuntime(sample, projectDir);
           await validateSolidBuildArtifacts(sample, projectDir);
+          await validateSvelteCloudflareArtifacts(sample, projectDir);
           await validatePwaBuildArtifacts(sample, projectDir);
           if (sample.config.frontend?.some((frontend) => frontend.startsWith("native-"))) {
             // Exercise Metro/Babel and platform imports as well as TypeScript.

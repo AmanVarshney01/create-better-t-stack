@@ -25,6 +25,19 @@ export async function validateSolidBuildArtifacts(sample: SelectedBuildSample, p
   expect(await fs.pathExists(path.join(projectDir, serverEntry))).toBe(true);
 }
 
+export async function validateSvelteCloudflareArtifacts(
+  sample: SelectedBuildSample,
+  projectDir: string,
+) {
+  if (sample.config.webDeploy !== "cloudflare" || !sample.config.frontend?.includes("svelte"))
+    return;
+
+  // Alchemy uploads these separately. A successful Vite build can still move either path.
+  const workerDir = path.join(projectDir, "apps/web/.cloudflare/output/v1/workers/default");
+  expect((await fs.stat(path.join(workerDir, "bundle/index.js"))).isFile()).toBe(true);
+  expect((await fs.readdir(path.join(workerDir, "assets/_app"))).length).toBeGreaterThan(0);
+}
+
 export async function validatePwaBuildArtifacts(sample: SelectedBuildSample, projectDir: string) {
   if (!sample.config.addons?.includes("pwa")) return;
   const frontend = sample.config.frontend ?? [];

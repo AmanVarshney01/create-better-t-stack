@@ -28,11 +28,6 @@ function writeStaticSite(
   declaration: string,
   entries: readonly string[],
 ): void {
-  if (framework === "svelte") {
-    writer.writeLine(
-      "// _worker.js is a shim importing outside its directory, so it must be bundled",
-    );
-  }
   writeObject(
     writer,
     `${declaration} Cloudflare.Website.StaticSite("web", {`,
@@ -58,8 +53,9 @@ function writeStaticSite(
           "},",
         );
       } else {
-        writer.writeLine('outdir: ".svelte-kit/cloudflare",');
-        writer.writeLine('main: "../../apps/web/.svelte-kit/cloudflare/_worker.js",');
+        const workerDir = ".cloudflare/output/v1/workers/default";
+        writer.writeLine(`outdir: "${workerDir}/assets",`);
+        writer.writeLine(`main: "../../apps/web/${workerDir}/bundle/index.js",`);
         writeObject(
           writer,
           "compatibility: {",

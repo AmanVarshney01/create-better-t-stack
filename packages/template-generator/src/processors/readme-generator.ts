@@ -683,7 +683,7 @@ ${packageManagerRunCmd} db:migrate
 \`\`\`bash
 ${packageManagerRunCmd} db:migrate:local
 \`\`\`
-The framework dev server uses a local D1 database (via \`apps/web/wrangler.jsonc\`); the deployed database is migrated by Alchemy during \`deploy\`.`);
+Wrangler applies migrations to the local D1 database using \`apps/web/wrangler.jsonc\`. Alchemy migrates the deployed database during \`deploy\`.`);
     }
 
     return `${setup}This project uses Cloudflare D1 (SQLite)${ormDesc}.

@@ -14,11 +14,23 @@ export function processAlchemyPlugins(vfs: VirtualFileSystem, config: ProjectCon
   } else if (frontend.includes("react-router")) {
     processReactRouterAlchemy(vfs);
   } else if (frontend.includes("svelte")) {
-    // keep the adapter's worker internals out of the public asset upload
-    vfs.writeFile("apps/web/static/.assetsignore", "_worker.js\n_routes.json\n");
-    if (backend === "self") {
-      writeDevWranglerConfig(vfs, config);
+    const localD1 = backend === "self" && config.dbSetup === "d1";
+    const configPath = "apps/web/cloudflare.config.ts";
+    if (!vfs.exists(configPath)) {
+      vfs.writeFile(
+        configPath,
+        `export default {
+  worker: {
+    name: "${config.projectName}-web",
+    compatibilityDate: "2025-05-05",
+    compatibilityFlags: ["nodejs_compat"],${localD1 ? '\n    env: { DB: { type: "d1", id: "local" } },' : ""}
+  },
+};
+`,
+      );
     }
+    // Wrangler still reads the migration directory and pattern from wrangler.jsonc.
+    if (localD1) writeDevWranglerConfig(vfs, config);
   } else if (frontend.includes("solid") && backend === "self") {
     writeDevWranglerConfig(vfs, config);
     writeSolidDevEnvProxy(vfs, config);
