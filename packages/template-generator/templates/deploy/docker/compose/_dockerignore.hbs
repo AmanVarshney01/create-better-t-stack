@@ -25,8 +25,11 @@ docker-compose.yml
 # build-time configuration uses BuildKit secrets; public values use build args
 **/.env
 **/.env.*
-!**/.env.example
+{{#if (includes addons "varlock")}}
 !**/.env.schema
+{{else}}
+!**/.env.example
+{{/if}}
 
 local.db
 local.db-*

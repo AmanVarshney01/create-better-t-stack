@@ -44,8 +44,6 @@ export function processEnvDeps(vfs: VirtualFileSystem, config: ProjectConfig): v
               : "@varlock/vite-integration",
       );
     }
-    if (app === "web" && config.webDeploy === "cloudflare" && config.frontend.includes("next"))
-      dependencies.push("@opennextjs/cloudflare");
     if (app === "native") {
       if (hasVarlock) dependencies.push("@varlock/expo-integration");
       addPackageDependency({

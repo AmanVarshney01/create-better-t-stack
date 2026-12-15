@@ -16,6 +16,64 @@ import {
 } from "./harness";
 import type { SelectedBuildSample } from "./samples";
 
+export async function validateCloudflareWebsite(sample: SelectedBuildSample, projectDir: string) {
+  if (sample.config.webDeploy !== "cloudflare") return;
+  const frontend = sample.config.frontend ?? [];
+  const framework = frontend.includes("svelte")
+    ? "sveltekit"
+    : frontend.includes("next")
+      ? "nextjs"
+      : undefined;
+  if (!framework) return;
+
+  // Vite and Next builds alone do not produce the Worker uploaded by Alchemy.
+  const infraDir = path.join(projectDir, "packages/infra");
+  const probe = "cloudflare-website-probe.ts";
+  await fs.writeFile(
+    path.join(infraDir, probe),
+    `import assert from "node:assert/strict";
+import path from "node:path";
+import * as Effect from "effect/Effect";
+import * as BunServices from "@effect/platform-bun/BunServices";
+import source from "@alchemy.run/frontend-frameworks/${framework}/source";
+
+await Effect.runPromise(Effect.gen(function* () {
+  const rootDir = path.resolve("../../apps/web");
+  const compatibility = { date: "2026-11-01", flags: ["nodejs_compat"] };
+  if ("${framework}" === "nextjs") {
+    // An incompatible Next.js version can build successfully but return 500 in workerd.
+    const provider = yield* source.make({
+      buildCommand: "${sample.packageManager} run build",
+      dev: { mode: "preview" },
+    }, { rootDir });
+    const server = yield* provider.dev({
+      workerName: "web", compatibility, worker: { queueConsumers: Effect.succeed([]) },
+    });
+    const response = yield* Effect.promise(() => fetch(server.url));
+    assert.equal(response.status, 200);
+    const html = yield* Effect.promise(() => response.text());
+    assert.match(html, /<html[ >]/i);
+    return;
+  }
+  const provider = yield* source.make({}, { rootDir });
+  const built = yield* provider.build({
+    id: "web", workerName: "web", entry: { kind: "external" },
+    compatibility,
+    stack: { name: "test", stage: "local" },
+    env: {}, assets: undefined, extraOptions: undefined,
+  });
+  assert.ok(built.bundle?.files.length);
+  assert.ok(built.assets && Object.keys(built.assets.manifest).length);
+}).pipe(Effect.provide(BunServices.layer), Effect.scoped));
+`,
+  );
+  try {
+    await runCommand(sample.name, infraDir, "bun", [probe]);
+  } finally {
+    await fs.remove(path.join(infraDir, probe));
+  }
+}
+
 export async function validateSolidBuildArtifacts(sample: SelectedBuildSample, projectDir: string) {
   if (!sample.config.frontend?.includes("solid")) return;
 
@@ -398,17 +456,19 @@ export async function bootAndValidatePrismaWebArtifact(
   sample: SelectedBuildSample,
   projectDir: string,
 ) {
-  if (sample.config.webDeploy !== "prisma") return;
+  if (sample.config.webDeploy !== "prisma" || sample.checks.includes("prisma-website")) return;
 
   const frontend = sample.config.frontend ?? [];
   const webDir = path.join(projectDir, "apps/web");
   const entrypoint = frontend.includes("next")
     ? await findNextStandaloneServer(webDir)
-    : frontend.includes("react-router")
-      ? "build/server/index.js"
-      : frontend.includes("svelte")
-        ? "build/index.js"
-        : frontend.includes("solid") || frontend.includes("tanstack-start")
+    : frontend.includes("svelte")
+      ? "build/index.js"
+      : frontend.includes("astro")
+        ? "dist/server/entry.mjs"
+        : frontend.includes("solid") ||
+            frontend.includes("tanstack-start") ||
+            frontend.includes("nuxt")
           ? ".output/server/index.mjs"
           : undefined;
   if (!entrypoint) return;
@@ -428,18 +488,22 @@ export async function bootAndValidatePrismaWebArtifact(
   try {
     for (const command of runtimes) {
       const port = await getAvailablePort();
-      const runtime = execa(command, [entrypoint], {
-        cwd: runtimeRoot,
-        all: true,
-        reject: false,
-        env: {
-          ...process.env,
-          ...runtimeEnv,
-          HOST: "127.0.0.1",
-          NODE_ENV: "production",
-          PORT: String(port),
+      const runtime = execa(
+        command,
+        command === "bun" ? ["--no-install", entrypoint] : [entrypoint],
+        {
+          cwd: runtimeRoot,
+          all: true,
+          reject: false,
+          env: {
+            ...process.env,
+            HOST: "127.0.0.1",
+            NODE_ENV: "production",
+            PORT: String(port),
+            ...runtimeEnv,
+          },
         },
-      });
+      );
 
       let failure: unknown;
       try {
@@ -479,20 +543,78 @@ export async function bootAndValidatePrismaWebArtifact(
   }
 }
 
-export async function bootAndValidateAstroWebsite(sample: SelectedBuildSample, projectDir: string) {
-  if (!sample.checks.includes("astro-website")) return;
+export async function bootAndValidatePrismaServer(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("prisma-server")) return;
+
+  // Prisma Compute's Bun builder uploads a standalone bundle without the workspace or Varlock CLI.
+  const dir = await fs.mkdtemp(path.join(tmpdir(), "bts-compute-server-"));
+  try {
+    await runCommand(sample.name, path.join(projectDir, "apps/server"), "bun", [
+      "build",
+      "src/index.ts",
+      "--outdir",
+      dir,
+      "--target",
+      "bun",
+      "--sourcemap=external",
+    ]);
+    const port = await getAvailablePort();
+    const origin = "https://web.example.test";
+    const server = execa("bun", ["index.js"], {
+      cwd: dir,
+      reject: false,
+      extendEnv: false,
+      env: {
+        PATH: process.env.PATH,
+        PORT: String(port),
+        NODE_ENV: "production",
+        CORS_ORIGIN: origin,
+      },
+    });
+    try {
+      const response = await fetchWhenReady(`http://127.0.0.1:${port}/rpc/healthCheck`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin },
+        body: JSON.stringify({ json: null }),
+      });
+      expect(response?.status).toBe(200);
+      expect(response?.headers.get("access-control-allow-origin")).toBe(origin);
+      expect(await response?.json()).toEqual({ json: "OK" });
+    } finally {
+      server.kill("SIGTERM");
+      await server;
+    }
+  } finally {
+    await fs.remove(dir);
+  }
+}
+
+export async function bootAndValidatePrismaWebsite(
+  sample: SelectedBuildSample,
+  projectDir: string,
+) {
+  if (!sample.checks.includes("prisma-website")) return;
+
+  const frontend = sample.config.frontend ?? [];
+  const framework = frontend.includes("svelte")
+    ? "sveltekit"
+    : frontend.includes("next")
+      ? "nextjs"
+      : frontend[0];
+  const source = framework === "nextjs" ? "nextjs/node" : framework;
+  const commands = framework === "sveltekit" ? ["bun", "node"] : ["bun"];
 
   const infraDir = path.join(projectDir, "packages/infra");
-  const port = await getAvailablePort();
-  // Use the same builder and dependency packager as Prisma.Website.Astro, without cloud resources.
-  const probe = "astro-website-probe.ts";
+
+  // Use the same builder and dependency packager as the Prisma Website provider, without cloud resources.
+  const probe = "prisma-website-probe.ts";
   await fs.writeFile(
     path.join(infraDir, probe),
     `import assert from "node:assert/strict";
 import path from "node:path";
 import * as Effect from "effect/Effect";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { make } from "@alchemy.run/frontend-frameworks/astro";
+import { make } from "@alchemy.run/frontend-frameworks/${source}";
 import { stageWebsiteArtifact } from "@alchemy.run/prisma/Website/Artifact";
 
 async function check(origin: string) {
@@ -503,7 +625,8 @@ async function check(origin: string) {
     await Bun.sleep(100);
   }
   assert.equal(root?.status, 200);
-  const rpc = await fetch(new URL("/rpc/healthCheck", origin), {
+  if (${sample.config.api !== "orpc"}) return;
+  const rpc = await fetch(new URL("${framework === "tanstack-start" || framework === "nextjs" ? "/api" : ""}/rpc/healthCheck", origin), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ json: null }),
@@ -515,31 +638,37 @@ async function check(origin: string) {
 
 await Effect.runPromise(Effect.gen(function* () {
   const root = path.resolve("../../apps/web");
-  const framework = yield* make({ root, target: "@alchemy.run/frontend-frameworks/astro/node" });
+  const framework = yield* make({ root, target: "@alchemy.run/frontend-frameworks/${framework}/node" });
   const built = yield* framework.build({ root });
   const entry = built.serverModules?.[0];
   assert.ok(built.distDirectory && entry);
   const artifact = yield* stageWebsiteArtifact({
     root,
     distDir: built.distDirectory,
+    layout: ${framework === "nextjs" ? '"next"' : "undefined"},
     serverEntry: path.join(built.distDirectory, entry.name),
   });
-  yield* Effect.acquireRelease(
-    Effect.sync(() => Bun.spawn(["bun", artifact.entrypoint], {
-      cwd: artifact.directory,
-      env: { ...process.env, HOST: "127.0.0.1", NODE_ENV: "production", PORT: "${port}" },
-      stdout: "inherit",
-      stderr: "inherit",
-    })),
-    (child) => Effect.promise(async () => {
-      child.kill("SIGTERM");
-      await child.exited;
-    }),
-  );
-  yield* Effect.tryPromise(() => check("http://127.0.0.1:${port}/"));
-  const dev = yield* framework.dev({ root, host: "127.0.0.1", port: 0 });
+  for (const command of ${JSON.stringify(commands)}) {
+    yield* Effect.scoped(Effect.gen(function* () {
+      const port = "${await getAvailablePort()}";
+      yield* Effect.acquireRelease(
+        Effect.sync(() => Bun.spawn([command, artifact.entrypoint], {
+          cwd: artifact.directory,
+          env: { ...process.env, HOST: "127.0.0.1", NODE_ENV: "production", PORT: port },
+          stdout: "inherit",
+          stderr: "inherit",
+        })),
+        (child) => Effect.promise(async () => {
+          child.kill("SIGTERM");
+          await child.exited;
+        }),
+      );
+      yield* Effect.tryPromise(() => check("http://127.0.0.1:" + port + "/"));
+    }));
+  }
+  const dev = yield* framework.dev({ root, host: "127.0.0.1", port: ${await getAvailablePort()} });
   yield* Effect.tryPromise(() => check(dev.url));
-  console.log("Astro Website isolated production and native dev RPC passed");
+  console.log("Prisma ${framework} production and dev checks passed");
 }).pipe(Effect.provide(BunServices.layer), Effect.scoped));
 `,
   );
@@ -705,6 +834,27 @@ export async function validateVercelServerEnv(sample: SelectedBuildSample, proje
       VERCEL_URL: "invalid deployment URL",
     }),
   ).toEqual({ authUrl: "https://auth.example.test", corsOrigin: "https://web.example.test" });
+}
+
+export async function prepareManagedDatabase(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("managed-database")) return;
+  // The first migration is generated before the user has a connection string.
+  await runCommand(sample.name, projectDir, sample.packageManager, ["run", "db:generate"]);
+  // Standalone builds need a local URL in place of Alchemy's deployment input.
+  const url = "postgresql://localhost:5432/local_build";
+  await fs.appendFile(path.join(projectDir, "apps/web/.env"), `\nDATABASE_URL=${url}\n`);
+  if (sample.config.addons?.includes("varlock")) {
+    // A child build must load the web schema even after the stack loaded its own.
+    const infra = path.join(projectDir, "packages/infra");
+    await runCommand(sample.name, infra, "bun", [
+      "-e",
+      `import "./alchemy.run.ts";
+      const child = Bun.spawnSync(["bun", "--no-env-file", "-e",
+        'import "varlock/auto-load"; if (process.env.DATABASE_URL !== "${url}") process.exit(1)'],
+        { cwd: "../../apps/web", stderr: "inherit" });
+      process.exit(child.exitCode);`,
+    ]);
+  }
 }
 
 export async function writeSyntheticBuildConfig(projectDir: string) {

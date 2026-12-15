@@ -11,9 +11,6 @@ const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: true });
 const withVarlock = varlockNextConfigPlugin();
 {{/if}}
 {{/if}}
-{{#if (eq webDeploy "cloudflare")}}
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-{{/if}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -21,7 +18,7 @@ const nextConfig: NextConfig = {
 	reactCompiler: true,
 	{{#if (or (includes addons "tauri") (and (includes addons "electrobun") (or (ne backend "convex") (ne auth "better-auth"))))}}
 	output: "export",
-	{{else if (or (eq webDeploy "docker") (eq webDeploy "prisma"))}}
+	{{else if (or (eq webDeploy "docker") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))))}}
 	output: "standalone",
 	{{/if}}
 	{{#if (includes examples "ai")}}
@@ -36,7 +33,3 @@ const nextConfig: NextConfig = {
 };
 
 export default {{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}withVarlock(nextConfig){{else}}nextConfig{{/if}};
-
-{{#if (eq webDeploy "cloudflare")}}
-initOpenNextCloudflareForDev();
-{{/if}}

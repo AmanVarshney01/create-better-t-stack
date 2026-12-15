@@ -10,12 +10,12 @@
     "catalog": {
       "@erquhart/convex-oss-stats": "^0.8.2",
       "@types/fs-extra": "^11.0.4",
-      "@types/node": "^26.5.0",
+      "@types/node": "^26.6.11",
       "better-result": "^3.0.1",
-      "convex": "^1.45.0",
-      "convex-helpers": "^0.1.124",
+      "convex": "^1.51.1",
+      "convex-helpers": "^0.1.138",
       "handlebars": "^4.7.9",
-      "oxfmt": "^0.72.0",
+      "oxfmt": "^0.82.0",
       "ts-morph": "^28.0.0",
       "tsdown": "^0.23.0",
       "typescript": "^6.0.3",
@@ -49,17 +49,17 @@
     "test:live": "bun apps/cli/live-tests/run.ts"
   },
   "dependencies": {
-    "@clack/prompts": "^1.8.0"
+    "@clack/prompts": "^1.9.0"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.87.0",
-    "@types/bun": "^1.4.3",
+    "@oxlint/plugins": "1.97.0",
+    "@types/bun": "^1.4.5",
     "changelogithub": "^15.0.5",
-    "lefthook": "^2.2.1",
-    "lint-staged": "^17.6.0",
+    "lefthook": "^2.3.2",
+    "lint-staged": "^17.7.0",
     "oxfmt": "catalog:",
-    "oxlint": "1.87.0",
-    "turbo": "^2.11.7",
+    "oxlint": "1.97.0",
+    "turbo": "^2.11.14",
     "typescript": "catalog:"
   },
   "lint-staged": {

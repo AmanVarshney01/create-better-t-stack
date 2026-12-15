@@ -5,7 +5,7 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "dev": "alchemy dev",
-    "deploy": "alchemy deploy",
+    "deploy": "{{#if (and (usesPrismaWebsite this) (includes frontend "next") (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../api && {{/if}}alchemy deploy",
     "destroy": "alchemy destroy"
   }
 }

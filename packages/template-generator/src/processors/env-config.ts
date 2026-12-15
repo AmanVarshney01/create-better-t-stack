@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@better-t-stack/types";
+import { type ProjectConfig, usesAlchemyManagedDatabase } from "@better-t-stack/types";
 import { dirname, relative } from "pathe";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
@@ -269,7 +269,11 @@ export function processEnvironment(
     vfs.writeFile(ignore, `${vfs.readFile(ignore) ?? ""}\n!.env.schema\n/src/${envFile}\n`);
   }
   if (hasVarlock && vfs.exists("packages/db/package.json")) {
-    const keys = config.dbSetup === "d1" ? ["NODE_ENV"] : ["NODE_ENV", "DATABASE_*"];
+    // Managed migrations receive credentials from Alchemy. Generation runs before provisioning.
+    const keys =
+      config.dbSetup === "d1" || usesAlchemyManagedDatabase(config)
+        ? ["NODE_ENV"]
+        : ["NODE_ENV", "DATABASE_*"];
     vfs.writeFile(
       "packages/db/.env.schema",
       `# @import(../../${server}/, pick=[${keys.join(", ")}])\n# @generateTsTypes(path=./src/env.ts, exposeEnv=local, auto=not(forEnv(production)))\n# ---\n`,

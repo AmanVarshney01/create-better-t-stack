@@ -14,7 +14,13 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		// interface PageState {}
+{{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
+    interface Platform {
+      env: import("../cloudflare-env.d.ts").CloudflareEnv;
+    }
+{{else}}
 		// interface Platform {}
+{{/if}}
 	}
 }
 
