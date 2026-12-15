@@ -678,12 +678,17 @@ ${packageManagerRunCmd} db:migrate
 \`\`\``);
     }
 
-    if (getLocalD1Owner(config) === "wrangler") {
+    const localOwner = getLocalD1Owner(config);
+    if (localOwner === "wrangler") {
       steps.push(`${steps.length + 1}. Apply the migrations to the local development database:
 \`\`\`bash
 ${packageManagerRunCmd} db:migrate:local
 \`\`\`
 Wrangler applies migrations to the local D1 database using \`apps/web/wrangler.jsonc\`. Alchemy migrates the deployed database during \`deploy\`.`);
+    } else if (localOwner === "alchemy-provider") {
+      steps.push(
+        `${steps.length + 1}. Run \`${packageManagerRunCmd} dev\` to apply migrations to local D1 and start the app with its \`DB\` binding.`,
+      );
     }
 
     return `${setup}This project uses Cloudflare D1 (SQLite)${ormDesc}.

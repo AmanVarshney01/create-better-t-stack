@@ -1183,7 +1183,7 @@ globalThis.$client = createRouterClient(appRouter, {
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter, type AppRouterClient } from "@{{projectName}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { ENV } from "../env.server";
+import { getCloudflareEnv } from "../env.server";
 {{/if}}
 import { createRouterClient } from "@orpc/server";
 
@@ -1197,7 +1197,7 @@ const serverClient: AppRouterClient = createRouterClient(appRouter, {
 		return createContext({
 			headers: event.request.headers,
 {{#if (eq webDeploy "cloudflare")}}
-			env: ENV,
+			env: getCloudflareEnv(),
 {{/if}}
 		});
 	},
@@ -1210,7 +1210,7 @@ globalThis.$client = serverClient;
   ["api/orpc/fullstack/svelte/src/routes/rpc/[...rest]/+server.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { ENV } from "../../../env.server";
+import { getCloudflareEnv } from "../../../env.server";
 {{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -1244,7 +1244,7 @@ const handle: RequestHandler = async ({ request }) => {
 	const context = await createContext({
 		headers: request.headers,
 {{#if (eq webDeploy "cloudflare")}}
-		env: ENV,
+		env: getCloudflareEnv(),
 {{/if}}
 	});
 
@@ -6111,7 +6111,7 @@ import { building } from "$app/env";
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from "@{{projectName}}/auth";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
-import { ENV } from "./env.server";
+import { getCloudflareEnv } from "./env.server";
 {{/if}}
 {{else}}
 import { auth } from "@{{projectName}}/auth";
@@ -6126,7 +6126,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return resolve(event);
 	}
 
-	const authInstance = await createAuth(ENV);
+	const authInstance = await createAuth(getCloudflareEnv());
 {{else}}
 	const authInstance = await createAuth();
 {{/if}}
@@ -17134,35 +17134,6 @@ WORKDIR /app/apps/web
 USER node
 CMD ["node", "build/index.js"]
 `],
-  ["deploy/prisma/web/react/react-router/prisma.server.ts", `import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-import { createRequestHandler } from "@react-router/express";
-import express from "express";
-
-const app = express();
-const clientDirectory = fileURLToPath(new URL("../client/", import.meta.url));
-
-app.disable("x-powered-by");
-app.use(
-  "/assets",
-  express.static(path.join(clientDirectory, "assets"), {
-    immutable: true,
-    maxAge: "1y",
-  }),
-);
-app.use(express.static(clientDirectory));
-app.use(
-  createRequestHandler({
-    build: () => import("virtual:react-router/server-build"),
-  }),
-);
-
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, "0.0.0.0", () => {
-  console.log(\`React Router server listening on port \${port}\`);
-});
-`],
   ["deploy/vercel/_vercelignore", `# Local env files must never ship in deployments: Vercel project env vars are
 # the source of truth (bun env:vercel:*), and frameworks like Next.js would
 # otherwise load these localhost values at runtime.
@@ -17420,9 +17391,14 @@ export async function getEnvAsync() {
 
 export const ENV = createEnvProxy(resolveEnvValue);
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
-/// <reference path="../cloudflare-env.d.ts" />
+import { getRequestEvent } from "$app/server";
 export type { CloudflareEnv } from "../cloudflare-env.d.ts";
-export { env as ENV } from "cloudflare:workers";
+
+export function getCloudflareEnv() {
+  const { platform } = getRequestEvent();
+  if (!platform) throw new Error("Cloudflare bindings require Alchemy dev or a deployed Worker");
+  return platform.env;
+}
 {{else if (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
 import type { CloudflareEnv } from "../cloudflare-env.d.ts";
 export type { CloudflareEnv } from "../cloudflare-env.d.ts";
@@ -17464,7 +17440,9 @@ export const desktopOrigins = [
 ];
 {{/if}}
 `],
-  ["env/services.ts.hbs", `import { ENV{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}, desktopOrigins{{/if}} } from "./env.server";
+  ["env/services.ts.hbs", `{{#unless (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
+import { ENV{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}, desktopOrigins{{/if}} } from "./env.server";
+{{/unless}}
 {{#if (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
 import type { CloudflareEnv } from "../cloudflare-env.d.ts";
 {{/if}}
@@ -30728,9 +30706,6 @@ const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: true });
 const withVarlock = varlockNextConfigPlugin();
 {{/if}}
 {{/unless}}
-{{#if (eq webDeploy "cloudflare")}}
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-{{/if}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -30753,10 +30728,6 @@ const nextConfig: NextConfig = {
 };
 
 export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(nextConfig){{/if}};
-
-{{#if (eq webDeploy "cloudflare")}}
-initOpenNextCloudflareForDev();
-{{/if}}
 `],
   ["frontend/react/next/package.json.hbs", `{
   "name": "web",
@@ -31701,7 +31672,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
 
-export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}({ command }) => ({{/if}}{
+export default defineConfig({{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}({ command }) => ({{/if}}{
   resolve: {
     tsconfigPaths: true,
   },
@@ -31715,21 +31686,10 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
     tailwindcss(),
     reactRouter(),
   ],
-{{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
+{{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
   ssr: {
     // The deployment artifact has no node_modules; bundle all server dependencies.
     noExternal: command === "build" ? true : undefined,
-  },
-{{/if}}
-{{#if (and (eq webDeploy "prisma") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
-  environments: {
-    ssr: {
-      build: {
-        rollupOptions: {
-          input: "./prisma.server.ts",
-        },
-      },
-    },
   },
 {{/if}}
 {{#if (and (eq webDeploy "cloudflare") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
@@ -31744,7 +31704,7 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
     },
   },
 {{/if}}
-}{{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}){{/if}});
+}{{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}){{/if}});
 `],
   ["frontend/react/tanstack-router/index.html.hbs", `<!DOCTYPE html>
 <html lang="en">
@@ -32803,7 +32763,7 @@ import { varlockVitePlugin } from "@varlock/vite-integration";
 {{/unless}}
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")) (and (ne webDeploy "cloudflare") (not (and (eq webDeploy "prisma") (eq backend "none"))) (includes addons "axiom")))}}
+{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))) (and (ne webDeploy "cloudflare") (ne webDeploy "prisma") (includes addons "axiom")))}}
 import { nitro } from "nitro/vite";
 {{/if}}
 import tailwindcss from "@tailwindcss/vite";
@@ -32856,12 +32816,12 @@ export default defineConfig({
         },
       },
 {{/if}}),
-{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")) (and (ne webDeploy "cloudflare") (not (and (eq webDeploy "prisma") (eq backend "none"))) (includes addons "axiom")))}}
+{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))) (and (ne webDeploy "cloudflare") (ne webDeploy "prisma") (includes addons "axiom")))}}
     nitro({{#if (eq webDeploy "docker")}}{ preset: "{{#if (eq runtime "bun")}}bun{{else}}node-server{{/if}}" }{{/if}}),
 {{/if}}
     viteReact(),
   ],
-{{#if (or (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")))}}
+{{#if (or (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))))}}
   // These deployments run the standalone build artifact.
   ssr: {
     noExternal: true,
@@ -33426,7 +33386,6 @@ export default defineConfig({
 .vercel
 .netlify
 .wrangler
-.cloudflare
 .alchemy
 /.svelte-kit
 /build
@@ -33469,9 +33428,7 @@ vite.config.ts.timestamp-*
 	"devDependencies": {
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 		"@sveltejs/adapter-static": "^4.0.1",
-		{{else if (eq webDeploy "prisma")}}
-		"@sveltejs/adapter-node": "^6.0.7",
-		{{else}}
+		{{else if (eq webDeploy "none")}}
 		"@sveltejs/adapter-auto": "^10.0.0",
 		{{/if}}
 		"@sveltejs/kit": "^3.5.3",
@@ -33507,7 +33464,13 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		// interface PageState {}
+{{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
+    interface Platform {
+      env: import("../cloudflare-env.d.ts").CloudflareEnv;
+    }
+{{else}}
 		// interface Platform {}
+{{/if}}
 	}
 }
 
@@ -33742,13 +33705,11 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 import adapter from "@sveltejs/adapter-static";
-{{else if (eq webDeploy "cloudflare")}}
-import adapter from "@sveltejs/adapter-cloudflare";
-{{else if (or (eq webDeploy "docker") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "docker") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))))}}
 import adapter from "@sveltejs/adapter-node";
 {{else if (eq webDeploy "vercel")}}
 import adapter from "@sveltejs/adapter-vercel";
-{{else}}
+{{else if (eq webDeploy "none")}}
 import adapter from "@sveltejs/adapter-auto";
 {{/if}}
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
@@ -33774,21 +33735,14 @@ export default defineConfig({
       adapter: adapter({ pages: "build", assets: "build", fallback: "index.html" }),
 {{else if (eq webDeploy "vercel")}}
       adapter: adapter({ runtime: "nodejs24.x" }),
-{{else if (and (eq webDeploy "cloudflare") (eq backend "self") (eq dbSetup "d1"))}}
-      // Share local D1 state with Wrangler's migration command.
-      adapter: adapter({ persistState: { path: ".wrangler/state" } }),
-{{else}}
+{{else if (and (ne webDeploy "cloudflare") (not (usesPrismaWebsite this)))}}
       adapter: adapter(),
 {{/if}}
     }),
   ],
-{{#if (eq webDeploy "prisma")}}
-  // Prisma Compute uploads only the build artifact, so keep the official
-  // adapter-node output self-contained. The adapter respects noExternal rules
-  // when deciding which production dependencies to externalize.
-  ssr: {
-    noExternal: [/.*/],
-  },
+{{#if (and (eq webDeploy "prisma") (not (usesPrismaWebsite this)))}}
+  // Compute uploads only the adapter-node build directory.
+  ssr: { noExternal: [/.*/] },
 {{/if}}
 });
 `],
@@ -35828,4 +35782,4 @@ export default function Success() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 532;
+export const TEMPLATE_COUNT = 531;

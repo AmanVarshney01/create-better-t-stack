@@ -84,10 +84,6 @@ export function getStackGeneratedIgnorePatterns(config: ProjectConfig): string[]
     patterns.add(".wrangler/**");
     patterns.add("**/.wrangler/**");
 
-    if (config.frontend.includes("svelte") && config.webDeploy === "cloudflare") {
-      patterns.add("apps/web/.cloudflare/**");
-    }
-
     if (config.frontend.includes("next")) {
       patterns.add("apps/web/.open-next/**");
     }

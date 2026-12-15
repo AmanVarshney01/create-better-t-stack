@@ -21,48 +21,21 @@ function webDevPort(framework: DeployedWebFramework): number {
   return 3001;
 }
 
-function writeStaticSite(
+function writeFrameworkWebsite(
   writer: AlchemyWriter,
-  plan: AlchemyDeploymentPlan,
-  framework: "next" | "svelte",
   declaration: string,
+  framework: "next" | "svelte" | "nuxt" | "astro",
   entries: readonly string[],
 ): void {
+  const providers = { next: "Nextjs", svelte: "SvelteKit", nuxt: "Nuxt", astro: "Astro" };
   writeObject(
     writer,
-    `${declaration} Cloudflare.Website.StaticSite("web", {`,
+    `${declaration} Cloudflare.Website.${providers[framework]}("web", {`,
     () => {
-      writer.writeLine('cwd: "../../apps/web",');
-      writer.writeLine(
-        `command: "${plan.config.packageManager} run ${framework === "next" ? "build:cloudflare" : "build"}",`,
-      );
-      writer.writeLine(
-        "// Rebuild shared workspace dependencies until Alchemy has a workspace-aware default memo.",
-      );
-      writer.writeLine("memo: false,");
-      if (framework === "next") {
-        writer.writeLine('outdir: ".open-next/assets",');
-        writer.writeLine('main: "../../apps/web/.open-next/worker.js",');
-        writer.writeLine("bundle: true,");
-        writeObject(
-          writer,
-          "compatibility: {",
-          () => {
-            writer.writeLine('flags: ["nodejs_compat", "global_fetch_strictly_public"],');
-          },
-          "},",
-        );
-      } else {
-        const workerDir = ".cloudflare/output/v1/workers/default";
-        writer.writeLine(`outdir: "${workerDir}/assets",`);
-        writer.writeLine(`main: "../../apps/web/${workerDir}/bundle/index.js",`);
-        writeObject(
-          writer,
-          "compatibility: {",
-          () => {
-            writer.writeLine('flags: ["nodejs_compat"],');
-          },
-          "},",
+      writer.writeLine('rootDir: "../../apps/web",');
+      if (framework === "nuxt") {
+        writer.writeLine(
+          'compatibility: { flags: ["nodejs_compat", "global_fetch_strictly_public"] },',
         );
       }
       writeEnv(writer, entries);
@@ -70,45 +43,11 @@ function writeStaticSite(
         writer,
         "dev: {",
         () => {
-          writer.writeLine(`command: "${plan.config.packageManager} run dev:bare",`);
-          writer.writeLine(`url: "http://localhost:${webDevPort(framework)}",`);
+          writer.writeLine(`port: ${webDevPort(framework)},`);
+          if (framework === "next") writer.writeLine('mode: "hmr",');
         },
         "},",
       );
-    },
-    "});",
-  );
-}
-
-function writeNuxt(writer: AlchemyWriter, declaration: string, entries: readonly string[]): void {
-  writeObject(
-    writer,
-    `${declaration} Cloudflare.Website.Nuxt("web", {`,
-    () => {
-      writer.writeLine('rootDir: "../../apps/web",');
-      writeObject(
-        writer,
-        "compatibility: {",
-        () => {
-          writer.writeLine('flags: ["nodejs_compat", "global_fetch_strictly_public"],');
-        },
-        "},",
-      );
-      writeEnv(writer, entries);
-      writeObject(writer, "dev: {", () => writer.writeLine(`port: ${webDevPort("nuxt")},`), "},");
-    },
-    "});",
-  );
-}
-
-function writeAstro(writer: AlchemyWriter, declaration: string, entries: readonly string[]): void {
-  writeObject(
-    writer,
-    `${declaration} Cloudflare.Website.Astro("web", {`,
-    () => {
-      writer.writeLine('rootDir: "../../apps/web",');
-      writeEnv(writer, entries);
-      writeObject(writer, "dev: {", () => writer.writeLine(`port: ${webDevPort("astro")},`), "},");
     },
     "});",
   );
@@ -177,13 +116,9 @@ function writeCloudflareWeb(
   switch (framework) {
     case "next":
     case "svelte":
-      writeStaticSite(writer, plan, framework, declaration, entries);
-      break;
     case "nuxt":
-      writeNuxt(writer, declaration, entries);
-      break;
     case "astro":
-      writeAstro(writer, declaration, entries);
+      writeFrameworkWebsite(writer, declaration, framework, entries);
       break;
     case "tanstack-router":
     case "react-router":
@@ -196,78 +131,13 @@ function writeCloudflareWeb(
   }
 }
 
-function prismaFramework(framework: DeployedWebFramework): string | undefined {
-  switch (framework) {
-    case "next":
-      return "nextjs";
-    case "nuxt":
-      return "nuxt";
-    case "astro":
-      return "astro";
-    case "tanstack-start":
-      return "tanstack-start";
-    case "tanstack-router":
-      return "vite";
-    case "react-router":
-    case "svelte":
-    case "solid":
-      return undefined;
-    default:
-      return assertNever(framework);
-  }
-}
-
-interface PrismaCustomBuild {
-  script: "build";
-  outdir: ".output" | "build";
-  entrypoint: "server/index.mjs" | "server/index.js" | "index.js";
-}
-
-function prismaCustomBuild(framework: DeployedWebFramework): PrismaCustomBuild {
-  switch (framework) {
-    case "solid":
-      return {
-        script: "build",
-        outdir: ".output",
-        entrypoint: "server/index.mjs",
-      };
-    case "react-router":
-      return {
-        script: "build",
-        outdir: "build",
-        entrypoint: "server/index.js",
-      };
-    case "svelte":
-      return {
-        script: "build",
-        outdir: "build",
-        entrypoint: "index.js",
-      };
-    case "tanstack-router":
-    case "next":
-    case "nuxt":
-    case "astro":
-    case "tanstack-start":
-      throw new Error(`${framework} uses Prisma Compute's automatic framework build`);
-    default:
-      return assertNever(framework);
-  }
-}
-
 function writePrismaWeb(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): void {
   if (plan.web.target !== "prisma") return;
   const { framework, topology } = plan.web;
   const websiteFramework = getPrismaWebsiteFramework(plan.config);
 
-  writer.writeLine(
-    websiteFramework
-      ? "export const web = Effect.gen(function* () {"
-      : 'export const web = Prisma.Compute("web", Effect.gen(function* () {',
-  );
+  writer.writeLine("export const web = Effect.gen(function* () {");
   writer.indent(() => {
-    writer.writeLine(
-      websiteFramework ? "const project = prismaProject;" : "const project = yield* prismaProject;",
-    );
     if (topology === "self") {
       writer.writeLine("const resolvedDatabaseEnv = yield* databaseEnv;");
     } else if (plan.server.target !== "none") {
@@ -290,7 +160,7 @@ function writePrismaWeb(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): voi
     if (websiteFramework) {
       writer.writeLine(`return yield* Prisma.Website.${websiteFramework}("web", {`);
       writer.indent(() => {
-        writer.writeLine("project,");
+        writer.writeLine("project: prismaProject,");
         writer.writeLine('rootDir: "../../apps/web",');
         writer.writeLine("env: webEnv,");
         writer.writeLine('compute: { healthCheck: { path: "/" }, destroyOldDeployment: true },');
@@ -298,29 +168,28 @@ function writePrismaWeb(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): voi
       });
       writer.writeLine("});");
     } else {
-      writer.writeLine("return {");
+      writer.writeLine('return yield* Prisma.Compute("web", {');
       writer.indent(() => {
-        writer.writeLine("project,");
+        writer.writeLine("project: yield* prismaProject,");
         writer.writeLine('path: "../../apps/web",');
-        const frameworkName = prismaFramework(framework);
-        if (frameworkName) {
-          writer.writeLine(`build: { type: "auto", framework: "${frameworkName}", env: webEnv },`);
-        } else {
-          const customBuild = prismaCustomBuild(framework);
+        if (framework === "solid" || framework === "svelte") {
+          // Solid uses Nitro directly. SvelteKit uses adapter-node with provisioned secrets.
+          const solid = framework === "solid";
           writeObject(
             writer,
             "build: {",
             () => {
-              writer.writeLine(
-                `command: "${plan.config.packageManager} run ${customBuild.script}",`,
-              );
-              writer.writeLine(`outdir: "${customBuild.outdir}",`);
-              writer.writeLine(`entrypoint: "${customBuild.entrypoint}",`);
+              writer.writeLine(`command: "${plan.config.packageManager} run build",`);
+              writer.writeLine(`outdir: "${solid ? ".output" : "build"}",`);
+              writer.writeLine(`entrypoint: "${solid ? "server/index.mjs" : "index.js"}",`);
               writer.writeLine("env: webEnv,");
             },
             "},",
           );
           writer.writeLine("port: 3000,");
+        } else {
+          const name = framework === "next" ? "nextjs" : framework;
+          writer.writeLine(`build: { type: "auto", framework: "${name}", env: webEnv },`);
         }
         writer.writeLine("env: webEnv,");
         writer.writeLine('healthCheck: { path: "/" },');
@@ -336,10 +205,10 @@ function writePrismaWeb(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): voi
           "},",
         );
       });
-      writer.writeLine("};");
+      writer.writeLine("});");
     }
   });
-  writer.writeLine(websiteFramework ? "});" : "}));");
+  writer.writeLine("});");
 }
 
 export function writeExportedWebResource(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): void {

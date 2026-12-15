@@ -1,6 +1,7 @@
 import { getLocalD1Owner, type ProjectConfig } from "@better-t-stack/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
+import { getPrismaWebsiteFramework } from "../generators/alchemy/plan";
 import { addPackageDependency } from "../utils/add-deps";
 
 export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
@@ -15,7 +16,9 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
   const isVercelServer = serverDeploy === "vercel";
   const isBackendSelf = backend === "self";
 
-  if (isPrismaWeb) {
+  const prismaWebsite = getPrismaWebsiteFramework(config);
+  const usesPrismaCompute = isPrismaWeb && !prismaWebsite;
+  if (prismaWebsite) {
     addPackageDependency({
       vfs,
       packagePath: "apps/web/package.json",
@@ -43,21 +46,6 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
     });
   }
 
-  if (isPrismaWeb && frontend.includes("react-router")) {
-    addPackageDependency({
-      vfs,
-      packagePath: "apps/web/package.json",
-      dependencies: ["@react-router/express", "express"],
-      devDependencies: ["@types/express"],
-    });
-  } else if (isPrismaWeb && frontend.includes("svelte")) {
-    addPackageDependency({
-      vfs,
-      packagePath: "apps/web/package.json",
-      devDependencies: ["@sveltejs/adapter-node"],
-    });
-  }
-
   if (
     isCloudflareWeb &&
     isBackendSelf &&
@@ -82,8 +70,8 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
     });
   }
 
-  if ((isVercelWeb || (isPrismaWeb && backend !== "none")) && frontend.includes("tanstack-start")) {
-    // Nitro emits the standalone server artifact consumed by Compute and Vercel.
+  if ((isDockerWeb || isVercelWeb || usesPrismaCompute) && frontend.includes("tanstack-start")) {
+    // Nitro emits the standalone server artifact consumed by Docker, Compute and Vercel.
     const webPkgPath = "apps/web/package.json";
     if (vfs.exists(webPkgPath)) {
       addPackageDependency({ vfs, packagePath: webPkgPath, dependencies: ["nitro"] });
@@ -125,24 +113,12 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
     }
   }
 
-  if (isDockerWeb) {
-    const webPkgPath = "apps/web/package.json";
-    if (vfs.exists(webPkgPath)) {
-      if (frontend.includes("svelte")) {
-        addPackageDependency({
-          vfs,
-          packagePath: webPkgPath,
-          devDependencies: ["@sveltejs/adapter-node"],
-        });
-      } else if (frontend.includes("tanstack-start")) {
-        // Same section as the evlog addon so the two never duplicate nitro
-        addPackageDependency({
-          vfs,
-          packagePath: webPkgPath,
-          dependencies: ["nitro"],
-        });
-      }
-    }
+  if ((isDockerWeb || usesPrismaCompute) && frontend.includes("svelte")) {
+    addPackageDependency({
+      vfs,
+      packagePath: "apps/web/package.json",
+      devDependencies: ["@sveltejs/adapter-node"],
+    });
   }
 
   if (isCloudflareWeb || isCloudflareServer) {
@@ -170,12 +146,14 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
 
     const needsWranglerLocalD1 = getLocalD1Owner(config) === "wrangler";
 
-    if (frontend.includes("next")) {
+    if (frontend.includes("next") || frontend.includes("svelte") || frontend.includes("astro")) {
       addPackageDependency({
         vfs,
         packagePath: webPkgPath,
-        dependencies: ["@opennextjs/cloudflare"],
-        devDependencies: ["wrangler", "@cloudflare/workers-types"],
+        dependencies: frontend.includes("next") ? ["@opennextjs/cloudflare"] : [],
+        devDependencies: frontend.includes("next")
+          ? ["wrangler", "@cloudflare/workers-types"]
+          : ["@alchemy.run/frontend-frameworks", "@cloudflare/workers-types"],
       });
     } else if (frontend.includes("nuxt")) {
       addPackageDependency({
@@ -183,23 +161,11 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
         packagePath: webPkgPath,
         devDependencies: ["@alchemy.run/frontend-frameworks"],
       });
-    } else if (frontend.includes("svelte")) {
-      addPackageDependency({
-        vfs,
-        packagePath: webPkgPath,
-        devDependencies: ["@sveltejs/adapter-cloudflare", "wrangler"],
-      });
     } else if (frontend.includes("solid") && needsWranglerLocalD1) {
       addPackageDependency({
         vfs,
         packagePath: webPkgPath,
         devDependencies: ["wrangler"],
-      });
-    } else if (frontend.includes("astro")) {
-      addPackageDependency({
-        vfs,
-        packagePath: webPkgPath,
-        devDependencies: ["@alchemy.run/frontend-frameworks", "@cloudflare/workers-types"],
       });
     }
   }

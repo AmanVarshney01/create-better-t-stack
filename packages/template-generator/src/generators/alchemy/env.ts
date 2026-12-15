@@ -164,18 +164,20 @@ function prismaPublicEnvEntries(
 
   if (framework === "next") {
     if (backend === "convex") {
-      entries.push('NEXT_PUBLIC_CONVEX_URL: Config.String("NEXT_PUBLIC_CONVEX_URL"),');
+      entries.push('NEXT_PUBLIC_CONVEX_URL: yield* Config.String("NEXT_PUBLIC_CONVEX_URL"),');
       if (auth === "better-auth") {
-        entries.push('NEXT_PUBLIC_CONVEX_SITE_URL: Config.String("NEXT_PUBLIC_CONVEX_SITE_URL"),');
+        entries.push(
+          'NEXT_PUBLIC_CONVEX_SITE_URL: yield* Config.String("NEXT_PUBLIC_CONVEX_SITE_URL"),',
+        );
       }
     } else if (backend !== "self" && backend !== "none") {
       entries.push(
-        `NEXT_PUBLIC_SERVER_URL: ${deployedUrl ?? 'Config.String("NEXT_PUBLIC_SERVER_URL")'},`,
+        `NEXT_PUBLIC_SERVER_URL: ${deployedUrl ?? 'yield* Config.String("NEXT_PUBLIC_SERVER_URL")'},`,
       );
     }
     if (auth === "clerk") {
       entries.push(
-        'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: Config.String("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"),',
+        'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: yield* Config.String("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"),',
       );
     }
     return entries;
@@ -183,13 +185,15 @@ function prismaPublicEnvEntries(
 
   if (framework === "nuxt") {
     if (backend === "convex") {
-      entries.push('NUXT_PUBLIC_CONVEX_URL: Config.String("NUXT_PUBLIC_CONVEX_URL"),');
+      entries.push('NUXT_PUBLIC_CONVEX_URL: yield* Config.String("NUXT_PUBLIC_CONVEX_URL"),');
       if (auth === "better-auth") {
-        entries.push('NUXT_PUBLIC_CONVEX_SITE_URL: Config.String("NUXT_PUBLIC_CONVEX_SITE_URL"),');
+        entries.push(
+          'NUXT_PUBLIC_CONVEX_SITE_URL: yield* Config.String("NUXT_PUBLIC_CONVEX_SITE_URL"),',
+        );
       }
     } else if (backend !== "self" && backend !== "none") {
       entries.push(
-        `NUXT_PUBLIC_SERVER_URL: ${deployedUrl ?? 'Config.String("NUXT_PUBLIC_SERVER_URL")'},`,
+        `NUXT_PUBLIC_SERVER_URL: ${deployedUrl ?? 'yield* Config.String("NUXT_PUBLIC_SERVER_URL")'},`,
       );
     }
     return entries;
@@ -197,23 +201,25 @@ function prismaPublicEnvEntries(
 
   if (framework === "astro" || framework === "svelte") {
     if (backend === "convex") {
-      entries.push('PUBLIC_CONVEX_URL: Config.String("PUBLIC_CONVEX_URL"),');
+      entries.push('PUBLIC_CONVEX_URL: yield* Config.String("PUBLIC_CONVEX_URL"),');
     } else if (backend !== "self" && backend !== "none") {
-      entries.push(`PUBLIC_SERVER_URL: ${deployedUrl ?? 'Config.String("PUBLIC_SERVER_URL")'},`);
+      entries.push(
+        `PUBLIC_SERVER_URL: ${deployedUrl ?? 'yield* Config.String("PUBLIC_SERVER_URL")'},`,
+      );
     }
     return entries;
   }
 
   if (backend === "convex") {
-    entries.push('VITE_CONVEX_URL: Config.String("VITE_CONVEX_URL"),');
+    entries.push('VITE_CONVEX_URL: yield* Config.String("VITE_CONVEX_URL"),');
     if (auth === "better-auth") {
-      entries.push('VITE_CONVEX_SITE_URL: Config.String("VITE_CONVEX_SITE_URL"),');
+      entries.push('VITE_CONVEX_SITE_URL: yield* Config.String("VITE_CONVEX_SITE_URL"),');
     }
   } else if (backend !== "self" && backend !== "none") {
-    entries.push(`VITE_SERVER_URL: ${deployedUrl ?? 'Config.String("VITE_SERVER_URL")'},`);
+    entries.push(`VITE_SERVER_URL: ${deployedUrl ?? 'yield* Config.String("VITE_SERVER_URL")'},`);
   }
   if (auth === "clerk") {
-    entries.push('VITE_CLERK_PUBLISHABLE_KEY: Config.String("VITE_CLERK_PUBLISHABLE_KEY"),');
+    entries.push('VITE_CLERK_PUBLISHABLE_KEY: yield* Config.String("VITE_CLERK_PUBLISHABLE_KEY"),');
   }
   return entries;
 }
@@ -234,29 +240,29 @@ export function prismaWebEnvEntries(
     entries.push("...resolvedDatabaseEnv,");
     if (auth === "better-auth") {
       entries.push(
-        'BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),',
-        'BETTER_AUTH_URL: Config.String("BETTER_AUTH_URL"),',
+        'BETTER_AUTH_SECRET: yield* Config.Redacted("BETTER_AUTH_SECRET"),',
+        'BETTER_AUTH_URL: yield* Config.String("BETTER_AUTH_URL"),',
       );
     }
     if (auth === "clerk") {
-      entries.push('CLERK_SECRET_KEY: Config.Redacted("CLERK_SECRET_KEY"),');
+      entries.push('CLERK_SECRET_KEY: yield* Config.Redacted("CLERK_SECRET_KEY"),');
       if (api !== "none") {
-        entries.push('CLERK_PUBLISHABLE_KEY: Config.String("CLERK_PUBLISHABLE_KEY"),');
+        entries.push('CLERK_PUBLISHABLE_KEY: yield* Config.String("CLERK_PUBLISHABLE_KEY"),');
       }
     }
     if (hasExample(plan, "ai")) {
       entries.push(
-        'GOOGLE_GENERATIVE_AI_API_KEY: Config.Redacted("GOOGLE_GENERATIVE_AI_API_KEY"),',
+        'GOOGLE_GENERATIVE_AI_API_KEY: yield* Config.Redacted("GOOGLE_GENERATIVE_AI_API_KEY"),',
       );
     }
     if (payments === "polar") {
       entries.push(
-        'POLAR_ACCESS_TOKEN: Config.Redacted("POLAR_ACCESS_TOKEN"),',
-        'POLAR_SUCCESS_URL: Config.String("POLAR_SUCCESS_URL"),',
+        'POLAR_ACCESS_TOKEN: yield* Config.Redacted("POLAR_ACCESS_TOKEN"),',
+        'POLAR_SUCCESS_URL: yield* Config.String("POLAR_SUCCESS_URL"),',
       );
     }
     if (dbSetup === "turso") {
-      entries.push('DATABASE_AUTH_TOKEN: Config.Redacted("DATABASE_AUTH_TOKEN"),');
+      entries.push('DATABASE_AUTH_TOKEN: yield* Config.Redacted("DATABASE_AUTH_TOKEN"),');
     }
     if (plan.hasAxiomWebRuntime) {
       entries.push("...resolvedObservabilityEnv,");

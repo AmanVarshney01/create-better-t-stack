@@ -11,7 +11,7 @@ import {
   sampleTimeoutMs,
 } from "./generated-builds/harness";
 import {
-  bootAndValidateAstroWebsite,
+  bootAndValidatePrismaWebsite,
   bootAndValidateAxiomRuntime,
   bootAndValidateNuxtAuthRuntime,
   bootAndValidatePrismaWebArtifact,
@@ -21,9 +21,9 @@ import {
   bootAndValidateStartAuthRuntime,
   bootAndValidateStartCsrf,
   validateBiomeConfig,
+  validateCloudflareWebsite,
   validatePwaBuildArtifacts,
   validateSolidBuildArtifacts,
-  validateSvelteCloudflareArtifacts,
   writeNuxtSsrAuthProbe,
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
@@ -54,7 +54,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
         try {
           const createResult = await create(projectDir, sample.config);
           expect(createResult.isOk()).toBe(true);
-          await writeSyntheticBuildConfig(projectDir);
+          await writeSyntheticBuildConfig(sample, projectDir);
           await writeStartCsrfProbe(sample, projectDir);
 
           const install = getPackageManagerCommand(sample.packageManager, "install");
@@ -106,15 +106,15 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             delete process.env._VARLOCK_ENV_KEY;
           }
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
-          await bootAndValidateAstroWebsite(sample, projectDir);
+          await bootAndValidatePrismaWebsite(sample, projectDir);
           await bootAndValidateAxiomRuntime(sample, projectDir);
           await bootAndValidateStartAuthRuntime(sample, projectDir);
           await bootAndValidateStartCsrf(sample, projectDir);
           await bootAndValidateNuxtAuthRuntime(sample, projectDir);
           await bootAndValidateSolidDevRuntime(sample, projectDir);
           await bootAndValidateSolidRuntime(sample, projectDir);
+          await validateCloudflareWebsite(sample, projectDir);
           await validateSolidBuildArtifacts(sample, projectDir);
-          await validateSvelteCloudflareArtifacts(sample, projectDir);
           await validatePwaBuildArtifacts(sample, projectDir);
           if (sample.config.frontend?.some((frontend) => frontend.startsWith("native-"))) {
             // Exercise Metro/Babel and platform imports as well as TypeScript.

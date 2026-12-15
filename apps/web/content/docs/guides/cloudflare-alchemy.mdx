@@ -46,6 +46,12 @@ bunx create-better-t-stack@latest my-app \
   --server-deploy prisma
 ```
 
+## How Alchemy builds the web app
+
+On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers build the Worker and serve local bindings. Run `bun run dev` from the project root so Alchemy can apply local D1 migrations and supply the `DB` binding. Solid uses `bun run db:migrate:local` with Wrangler for local D1 migrations.
+
+On Prisma, Alchemy’s Website providers handle supported frameworks, including SvelteKit and React Router. The CLI uses Prisma Compute for Solid with Nitro, Next.js with its generated Varlock key, and full-stack apps that receive secrets from a provisioned database or Axiom.
+
 ## Provider login
 
 Install dependencies, then let Alchemy configure every provider used by the stack:

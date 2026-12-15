@@ -27,7 +27,6 @@ export const dependencyVersionMap = {
   "@clerk/nextjs": "^7.15.1",
   "@clerk/react": "^6.22.2",
   "@clerk/react-router": "^3.7.22",
-  "@react-router/express": "^8.5.4",
   "@clerk/tanstack-react-start": "^1.7.33",
   "@clerk/expo": "^4.18.9",
 
@@ -159,7 +158,6 @@ export const dependencyVersionMap = {
   wrangler: "^4.173.1",
   "@cloudflare/vite-plugin": "2.0.3",
   "@opennextjs/cloudflare": "^1.21.0",
-  "@sveltejs/adapter-cloudflare": "^10.0.1",
   "@sveltejs/adapter-node": "^6.0.7",
   "@sveltejs/adapter-vercel": "^7.0.5",
   "@cloudflare/workers-types": "^5.20261214.1",
