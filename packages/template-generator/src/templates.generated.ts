@@ -16356,27 +16356,6 @@ export function createPrismaClient(env: DatabaseConfig) {
 
 export type Database = ReturnType<typeof createPrismaClient>;
 `],
-  ["deploy/cloudflare/web/react/next/open-next.config.ts", `import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import incrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
-
-export default defineCloudflareConfig({ incrementalCache });
-`],
-  ["deploy/cloudflare/web/react/next/wrangler.jsonc", `{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  // Only used to bundle OpenNext. Alchemy supplies the deployed Worker bindings.
-  "name": "web",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2026-11-17",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "html_handling": "none",
-    "not_found_handling": "none",
-  },
-}
-`],
   ["deploy/docker/compose/_dockerignore", `**/node_modules
 .git
 
@@ -30774,9 +30753,6 @@ export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}next build",
-    {{#if (eq webDeploy "cloudflare")}}
-    "build:cloudflare": "opennextjs-cloudflare build && wrangler deploy --dry-run --outdir .open-next/bundle --minify",
-    {{/if}}
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit",
     "start": "next start"
   },
@@ -35823,4 +35799,4 @@ export default function Success() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 533;
+export const TEMPLATE_COUNT = 531;

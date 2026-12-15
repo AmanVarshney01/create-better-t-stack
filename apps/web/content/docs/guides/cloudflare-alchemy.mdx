@@ -48,7 +48,9 @@ bunx create-better-t-stack@latest my-app \
 
 ## How Alchemy builds the web app
 
-On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers supply local bindings. SvelteKit also uses its Website provider for deployment. For Next.js, OpenNext builds the Worker and Wrangler bundles it locally in dry-run mode. Alchemy deploys the bundle and assets together with `Cloudflare.Website.StaticSite`. Run `bun run dev` from the project root so Alchemy can apply local D1 migrations and supply the `DB` binding. Solid uses `bun run db:migrate:local` with Wrangler for local D1 migrations.
+On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers build the Worker and serve local bindings. Run `bun run dev` from the project root so Alchemy can apply local D1 migrations and supply the `DB` binding. Solid uses `bun run db:migrate:local` with Wrangler for local D1 migrations.
+
+Next.js projects targeting Cloudflare use Next.js 16.4.6 with OpenNext 1.20.13, matching Alchemy’s example. See [Alchemy issue #4449](https://github.com/alchemy-run/alchemy/issues/4449) for the upgrade blocker. Other deployment targets keep the default Next.js version.
 
 On Prisma, Alchemy’s Website providers handle supported frameworks, including SvelteKit and React Router. The CLI uses Prisma Compute for Solid with Nitro, Next.js with its generated Varlock key, and full-stack apps that receive secrets from a provisioned database or Axiom.
 

@@ -146,14 +146,21 @@ export function processDeployDeps(vfs: VirtualFileSystem, config: ProjectConfig)
 
     const needsWranglerLocalD1 = getLocalD1Owner(config) === "wrangler";
 
-    if (frontend.includes("next") || frontend.includes("svelte") || frontend.includes("astro")) {
+    if (frontend.includes("next")) {
+      // Match Alchemy's Next.js example until OpenNext 1.21 is supported.
+      // https://github.com/alchemy-run/alchemy/issues/4449
       addPackageDependency({
         vfs,
         packagePath: webPkgPath,
-        dependencies: frontend.includes("next") ? ["@opennextjs/cloudflare"] : [],
-        devDependencies: frontend.includes("next")
-          ? ["wrangler", "@cloudflare/workers-types"]
-          : ["@alchemy.run/frontend-frameworks", "@cloudflare/workers-types"],
+        dependencies: ["@opennextjs/cloudflare"],
+        customDependencies: { next: "16.4.6" },
+        devDependencies: ["wrangler", "@cloudflare/workers-types"],
+      });
+    } else if (frontend.includes("svelte") || frontend.includes("astro")) {
+      addPackageDependency({
+        vfs,
+        packagePath: webPkgPath,
+        devDependencies: ["@alchemy.run/frontend-frameworks", "@cloudflare/workers-types"],
       });
     } else if (frontend.includes("nuxt")) {
       addPackageDependency({

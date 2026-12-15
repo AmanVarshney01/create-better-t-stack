@@ -18,17 +18,14 @@ import type { SelectedBuildSample } from "./samples";
 export async function validateCloudflareWebsite(sample: SelectedBuildSample, projectDir: string) {
   if (sample.config.webDeploy !== "cloudflare") return;
   const frontend = sample.config.frontend ?? [];
-  if (frontend.includes("next")) {
-    const webDir = path.join(projectDir, "apps/web");
-    await runCommand(sample.name, webDir, sample.packageManager, ["run", "build:cloudflare"]);
-    const output = path.join(webDir, ".open-next");
-    expect((await fs.stat(path.join(output, "bundle/worker.js"))).size).toBeGreaterThan(0);
-    expect((await fs.readdir(path.join(output, "assets"))).length).toBeGreaterThan(0);
-    return;
-  }
-  if (!frontend.includes("svelte")) return;
+  const framework = frontend.includes("svelte")
+    ? "sveltekit"
+    : frontend.includes("next")
+      ? "nextjs"
+      : undefined;
+  if (!framework) return;
 
-  // Vite alone does not produce the Worker uploaded by Alchemy.
+  // Vite and Next builds alone do not produce the Worker uploaded by Alchemy.
   const infraDir = path.join(projectDir, "packages/infra");
   const probe = "cloudflare-website-probe.ts";
   await fs.writeFile(
@@ -37,13 +34,30 @@ export async function validateCloudflareWebsite(sample: SelectedBuildSample, pro
 import path from "node:path";
 import * as Effect from "effect/Effect";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import source from "@alchemy.run/frontend-frameworks/sveltekit/source";
+import source from "@alchemy.run/frontend-frameworks/${framework}/source";
 
 await Effect.runPromise(Effect.gen(function* () {
-  const provider = yield* source.make({}, { rootDir: path.resolve("../../apps/web") });
+  const rootDir = path.resolve("../../apps/web");
+  const compatibility = { date: "2026-11-01", flags: ["nodejs_compat"] };
+  if ("${framework}" === "nextjs") {
+    // An incompatible Next.js version can build successfully but return 500 in workerd.
+    const provider = yield* source.make({
+      buildCommand: "${sample.packageManager} run build",
+      dev: { mode: "preview" },
+    }, { rootDir });
+    const server = yield* provider.dev({
+      workerName: "web", compatibility, worker: { queueConsumers: Effect.succeed([]) },
+    });
+    const response = yield* Effect.promise(() => fetch(server.url));
+    assert.equal(response.status, 200);
+    const html = yield* Effect.promise(() => response.text());
+    assert.match(html, /<html[ >]/i);
+    return;
+  }
+  const provider = yield* source.make({}, { rootDir });
   const built = yield* provider.build({
     id: "web", workerName: "web", entry: { kind: "external" },
-    compatibility: { date: "2026-11-01", flags: ["nodejs_compat"] },
+    compatibility,
     stack: { name: "test", stage: "local" },
     env: {}, assets: undefined, extraOptions: undefined,
   });

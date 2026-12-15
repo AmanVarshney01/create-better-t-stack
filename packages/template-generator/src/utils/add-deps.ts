@@ -157,7 +157,8 @@ export const dependencyVersionMap = {
 
   wrangler: "^4.173.1",
   "@cloudflare/vite-plugin": "2.0.3",
-  "@opennextjs/cloudflare": "^1.21.0",
+  // Match the exact peer in @alchemy.run/frontend-frameworks when updating Alchemy.
+  "@opennextjs/cloudflare": "1.20.13",
   "@sveltejs/adapter-node": "^6.0.7",
   "@sveltejs/adapter-vercel": "^7.0.5",
   "@cloudflare/workers-types": "^5.20261214.1",
