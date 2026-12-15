@@ -1,4 +1,6 @@
+{{#if (includes addons "varlock")}}
 const { withVarlockMetroConfig } = require("@varlock/expo-integration/metro-config");
+{{/if}}
 // Learn more https://docs.expo.io/guides/customizing-metro
 const { getDefaultConfig } = require("expo/metro-config");
 
@@ -14,4 +16,4 @@ config.resolver.blockList = [
 ];
 {{/if}}
 
-module.exports = withVarlockMetroConfig(config);
+module.exports = {{#if (includes addons "varlock")}}withVarlockMetroConfig(config){{else}}config{{/if}};

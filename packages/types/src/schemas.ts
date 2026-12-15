@@ -54,6 +54,7 @@ export const AddonsSchema = z
     "skills",
     "evlog",
     "axiom",
+    "varlock",
     "none",
   ])
   .describe("Additional addons");

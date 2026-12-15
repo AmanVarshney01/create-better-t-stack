@@ -5,8 +5,11 @@
 .env.*
 **/.env
 **/.env.*
-!**/.env.example
+{{#if (includes addons "varlock")}}
 !**/.env.schema
+{{else}}
+!**/.env.example
+{{/if}}
 local.db
 local.db-*
 .alchemy/

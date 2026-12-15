@@ -52,7 +52,7 @@ On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers build the Wor
 
 Next.js projects targeting Cloudflare use Next.js 16.4.6 with OpenNext 1.20.13, matching Alchemy’s example. See [Alchemy issue #4449](https://github.com/alchemy-run/alchemy/issues/4449) for the upgrade blocker. Other deployment targets keep the default Next.js version.
 
-On Prisma, Alchemy’s Website providers handle supported frameworks, including SvelteKit and React Router. The CLI uses Prisma Compute for Solid with Nitro, Next.js with its generated Varlock key, and full-stack apps that receive secrets from a provisioned database or Axiom.
+On Prisma, Alchemy’s Website providers handle supported frameworks, including Next.js, SvelteKit and React Router. The CLI uses Prisma Compute for Solid with Nitro, Next.js with the Varlock add-on, and full-stack apps that receive secrets from a provisioned database or Axiom.
 
 ## Provider login
 
@@ -73,7 +73,7 @@ Alchemy can create and manage Neon, PlanetScale, and Prisma Postgres databases w
 - `backend: self`: the web deployment owns the database
 - separate backend: the server deployment owns the database
 
-Run `bun run dev` or `bun run deploy` from the root to use Alchemy’s connection. For standalone type checks and builds outside Alchemy, export local database settings matching the app’s `.env.schema`. You can generate Drizzle migrations or a Prisma client before provisioning a database.
+Run `bun run dev` or `bun run deploy` from the root to use Alchemy’s connection. For standalone type checks and builds outside Alchemy, export local database settings matching the app’s `.env.example` or, with the Varlock add-on, `.env.schema`. You can generate Drizzle migrations or a Prisma client before provisioning a database.
 
 If the backend deploys elsewhere, configure its database separately.
 

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig{{#unless (or (eq dbSetup "turso") (eq dbSetup "d1"))}}, env{{/unless}} } from "prisma/config";
-import "varlock/auto-load";
+{{> databaseEnvLoader}}
 
 
 export default defineConfig({

@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { parseEnv } from "node:util";
 
 import { execa } from "execa";
 import fs from "fs-extra";
@@ -425,7 +426,12 @@ export async function bootAndValidateAxiomRuntime(sample: SelectedBuildSample, p
 
 /** Next.js on Prisma Compute freezes its env into the build, encrypted with this key. */
 export function prismaNextEnvKey(sample: SelectedBuildSample): string | undefined {
-  if (sample.config.webDeploy !== "prisma" || !sample.config.frontend?.includes("next")) return;
+  if (
+    !sample.config.addons?.includes("varlock") ||
+    sample.config.webDeploy !== "prisma" ||
+    !sample.config.frontend?.includes("next")
+  )
+    return;
   return "0".repeat(64);
 }
 
@@ -470,7 +476,10 @@ export async function bootAndValidatePrismaWebArtifact(
   const runtimeRoot = await fs.mkdtemp(path.join(tmpdir(), "bts-prisma-artifact-"));
   const artifactDirectory = entrypoint.split("/")[0]!;
   await fs.copy(path.join(webDir, artifactDirectory), path.join(runtimeRoot, artifactDirectory));
-  // Next copies .env files into standalone output; the server must boot from the frozen env alone.
+  // Prisma supplies runtime env separately from the staged build artifact.
+  const runtimeEnv = sample.config.addons?.includes("varlock")
+    ? { _VARLOCK_ENV_KEY: prismaNextEnvKey(sample) }
+    : parseEnv(await fs.readFile(path.join(webDir, ".env"), "utf8"));
   const entryDir = path.join(runtimeRoot, path.dirname(entrypoint));
   for (const file of await fs.readdir(entryDir)) {
     if (file.startsWith(".env")) await fs.remove(path.join(entryDir, file));
@@ -491,7 +500,7 @@ export async function bootAndValidatePrismaWebArtifact(
             HOST: "127.0.0.1",
             NODE_ENV: "production",
             PORT: String(port),
-            _VARLOCK_ENV_KEY: prismaNextEnvKey(sample),
+            ...runtimeEnv,
           },
         },
       );
@@ -587,7 +596,12 @@ export async function bootAndValidatePrismaWebsite(
   if (!sample.checks.includes("prisma-website")) return;
 
   const frontend = sample.config.frontend ?? [];
-  const framework = frontend.includes("svelte") ? "sveltekit" : frontend[0];
+  const framework = frontend.includes("svelte")
+    ? "sveltekit"
+    : frontend.includes("next")
+      ? "nextjs"
+      : frontend[0];
+  const source = framework === "nextjs" ? "nextjs/node" : framework;
   const commands = framework === "sveltekit" ? ["bun", "node"] : ["bun"];
 
   const infraDir = path.join(projectDir, "packages/infra");
@@ -600,7 +614,7 @@ export async function bootAndValidatePrismaWebsite(
 import path from "node:path";
 import * as Effect from "effect/Effect";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { make } from "@alchemy.run/frontend-frameworks/${framework}";
+import { make } from "@alchemy.run/frontend-frameworks/${source}";
 import { stageWebsiteArtifact } from "@alchemy.run/prisma/Website/Artifact";
 
 async function check(origin: string) {
@@ -612,7 +626,7 @@ async function check(origin: string) {
   }
   assert.equal(root?.status, 200);
   if (${sample.config.api !== "orpc"}) return;
-  const rpc = await fetch(new URL("${framework === "tanstack-start" ? "/api" : ""}/rpc/healthCheck", origin), {
+  const rpc = await fetch(new URL("${framework === "tanstack-start" || framework === "nextjs" ? "/api" : ""}/rpc/healthCheck", origin), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ json: null }),
@@ -631,6 +645,7 @@ await Effect.runPromise(Effect.gen(function* () {
   const artifact = yield* stageWebsiteArtifact({
     root,
     distDir: built.distDirectory,
+    layout: ${framework === "nextjs" ? '"next"' : "undefined"},
     serverEntry: path.join(built.distDirectory, entry.name),
   });
   for (const command of ${JSON.stringify(commands)}) {
@@ -651,7 +666,7 @@ await Effect.runPromise(Effect.gen(function* () {
       yield* Effect.tryPromise(() => check("http://127.0.0.1:" + port + "/"));
     }));
   }
-  const dev = yield* framework.dev({ root, host: "127.0.0.1", port: 0 });
+  const dev = yield* framework.dev({ root, host: "127.0.0.1", port: ${await getAvailablePort()} });
   yield* Effect.tryPromise(() => check(dev.url));
   console.log("Prisma ${framework} production and dev checks passed");
 }).pipe(Effect.provide(BunServices.layer), Effect.scoped));
@@ -773,27 +788,73 @@ export async function bootAndValidateSolidDevRuntime(
   }
 }
 
+export async function validateVercelServerEnv(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("vercel-server-env")) return;
+
+  // The Vercel function runs from the repository root with platform configuration.
+  const load = async (env: NodeJS.ProcessEnv) => {
+    const { stdout } = await execa(
+      "bun",
+      [
+        "--no-env-file",
+        "-e",
+        'import { ENV } from "./apps/server/src/env.server"; console.log(JSON.stringify({ authUrl: ENV.BETTER_AUTH_URL, corsOrigin: ENV.CORS_ORIGIN }));',
+      ],
+      { cwd: projectDir, env },
+    );
+    return JSON.parse(stdout);
+  };
+  const productionOrigin = "https://primary.example.test";
+  const authPath = sample.config.webDeploy === "vercel" ? "/api/auth" : "";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "production",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "preview.example.test",
+    }),
+  ).toEqual({ authUrl: productionOrigin + authPath, corsOrigin: productionOrigin });
+  const previewOrigin = "https://http-preview.example.test";
+  expect(
+    await load({
+      BETTER_AUTH_URL: undefined,
+      CORS_ORIGIN: undefined,
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: "primary.example.test",
+      VERCEL_URL: "http-preview.example.test",
+    }),
+  ).toEqual({ authUrl: previewOrigin + authPath, corsOrigin: previewOrigin });
+  expect(
+    await load({
+      BETTER_AUTH_URL: "https://auth.example.test",
+      CORS_ORIGIN: "https://web.example.test",
+      VERCEL_ENV: "preview",
+      VERCEL_PROJECT_PRODUCTION_URL: undefined,
+      VERCEL_URL: "invalid deployment URL",
+    }),
+  ).toEqual({ authUrl: "https://auth.example.test", corsOrigin: "https://web.example.test" });
+}
+
 export async function prepareManagedDatabase(sample: SelectedBuildSample, projectDir: string) {
   if (!sample.checks.includes("managed-database")) return;
   // The first migration is generated before the user has a connection string.
   await runCommand(sample.name, projectDir, sample.packageManager, ["run", "db:generate"]);
-  // Load the real stack without deploying. Its child process must see the newly injected URL.
-  const infra = path.join(projectDir, "packages/infra");
-  await runCommand(sample.name, infra, "bun", [
-    "-e",
-    `import "./alchemy.run.ts";
-    const child = Bun.spawnSync(["bun", "-e", 'import "varlock/auto-load"; if (!process.env.DATABASE_URL) process.exit(1)'], {
-      cwd: "../../apps/web",
-      env: { ...process.env, DATABASE_URL: "postgresql://localhost:5432/local_build" },
-      stderr: "inherit",
-    });
-    process.exit(child.exitCode);`,
-  ]);
   // Standalone builds need a local URL in place of Alchemy's deployment input.
-  await fs.appendFile(
-    path.join(projectDir, "apps/web/.env"),
-    "\nDATABASE_URL=postgresql://localhost:5432/local_build\n",
-  );
+  const url = "postgresql://localhost:5432/local_build";
+  await fs.appendFile(path.join(projectDir, "apps/web/.env"), `\nDATABASE_URL=${url}\n`);
+  if (sample.config.addons?.includes("varlock")) {
+    // A child build must load the web schema even after the stack loaded its own.
+    const infra = path.join(projectDir, "packages/infra");
+    await runCommand(sample.name, infra, "bun", [
+      "-e",
+      `import "./alchemy.run.ts";
+      const child = Bun.spawnSync(["bun", "--no-env-file", "-e",
+        'import "varlock/auto-load"; if (process.env.DATABASE_URL !== "${url}") process.exit(1)'],
+        { cwd: "../../apps/web", stderr: "inherit" });
+      process.exit(child.exitCode);`,
+    ]);
+  }
 }
 
 export async function writeSyntheticBuildConfig(projectDir: string) {

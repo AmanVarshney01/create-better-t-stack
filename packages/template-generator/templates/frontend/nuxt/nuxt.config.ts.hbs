@@ -51,9 +51,9 @@ export default defineNuxtConfig({
     payloadExtraction: 'client',
   },
   modules: [
-    {{#unless (eq webDeploy "cloudflare")}}
+    {{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
     "@varlock/nuxt-integration",
-    {{/unless}}
+    {{/if}}
     {{#if (and (eq webDeploy "cloudflare") (eq backend "self") (eq orm "prisma"))}}
     prismaWasm,
     {{/if}}
@@ -62,11 +62,11 @@ export default defineNuxtConfig({
     'convex-nuxt'
     {{/if}}
   ],
-  {{#unless (eq webDeploy "cloudflare")}}
+  {{#if (and (includes addons "varlock") (ne webDeploy "cloudflare"))}}
   varlock: {
     ssrInjectMode: "{{#if (or (eq webDeploy "vercel") (eq webDeploy "prisma"))}}resolved-env{{else}}auto-load{{/if}}",
   },
-  {{/unless}}
+  {{/if}}
   css: ['~/assets/css/main.css'],
   {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}
   icon: {

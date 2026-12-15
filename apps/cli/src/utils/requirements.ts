@@ -46,7 +46,7 @@ export const PACKAGE_MANAGER_VERSION_RANGES = {
 export const RECOMMENDED_BUN_VERSION_RANGE = ">=1.4.0";
 
 const PACKAGE_MANAGER_REASONS = {
-  bun: "Varlock requires Bun 1.3.3 or newer",
+  bun: "generated Bun workspaces require Bun 1.3.3 or newer",
   npm: "generated npm workspaces use the allowScripts install-script policy",
   pnpm: "generated pnpm workspaces use catalogs and the allowBuilds policy",
 } as const satisfies Record<PackageManager, string>;
@@ -76,7 +76,9 @@ function addNodeRequirement(
 function getNodeToolingRequirements(config: RequirementConfig): VersionRequirement[] {
   const requirements: VersionRequirement[] = [];
 
-  addNodeRequirement(requirements, ">=22.3.0", "Varlock configuration loading");
+  if (config.addons.includes("varlock")) {
+    addNodeRequirement(requirements, ">=22.3.0", "Varlock configuration loading");
+  }
 
   for (const frontend of config.frontend) {
     switch (frontend) {

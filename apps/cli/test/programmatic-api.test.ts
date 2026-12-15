@@ -6,6 +6,35 @@ import fs from "fs-extra";
 import { add, CLIError, create, createVirtual, ValidationError } from "../src/index";
 import { SMOKE_DIR } from "./setup";
 
+describe("Varlock environment setup", () => {
+  it("generates Varlock configuration only when selected during creation", async () => {
+    for (const mode of ["native", "varlock"] as const) {
+      const projectDir = join(SMOKE_DIR, `env-${mode}`);
+      const enabled = mode === "varlock";
+      const result = await create(projectDir, {
+        yes: !enabled,
+        git: false,
+        install: false,
+        addons: enabled ? ["varlock"] : undefined,
+      });
+      if (result.isErr()) throw result.error;
+
+      const serverDir = join(projectDir, "apps/server");
+      const manifest = await fs.readJson(join(serverDir, "package.json"));
+      expect(Boolean(manifest.dependencies.varlock)).toBe(enabled);
+      expect(await fs.pathExists(join(serverDir, ".env.schema"))).toBe(enabled);
+      expect(await fs.pathExists(join(serverDir, ".env.example"))).toBe(!enabled);
+      if (!enabled) {
+        const envPath = join(serverDir, ".env");
+        const envBefore = await fs.readFile(envPath, "utf8");
+        const added = await add({ projectDir, addons: ["varlock"], install: false });
+        expect(added.success).toBe(false);
+        expect(await fs.readFile(envPath, "utf8")).toBe(envBefore);
+      }
+    }
+  });
+});
+
 describe("programmatic API input validation", () => {
   it("returns a typed error when create receives an invalid input shape", async () => {
     const result = await create("invalid-runtime", JSON.parse('{"runtime":"deno","dryRun":true}'));

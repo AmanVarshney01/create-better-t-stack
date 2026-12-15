@@ -508,9 +508,9 @@ Better-T-Stack always creates `packages/config`. Other packages are added based 
 
 ## Environment configuration
 
-Each application owns an `.env.schema` and a generated `src/env.ts`. Varlock generates the local `ENV` accessor during installation. Run the root `env:generate` script after changing a schema; do not edit generated types. This uses `@generateTsTypes(path=./src/env.ts, exposeEnv=local)`, as recommended for separate application schemas in [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
+Each application owns its environment variables. Use its `.env.example` as a reference and put local values in the ignored `.env` file. Public values use the framework's env API. Shared database and authentication packages receive configuration from the owning app, and database CLI commands load that app's env files.
 
-Shared database and authentication packages accept configuration and database clients from their owning app. Database command-line tools import the app's database settings through `packages/db/.env.schema`.
+Select `--addons varlock` during project creation to use app-owned `.env.schema` files and Varlock validation. Varlock generates the local `ENV` accessor during installation. Run `env:generate` after editing a schema. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
 
 ## Development Scripts
 

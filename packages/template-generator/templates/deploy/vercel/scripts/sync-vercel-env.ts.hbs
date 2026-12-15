@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-{{#if (and (eq webDeploy "vercel") (includes frontend "next"))}}
+{{#if (and (includes addons "varlock") (eq webDeploy "vercel") (includes frontend "next"))}}
 import { randomBytes } from "node:crypto";
 {{/if}}
 import { existsSync, readFileSync } from "node:fs";
@@ -71,9 +71,9 @@ for (const file of envFiles) {
 		continue;
 	}
 
-	// Only the keys an app declares in its .env.schema are config; tools such as
+	// Only the keys an app declares in its {{#if (includes addons "varlock")}}.env.schema{{else}}.env.example{{/if}} are config; tools such as
 	// database CLIs also write local-only values (claim links, direct URLs) to .env
-	const schemaFile = join(dirname(file), ".env.schema");
+	const schemaFile = join(dirname(file), "{{#if (includes addons "varlock")}}.env.schema{{else}}.env.example{{/if}}");
 	const declaredKeys = existsSync(schemaFile)
 		? new Set(Object.keys(parseEnv(readFileSync(schemaFile, "utf8"))))
 		: undefined;
@@ -94,7 +94,7 @@ for (const file of envFiles) {
 }
 
 if (undeclaredKeys.length > 0) {
-	console.log(`Skipping ${undeclaredKeys.join(", ")}: not declared in .env.schema.`);
+	console.log(`Skipping ${undeclaredKeys.join(", ")}: not declared in {{#if (includes addons "varlock")}}.env.schema{{else}}.env.example{{/if}}.`);
 }
 if (emptyKeys.length > 0) {
 	console.warn(
@@ -102,7 +102,7 @@ if (emptyKeys.length > 0) {
 	);
 }
 
-{{#if (and (eq webDeploy "vercel") (includes frontend "next"))}}
+{{#if (and (includes addons "varlock") (eq webDeploy "vercel") (includes frontend "next"))}}
 // Varlock freezes the env into Next.js builds on Vercel, encrypted with this key. Vercel snapshots
 // env vars per deployment, so a fresh key on every sync never breaks a running deployment.
 env.set("_VARLOCK_ENV_KEY", randomBytes(32).toString("hex"));

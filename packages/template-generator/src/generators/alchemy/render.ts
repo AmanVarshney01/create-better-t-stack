@@ -41,14 +41,20 @@ function usesOutput(plan: AlchemyDeploymentPlan): boolean {
 function usesRedacted(plan: AlchemyDeploymentPlan): boolean {
   const database = plan.managedDatabase;
   return (
-    (plan.web.target === "prisma" && plan.web.framework !== "next") ||
+    (plan.config.addons.includes("varlock") &&
+      plan.web.target === "prisma" &&
+      plan.web.framework !== "next") ||
     database.kind === "neon" ||
     (database.kind === "planetscale-mysql" && database.orm === "prisma")
   );
 }
 
 function usesRandom(plan: AlchemyDeploymentPlan): boolean {
-  return plan.web.target === "prisma" && plan.web.framework === "next";
+  return (
+    plan.config.addons.includes("varlock") &&
+    plan.web.target === "prisma" &&
+    plan.web.framework === "next"
+  );
 }
 
 function providerLayers(plan: AlchemyDeploymentPlan): string[] {
@@ -81,7 +87,15 @@ function writeImports(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): void 
   writer.writeLine('import * as Effect from "effect/Effect";');
   if (usesLayer(plan)) writer.writeLine('import * as Layer from "effect/Layer";');
   if (usesRedacted(plan)) writer.writeLine('import * as Redacted from "effect/Redacted";');
-  writer.writeLine('import "varlock/auto-load";');
+  if (plan.config.addons.includes("varlock")) {
+    writer.writeLine('import "varlock/auto-load";');
+  } else {
+    writer.writeLine('import { config as loadEnv } from "dotenv";');
+    writer.blankLine();
+    writer.writeLine(
+      'loadEnv({ path: [".env.local", ".env", "../../apps/server/.env.local", "../../apps/server/.env", "../../apps/web/.env.local", "../../apps/web/.env"], quiet: true });',
+    );
+  }
 }
 
 function writeStackOptions(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): void {
@@ -195,7 +209,7 @@ export function generateAlchemyRun(config: ProjectConfig): string {
 
   writeImports(writer, plan);
   writer.blankLine();
-  if (plan.hasAlchemyManagedDatabase) {
+  if (plan.hasAlchemyManagedDatabase && config.addons.includes("varlock")) {
     writer.writeLine(
       "// Child builds and migrations load their own schemas with the credentials Alchemy injects.",
     );

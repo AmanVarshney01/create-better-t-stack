@@ -155,7 +155,7 @@ export function processReadme(vfs: VirtualFileSystem, config: ProjectConfig): vo
   if (
     vfs.readJson<{ scripts?: Record<string, string> }>("package.json")?.scripts?.["auth:generate"]
   ) {
-    content += `\n## Better Auth Schema Generation\n\nAfter changing auth plugins or schema options, run \`${config.packageManager} run auth:generate\` from the project root. The script runs the Better Auth CLI through \`varlock run\` from the owning app directory, loading the auth instance from \`src/services.ts\`. Review the schema changes, then use your ORM's migration workflow to apply them.\n`;
+    content += `\n## Better Auth Schema Generation\n\nAfter changing auth plugins or schema options, run \`${config.packageManager} run auth:generate\` from the project root. The script runs the Better Auth CLI from the owning app directory, loading the auth instance from \`src/services.ts\`. Review the schema changes, then use your ORM's migration workflow to apply them.\n`;
   }
   vfs.writeFile("README.md", content);
 }
@@ -253,7 +253,9 @@ ${generateRunningInstructions(frontend, backend, webPort, hasNative, isConvex)}
 ${generateReactUiSection(hasReactWeb, projectName)}
 ## Environment Configuration
 
-Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+${
+  addons.includes("varlock")
+    ? `Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
 
 Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
 
@@ -261,7 +263,9 @@ ${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare,
 
 Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
 
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.`
+    : "Each app owns its environment variables. Use its `.env.example` as a reference and put local values in the ignored `.env` file. Browser values use the framework’s public env API. Supply server values through your deployment environment or the app’s env files."
+}
 
 ${
   addons.includes("pwa") && hasReactRouter
@@ -655,7 +659,7 @@ ${packageManagerRunCmd} db:generate
 
 ${migrationWorkflow}${costNote}
 
-Run \`${packageManagerRunCmd} dev\` or \`${packageManagerRunCmd} deploy\` from the project root to let Alchemy supply the connection. For standalone type checks and builds outside Alchemy, export the database settings from the app's \`.env.schema\` using a local database. Migration generation with Drizzle and Prisma client generation work before provisioning.
+Run \`${packageManagerRunCmd} dev\` or \`${packageManagerRunCmd} deploy\` from the project root to let Alchemy supply the connection. For standalone type checks and builds outside Alchemy, export the database settings from the app's \`${config.addons.includes("varlock") ? ".env.schema" : ".env.example"}\` using a local database. Migration generation with Drizzle and Prisma client generation work before provisioning.
 `;
   }
 
@@ -956,7 +960,7 @@ function generateDeploymentCommands(
       "```",
     );
 
-    if (webDeploy === "prisma" && frontend.includes("next")) {
+    if (addons.includes("varlock") && webDeploy === "prisma" && frontend.includes("next")) {
       lines.push(
         "",
         "Alchemy generates the Varlock encryption key for Prisma Compute. For a standalone Next.js build outside Alchemy, generate a local key with `varlock generate-key` and set `_VARLOCK_ENV_KEY` to the same value at build time and runtime. Keep this key out of version control.",
@@ -1077,7 +1081,7 @@ function generateDeploymentCommands(
       "Vercel Services share project environment variables, but deploys do not upload local `.env` files automatically. Link the project with `vercel link`, then run the env sync command before your first deploy (otherwise the deployment starts with no env vars), or pass one-off envs with `vercel deploy -e KEY=value`.",
       `Pass Vercel CLI flags to the env sync command directly, for example: \`${packageManagerRunCmd} ${vercelNames.envProduction} --scope your-team\`.`,
     );
-    if (webDeploy === "vercel" && frontend.includes("next")) {
+    if (addons.includes("varlock") && webDeploy === "vercel" && frontend.includes("next")) {
       lines.push(
         "Next.js builds on Vercel freeze the env into the bundle, encrypted with `_VARLOCK_ENV_KEY`. The env sync command sets a fresh key for that environment, so run it before deploying.",
       );

@@ -25,6 +25,7 @@ import {
   validateCloudflareWebsite,
   validatePwaBuildArtifacts,
   validateSolidBuildArtifacts,
+  validateVercelServerEnv,
   writeNuxtSsrAuthProbe,
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
@@ -63,6 +64,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
           await runCommand(sample.name, projectDir, install.command, install.args);
           await prepareManagedDatabase(sample, projectDir);
           await validateBiomeConfig(sample, projectDir);
+          await validateVercelServerEnv(sample, projectDir);
           if (await fs.pathExists(path.join(projectDir, "packages/infra/alchemy.run.ts"))) {
             await runCommand(
               sample.name,
@@ -88,6 +90,18 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
               "auth:generate",
             ]);
           }
+          // Run the provider before a typecheck can create the API declarations for it.
+          const firstDeploy =
+            sample.checks.includes("prisma-website") && sample.config.frontend?.includes("next");
+          if (firstDeploy) {
+            await runCommand(sample.name, projectDir, sample.packageManager, [
+              "run",
+              "deploy",
+              ...(sample.packageManager === "npm" ? ["--"] : []),
+              "--help",
+            ]);
+            await bootAndValidatePrismaWebsite(sample, projectDir);
+          }
           const restoreTypeFixtures = sample.checks.includes("scaffold-types-only")
             ? undefined
             : await writeOrpcInferenceChecks(sample, projectDir);
@@ -109,7 +123,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             delete process.env._VARLOCK_ENV_KEY;
           }
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
-          await bootAndValidatePrismaWebsite(sample, projectDir);
+          if (!firstDeploy) await bootAndValidatePrismaWebsite(sample, projectDir);
           await bootAndValidatePrismaServer(sample, projectDir);
           await bootAndValidateAxiomRuntime(sample, projectDir);
           await bootAndValidateStartAuthRuntime(sample, projectDir);

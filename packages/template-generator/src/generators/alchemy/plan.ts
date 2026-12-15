@@ -186,7 +186,7 @@ export function assertNever(value: never): never {
 export function getPrismaWebsiteFramework(config: ProjectConfig): string | undefined {
   if (config.webDeploy !== "prisma") return;
   // Website accepts redacted values, but not Output<Redacted<string>>.
-  // Next's Varlock key and provisioned database and Axiom secrets need Compute.
+  // Provisioned database and Axiom secrets need Compute.
   if (
     (config.backend === "self" && usesAlchemyManagedDatabase(config)) ||
     (config.addons.includes("axiom") &&
@@ -196,6 +196,9 @@ export function getPrismaWebsiteFramework(config: ProjectConfig): string | undef
 
   for (const frontend of config.frontend) {
     switch (frontend) {
+      case "next":
+        // Only Varlock needs the generated encryption key at build and runtime.
+        return config.addons.includes("varlock") ? undefined : "Nextjs";
       case "astro":
         return "Astro";
       case "nuxt":

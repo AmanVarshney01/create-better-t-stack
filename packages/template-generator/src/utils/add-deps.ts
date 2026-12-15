@@ -179,6 +179,7 @@ export const dependencyVersionMap = {
   "@effect/platform-bun": "4.2.1",
 
   "babel-preset-expo": "~58.0.30",
+  dotenv: "^17.4.2",
   varlock: "1.26.0",
   "@varlock/vite-integration": "1.5.7",
   "@varlock/nextjs-integration": "2.0.1",
