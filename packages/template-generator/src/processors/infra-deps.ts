@@ -14,6 +14,17 @@ export function processInfraDeps(vfs: VirtualFileSystem, config: ProjectConfig):
   if (!vfs.exists(infraPath)) return;
 
   const { serverDeploy, webDeploy } = config;
+  if (
+    webDeploy === "cloudflare" &&
+    config.frontend.some((f) => ["svelte", "next", "nuxt", "astro"].includes(f))
+  ) {
+    // The Cloudflare provider dynamically loads the framework source from the infra workspace.
+    addPackageDependency({
+      vfs,
+      packagePath: infraPath,
+      devDependencies: ["@alchemy.run/frontend-frameworks"],
+    });
+  }
   if (getPrismaWebsiteFramework(config)) {
     addPackageDependency({
       vfs,

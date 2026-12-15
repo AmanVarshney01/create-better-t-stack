@@ -6,12 +6,10 @@ export const ALCHEMY_DATABASE_SETUPS = ["neon", "planetscale", "prisma-postgres"
 
 export type LocalD1Owner = "wrangler" | "alchemy-provider" | "none";
 
-const WRANGLER_LOCAL_D1_FRONTENDS = [
+const WRANGLER_LOCAL_D1_FRONTENDS = ["solid"] as const satisfies readonly Frontend[];
+const ALCHEMY_PROVIDER_LOCAL_D1_FRONTENDS = [
   "next",
   "svelte",
-  "solid",
-] as const satisfies readonly Frontend[];
-const ALCHEMY_PROVIDER_LOCAL_D1_FRONTENDS = [
   "nuxt",
   "astro",
 ] as const satisfies readonly Frontend[];

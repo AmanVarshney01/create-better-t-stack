@@ -284,6 +284,10 @@ export async function displayPostInstallInstructions(
   if (polarInstructions) output += `\n${polarInstructions.trim()}\n`;
   // Deploy steps come last so env sync happens after auth/payment keys exist
   if (alchemyDeployInstructions) output += `\n${alchemyDeployInstructions.trim()}\n`;
+  // Prisma Postgres setup already shows the same referral.
+  if (dbSetup !== "prisma-postgres" && (webDeploy === "prisma" || serverDeploy === "prisma")) {
+    output += `${formatDatabaseReferral("prisma-postgres")}\n`;
+  }
 
   if (noOrmWarning) output += `\n${noOrmWarning.trim()}\n`;
   if (bunWebNativeWarning) output += `\n${bunWebNativeWarning.trim()}\n`;

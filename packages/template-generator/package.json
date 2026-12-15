@@ -60,12 +60,12 @@
   },
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^26.6.11",
-    "@vercel/build-utils": "15.11.0",
+    "@types/node": "^26.6.12",
+    "@vercel/build-utils": "15.14.0",
     "fs-extra": "^11.4.1",
     "is-binary-path": "^3.0.0",
     "tinyglobby": "^0.2.17",
-    "tsdown": "^0.23.9",
+    "tsdown": "^0.23.10",
     "typescript": "^6.0.3"
   }
 }

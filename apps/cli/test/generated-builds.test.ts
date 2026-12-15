@@ -11,7 +11,8 @@ import {
   sampleTimeoutMs,
 } from "./generated-builds/harness";
 import {
-  bootAndValidateAstroWebsite,
+  bootAndValidatePrismaWebsite,
+  bootAndValidatePrismaServer,
   bootAndValidateAxiomRuntime,
   bootAndValidateNuxtAuthRuntime,
   bootAndValidatePrismaWebArtifact,
@@ -21,12 +22,14 @@ import {
   bootAndValidateStartAuthRuntime,
   bootAndValidateStartCsrf,
   validateBiomeConfig,
+  validateCloudflareWebsite,
   validatePwaBuildArtifacts,
   validateSolidBuildArtifacts,
   writeNuxtSsrAuthProbe,
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
   writeSvelteHookTypeChecks,
+  prepareManagedDatabase,
   writeSyntheticBuildConfig,
 } from "./generated-builds/probes";
 import { getSelectedBuildSamples } from "./generated-builds/samples";
@@ -58,6 +61,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
 
           const install = getPackageManagerCommand(sample.packageManager, "install");
           await runCommand(sample.name, projectDir, install.command, install.args);
+          await prepareManagedDatabase(sample, projectDir);
           await validateBiomeConfig(sample, projectDir);
           if (await fs.pathExists(path.join(projectDir, "packages/infra/alchemy.run.ts"))) {
             await runCommand(
@@ -105,13 +109,15 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             delete process.env._VARLOCK_ENV_KEY;
           }
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
-          await bootAndValidateAstroWebsite(sample, projectDir);
+          await bootAndValidatePrismaWebsite(sample, projectDir);
+          await bootAndValidatePrismaServer(sample, projectDir);
           await bootAndValidateAxiomRuntime(sample, projectDir);
           await bootAndValidateStartAuthRuntime(sample, projectDir);
           await bootAndValidateStartCsrf(sample, projectDir);
           await bootAndValidateNuxtAuthRuntime(sample, projectDir);
           await bootAndValidateSolidDevRuntime(sample, projectDir);
           await bootAndValidateSolidRuntime(sample, projectDir);
+          await validateCloudflareWebsite(sample, projectDir);
           await validateSolidBuildArtifacts(sample, projectDir);
           await validatePwaBuildArtifacts(sample, projectDir);
           if (sample.config.frontend?.some((frontend) => frontend.startsWith("native-"))) {

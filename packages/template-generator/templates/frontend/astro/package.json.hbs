@@ -5,18 +5,18 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro build",
 
 {{/unless}}
 		"check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro check",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "preview": "astro preview",
 {{/unless}}
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.14"
+    "astro": "^7.5.2"
   },
   "devDependencies": {
 		"@astrojs/check": "^0.9.12",

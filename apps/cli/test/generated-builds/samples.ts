@@ -14,8 +14,12 @@ export type SampleCheck =
   | "start-auth-runtime"
   /** Boot Nuxt and check server-rendered sessions and private oRPC calls. */
   | "nuxt-auth-runtime"
-  /** Boot the built Astro site and check its pages and assets. */
-  | "astro-website"
+  /** Boot the standalone server bundle with only the runtime variables Compute supplies. */
+  | "prisma-server"
+  /** Generate before provisioning and verify the stack passes credentials to child processes. */
+  | "managed-database"
+  /** Stage and run the Prisma Website artifact with Alchemy's framework builder. */
+  | "prisma-website"
   /** Boot the built Solid app and check rendering and RPC calls. */
   | "solid-runtime"
   /** Boot the Solid dev server and check it serves the app. */
@@ -102,6 +106,25 @@ const buildSamples: BuildSample[] = [
       payments: "none",
       addons: ["evlog"],
       examples: ["todo"],
+    },
+  },
+  {
+    name: "next-cloudflare-d1",
+    checks: ["scaffold-types-only"],
+    config: {
+      ...baseConfig,
+      frontend: ["next"],
+      backend: "self",
+      runtime: "none",
+      database: "sqlite",
+      orm: "drizzle",
+      dbSetup: "d1",
+      api: "orpc",
+      auth: "none",
+      payments: "none",
+      addons: [],
+      examples: ["todo"],
+      webDeploy: "cloudflare",
     },
   },
   {
@@ -474,8 +497,26 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
-    name: "tanstack-start-prisma-compute-artifact",
-    checks: ["scaffold-types-only"],
+    name: "hono-prisma-server",
+    checks: ["prisma-server"],
+    config: {
+      ...baseConfig,
+      frontend: ["none"],
+      backend: "hono",
+      runtime: "bun",
+      database: "none",
+      orm: "none",
+      api: "orpc",
+      auth: "none",
+      payments: "none",
+      addons: [],
+      examples: [],
+      serverDeploy: "prisma",
+    },
+  },
+  {
+    name: "tanstack-start-prisma-website",
+    checks: ["scaffold-types-only", "prisma-website"],
     packageManagers: ["bun"],
     config: {
       ...baseConfig,
@@ -513,7 +554,7 @@ const buildSamples: BuildSample[] = [
   },
   {
     name: "astro-prisma-compute-artifact",
-    checks: ["scaffold-types-only", "astro-website"],
+    checks: ["scaffold-types-only", "prisma-website"],
     packageManagers: ["bun"],
     config: {
       ...baseConfig,
@@ -820,6 +861,7 @@ const buildSamples: BuildSample[] = [
   },
   {
     name: "prisma-react-router-web",
+    checks: ["prisma-website"],
     packageManagers: ["bun", "npm"],
     config: {
       ...baseConfig,
@@ -836,9 +878,40 @@ const buildSamples: BuildSample[] = [
       webDeploy: "prisma",
     },
   },
+  ...(
+    [
+      { name: "prisma-sveltekit-auth", frontend: "svelte", dbSetup: "none" },
+      { name: "prisma-sveltekit-managed", frontend: "svelte", dbSetup: "prisma-postgres" },
+      { name: "prisma-astro-managed", frontend: "astro", dbSetup: "prisma-postgres" },
+      { name: "prisma-nuxt-managed", frontend: "nuxt", dbSetup: "prisma-postgres" },
+    ] as const
+  ).map(
+    ({ name, frontend, dbSetup }) =>
+      ({
+        name,
+        checks: dbSetup === "none" ? ["prisma-website"] : ["managed-database"],
+        config: {
+          ...baseConfig,
+          dbSetup,
+          dbSetupOptions: dbSetup === "prisma-postgres" ? { mode: "alchemy" } : undefined,
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          database: "postgres",
+          orm: "drizzle",
+          api: "orpc",
+          auth: frontend === "svelte" ? "better-auth" : "none",
+          payments: "none",
+          addons: [],
+          examples: ["todo"],
+          webDeploy: "prisma",
+        },
+      }) satisfies BuildSample,
+  ),
   {
     name: "prisma-sveltekit-web",
-    packageManagers: ["pnpm"],
+    checks: ["prisma-website"],
+    packageManagers: ["bun", "pnpm"],
     config: {
       ...baseConfig,
       frontend: ["svelte"],

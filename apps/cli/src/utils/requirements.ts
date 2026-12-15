@@ -84,7 +84,7 @@ function getNodeToolingRequirements(config: RequirementConfig): VersionRequireme
         addNodeRequirement(requirements, ">=22.12.0", "Astro 7");
         break;
       case "nuxt":
-        addNodeRequirement(requirements, "^22.22.3 || ^24.15.0 || >=26.0.0", "Nuxt 4.6");
+        addNodeRequirement(requirements, "^22.22.3 || ^24.15.0 || >=26.0.0", "Nuxt 4.7");
         break;
       case "solid":
         addNodeRequirement(requirements, ">=24.0.0", "Solid");
@@ -99,11 +99,11 @@ function getNodeToolingRequirements(config: RequirementConfig): VersionRequireme
         addNodeRequirement(requirements, "^20.19.0 || >=22.12.0", "Vite 8");
         break;
       case "tanstack-start":
-        addNodeRequirement(requirements, ">=22.12.0", "TanStack Start 1.169");
+        addNodeRequirement(requirements, ">=22.12.0", "TanStack Start 1.170");
         addNodeRequirement(
           requirements,
           "^22.22.2 || ^24.15.0 || >=26.0.0",
-          "TanStack Start test tooling (jsdom 30.1)",
+          "TanStack Start test tooling (jsdom 31)",
         );
         break;
       case "next":
@@ -112,7 +112,7 @@ function getNodeToolingRequirements(config: RequirementConfig): VersionRequireme
       case "native-bare":
       case "native-uniwind":
       case "native-unistyles":
-        addNodeRequirement(requirements, "^22.13.0 || ^24.3.0 || >=26.0.0", "React Native 0.86");
+        addNodeRequirement(requirements, "^22.13.0 || ^24.3.0 || >=26.0.0", "React Native 0.88");
         break;
     }
   }

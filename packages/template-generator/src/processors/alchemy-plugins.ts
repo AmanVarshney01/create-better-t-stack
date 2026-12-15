@@ -9,16 +9,8 @@ export function processAlchemyPlugins(vfs: VirtualFileSystem, config: ProjectCon
 
   if (webDeploy !== "cloudflare") return;
 
-  if (frontend.includes("next")) {
-    processNextAlchemy(vfs, config);
-  } else if (frontend.includes("react-router")) {
+  if (frontend.includes("react-router")) {
     processReactRouterAlchemy(vfs);
-  } else if (frontend.includes("svelte")) {
-    // keep the adapter's worker internals out of the public asset upload
-    vfs.writeFile("apps/web/static/.assetsignore", "_worker.js\n_routes.json\n");
-    if (backend === "self") {
-      writeDevWranglerConfig(vfs, config);
-    }
   } else if (frontend.includes("solid") && backend === "self") {
     writeDevWranglerConfig(vfs, config);
     writeSolidDevEnvProxy(vfs, config);
@@ -207,54 +199,5 @@ export default async function handleRequest(
 }
 `,
     );
-  }
-}
-
-function processNextAlchemy(vfs: VirtualFileSystem, config: ProjectConfig) {
-  const webAppDir = "apps/web";
-
-  const openNextConfigPath = `${webAppDir}/open-next.config.ts`;
-  if (!vfs.exists(openNextConfigPath)) {
-    const openNextConfigContent = `import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-
-export default defineCloudflareConfig({});
-`;
-    vfs.writeFile(openNextConfigPath, openNextConfigContent);
-  }
-
-  const wranglerConfigPath = `${webAppDir}/wrangler.jsonc`;
-  if (!vfs.exists(wranglerConfigPath)) {
-    const wranglerConfigContent = `{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "${config.projectName}-web",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2025-05-05",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "images": {
-    "binding": "IMAGES"
-  }${config.backend === "self" ? d1DatabasesBlock(config) : ""}
-}
-`;
-    vfs.writeFile(wranglerConfigPath, wranglerConfigContent);
-    if (config.backend === "self" && config.dbSetup === "d1") {
-      addLocalD1MigrateScript(vfs);
-    }
-  }
-
-  const webPkgPath = `${webAppDir}/package.json`;
-  if (vfs.exists(webPkgPath)) {
-    const raw = vfs.readFile(webPkgPath);
-    if (raw) {
-      const pkg = JSON.parse(raw);
-      pkg.scripts = pkg.scripts ?? {};
-      if (!pkg.scripts["build:cloudflare"]) {
-        pkg.scripts["build:cloudflare"] = "opennextjs-cloudflare build";
-      }
-      vfs.writeFile(webPkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
-    }
   }
 }

@@ -195,7 +195,13 @@ export function generateAlchemyRun(config: ProjectConfig): string {
 
   writeImports(writer, plan);
   writer.blankLine();
-  writer.blankLine();
+  if (plan.hasAlchemyManagedDatabase) {
+    writer.writeLine(
+      "// Child builds and migrations load their own schemas with the credentials Alchemy injects.",
+    );
+    writer.writeLine("delete process.env.__VARLOCK_ENV;");
+    writer.blankLine();
+  }
   writeDatabaseResources(writer, plan);
   if (plan.hasAlchemyManagedDatabase || plan.hasPrismaDeploy || plan.hasD1Resource) {
     writer.blankLine();

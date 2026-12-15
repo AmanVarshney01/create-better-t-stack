@@ -2,6 +2,7 @@ import { type ProjectConfig, usesAlchemyManagedDatabase } from "@better-t-stack/
 import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
+import { getPrismaWebsiteFramework } from "../generators/alchemy/plan";
 import { PRECOMPILED_TEMPLATES, PRECOMPILED_PARTIALS } from "../templates-precompiled.generated";
 import { templatePartials } from "./template-partials";
 
@@ -86,6 +87,9 @@ function sanitizeIosBundleIdentifier(value: string) {
   return value.replace(/(^[^a-zA-Z.-]|[^a-zA-Z0-9-.])/g, "-");
 }
 
+Handlebars.registerHelper("usesPrismaWebsite", (config: ProjectConfig) =>
+  Boolean(getPrismaWebsiteFramework(config)),
+);
 Handlebars.registerHelper("appId", (projectName: string, platform: "ios" | "android") => {
   const id = `com.anonymous.${projectName}`;
   return platform === "android" ? sanitizeAndroidPackage(id) : sanitizeIosBundleIdentifier(id);

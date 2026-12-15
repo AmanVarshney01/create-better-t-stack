@@ -84,7 +84,7 @@
     "gradient-string": "^3.0.0",
     "handlebars": "^4.7.10",
     "jsonc-parser": "^3.3.1",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "picocolors": "^1.1.1",
     "semver": "^7.8.6",
     "tinyglobby": "^0.2.17",
@@ -95,13 +95,13 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.5.0",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@types/bun": "^1.4.5",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "publint": "^0.3.25",
-    "tsdown": "^0.23.9",
+    "tsdown": "^0.23.10",
     "typescript": "^7.0.2"
   },
   "engines": {

@@ -11,9 +11,6 @@ const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: true });
 const withVarlock = varlockNextConfigPlugin();
 {{/if}}
 {{/unless}}
-{{#if (eq webDeploy "cloudflare")}}
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-{{/if}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -36,7 +33,3 @@ const nextConfig: NextConfig = {
 };
 
 export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(nextConfig){{/if}};
-
-{{#if (eq webDeploy "cloudflare")}}
-initOpenNextCloudflareForDev();
-{{/if}}
