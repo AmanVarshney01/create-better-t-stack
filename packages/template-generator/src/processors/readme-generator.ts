@@ -253,13 +253,13 @@ ${generateRunningInstructions(frontend, backend, webPort, hasNative, isConvex)}
 ${generateReactUiSection(hasReactWeb, projectName)}
 ## Environment Configuration
 
-Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\` during installation; run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
 
 Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
 
 ${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto-load` in its Node/Bun deployment process. Worker code reads native bindings; web clients use the framework's public env API through `src/env.public.ts` where needed. Alchemy supplies resource URLs and managed database credentials. In-Worker Varlock protections are deferred until an official Alchemy integration is available; see [the non-Wrangler deployment guidance](https://varlock.dev/integrations/cloudflare/#non-wrangler-deploy-tools-alchemy-sst-pulumi).\n" : ""}
 
-Bun's automatic env loading is disabled in \`bunfig.toml\`; the framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
+Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
 
 Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
 
@@ -654,6 +654,8 @@ ${packageManagerRunCmd} db:generate
     return `${setup}Alchemy provisions ${provider}, passes its connection credentials directly to the deployed application, and manages database deployment in the same stack as the consuming app. You do not need to copy a hosted \`DATABASE_URL\` into the app environment.
 
 ${migrationWorkflow}${costNote}
+
+Run \`${packageManagerRunCmd} dev\` or \`${packageManagerRunCmd} deploy\` from the project root to let Alchemy supply the connection. For standalone type checks and builds outside Alchemy, export the database settings from the app's \`.env.schema\` using a local database. Migration generation with Drizzle and Prisma client generation work before provisioning.
 `;
   }
 
@@ -947,12 +949,19 @@ function generateDeploymentCommands(
       "",
       "`alchemy profile edit` stores the selected Axiom, Cloudflare, Neon, PlanetScale, and/or Prisma provider profiles under `~/.alchemy`; no provider-specific setup command is required by this scaffold.",
       "",
-      "Deploys are staged and default to a personal `dev_<username>` stage. For production, run the deploy with an explicit stage from `packages/infra`:",
+      "Development defaults to `dev_<username>`. Deploy and destroy default to `live_<username>`. Set `ALCHEMY_STAGE` to override the default. For production, run the deploy with an explicit stage from `packages/infra`:",
       "",
       "```bash",
       `cd packages/infra && ${alchemyExec} alchemy deploy --stage production`,
       "```",
     );
+
+    if (webDeploy === "prisma" && frontend.includes("next")) {
+      lines.push(
+        "",
+        "Alchemy generates the Varlock encryption key for Prisma Compute. For a standalone Next.js build outside Alchemy, generate a local key with `varlock generate-key` and set `_VARLOCK_ENV_KEY` to the same value at build time and runtime. Keep this key out of version control.",
+      );
+    }
 
     if (hasAxiom) {
       lines.push(

@@ -2,7 +2,7 @@ import { getRequestEvent } from "$app/server";
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter, type AppRouterClient } from "@{{projectName}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { getCloudflareEnv } from "../env.server";
+import { ENV } from "../env.server";
 {{/if}}
 import { createRouterClient } from "@orpc/server";
 
@@ -16,7 +16,7 @@ const serverClient: AppRouterClient = createRouterClient(appRouter, {
 		return createContext({
 			headers: event.request.headers,
 {{#if (eq webDeploy "cloudflare")}}
-			env: getCloudflareEnv(),
+			env: ENV,
 {{/if}}
 		});
 	},

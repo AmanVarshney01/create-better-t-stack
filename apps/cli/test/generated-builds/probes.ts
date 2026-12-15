@@ -18,14 +18,17 @@ import type { SelectedBuildSample } from "./samples";
 export async function validateCloudflareWebsite(sample: SelectedBuildSample, projectDir: string) {
   if (sample.config.webDeploy !== "cloudflare") return;
   const frontend = sample.config.frontend ?? [];
-  const framework = frontend.includes("svelte")
-    ? "sveltekit"
-    : frontend.includes("next")
-      ? "nextjs"
-      : undefined;
-  if (!framework) return;
+  if (frontend.includes("next")) {
+    const webDir = path.join(projectDir, "apps/web");
+    await runCommand(sample.name, webDir, sample.packageManager, ["run", "build:cloudflare"]);
+    const output = path.join(webDir, ".open-next");
+    expect((await fs.stat(path.join(output, "bundle/worker.js"))).size).toBeGreaterThan(0);
+    expect((await fs.readdir(path.join(output, "assets"))).length).toBeGreaterThan(0);
+    return;
+  }
+  if (!frontend.includes("svelte")) return;
 
-  // Vite and Next builds alone do not produce the Worker uploaded by Alchemy.
+  // Vite alone does not produce the Worker uploaded by Alchemy.
   const infraDir = path.join(projectDir, "packages/infra");
   const probe = "cloudflare-website-probe.ts";
   await fs.writeFile(
@@ -34,7 +37,7 @@ export async function validateCloudflareWebsite(sample: SelectedBuildSample, pro
 import path from "node:path";
 import * as Effect from "effect/Effect";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import source from "@alchemy.run/frontend-frameworks/${framework}/source";
+import source from "@alchemy.run/frontend-frameworks/sveltekit/source";
 
 await Effect.runPromise(Effect.gen(function* () {
   const provider = yield* source.make({}, { rootDir: path.resolve("../../apps/web") });
@@ -441,9 +444,13 @@ export async function bootAndValidatePrismaWebArtifact(
     ? await findNextStandaloneServer(webDir)
     : frontend.includes("svelte")
       ? "build/index.js"
-      : frontend.includes("solid") || frontend.includes("tanstack-start")
-        ? ".output/server/index.mjs"
-        : undefined;
+      : frontend.includes("astro")
+        ? "dist/server/entry.mjs"
+        : frontend.includes("solid") ||
+            frontend.includes("tanstack-start") ||
+            frontend.includes("nuxt")
+          ? ".output/server/index.mjs"
+          : undefined;
   if (!entrypoint) return;
 
   const runtimeRoot = await fs.mkdtemp(path.join(tmpdir(), "bts-prisma-artifact-"));
@@ -458,18 +465,22 @@ export async function bootAndValidatePrismaWebArtifact(
   try {
     for (const command of runtimes) {
       const port = await getAvailablePort();
-      const runtime = execa(command, [entrypoint], {
-        cwd: runtimeRoot,
-        all: true,
-        reject: false,
-        env: {
-          ...process.env,
-          HOST: "127.0.0.1",
-          NODE_ENV: "production",
-          PORT: String(port),
-          _VARLOCK_ENV_KEY: prismaNextEnvKey(sample),
+      const runtime = execa(
+        command,
+        command === "bun" ? ["--no-install", entrypoint] : [entrypoint],
+        {
+          cwd: runtimeRoot,
+          all: true,
+          reject: false,
+          env: {
+            ...process.env,
+            HOST: "127.0.0.1",
+            NODE_ENV: "production",
+            PORT: String(port),
+            _VARLOCK_ENV_KEY: prismaNextEnvKey(sample),
+          },
         },
-      });
+      );
 
       let failure: unknown;
       try {
@@ -506,6 +517,52 @@ export async function bootAndValidatePrismaWebArtifact(
     }
   } finally {
     await fs.remove(runtimeRoot);
+  }
+}
+
+export async function bootAndValidatePrismaServer(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("prisma-server")) return;
+
+  // Prisma Compute's Bun builder uploads a standalone bundle without the workspace or Varlock CLI.
+  const dir = await fs.mkdtemp(path.join(tmpdir(), "bts-compute-server-"));
+  try {
+    await runCommand(sample.name, path.join(projectDir, "apps/server"), "bun", [
+      "build",
+      "src/index.ts",
+      "--outdir",
+      dir,
+      "--target",
+      "bun",
+      "--sourcemap=external",
+    ]);
+    const port = await getAvailablePort();
+    const origin = "https://web.example.test";
+    const server = execa("bun", ["index.js"], {
+      cwd: dir,
+      reject: false,
+      extendEnv: false,
+      env: {
+        PATH: process.env.PATH,
+        PORT: String(port),
+        NODE_ENV: "production",
+        CORS_ORIGIN: origin,
+      },
+    });
+    try {
+      const response = await fetchWhenReady(`http://127.0.0.1:${port}/rpc/healthCheck`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin },
+        body: JSON.stringify({ json: null }),
+      });
+      expect(response?.status).toBe(200);
+      expect(response?.headers.get("access-control-allow-origin")).toBe(origin);
+      expect(await response?.json()).toEqual({ json: "OK" });
+    } finally {
+      server.kill("SIGTERM");
+      await server;
+    }
+  } finally {
+    await fs.remove(dir);
   }
 }
 
@@ -702,17 +759,30 @@ export async function bootAndValidateSolidDevRuntime(
   }
 }
 
-export async function writeSyntheticBuildConfig(sample: SelectedBuildSample, projectDir: string) {
-  if (
-    sample.config.dbSetup === "prisma-postgres" &&
-    sample.config.dbSetupOptions?.mode === "alchemy"
-  ) {
-    // Alchemy provides this at build time when it provisions the database.
-    await fs.appendFile(
-      path.join(projectDir, "apps/web/.env"),
-      "\nDATABASE_URL=postgresql://localhost:5432/local_build\n",
-    );
-  }
+export async function prepareManagedDatabase(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("managed-database")) return;
+  // The first migration is generated before the user has a connection string.
+  await runCommand(sample.name, projectDir, sample.packageManager, ["run", "db:generate"]);
+  // Load the real stack without deploying. Its child process must see the newly injected URL.
+  const infra = path.join(projectDir, "packages/infra");
+  await runCommand(sample.name, infra, "bun", [
+    "-e",
+    `import "./alchemy.run.ts";
+    const child = Bun.spawnSync(["bun", "-e", 'import "varlock/auto-load"; if (!process.env.DATABASE_URL) process.exit(1)'], {
+      cwd: "../../apps/web",
+      env: { ...process.env, DATABASE_URL: "postgresql://localhost:5432/local_build" },
+      stderr: "inherit",
+    });
+    process.exit(child.exitCode);`,
+  ]);
+  // Standalone builds need a local URL in place of Alchemy's deployment input.
+  await fs.appendFile(
+    path.join(projectDir, "apps/web/.env"),
+    "\nDATABASE_URL=postgresql://localhost:5432/local_build\n",
+  );
+}
+
+export async function writeSyntheticBuildConfig(projectDir: string) {
   const publishableKey = `pk_test_${Buffer.from("clerk.example.test$").toString("base64")}`;
   for (const app of ["web", "server", "native"]) {
     const file = path.join(projectDir, "apps", app, ".env");

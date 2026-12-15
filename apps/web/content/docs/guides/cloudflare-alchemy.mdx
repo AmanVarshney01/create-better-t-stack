@@ -48,7 +48,7 @@ bunx create-better-t-stack@latest my-app \
 
 ## How Alchemy builds the web app
 
-On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers build the Worker and serve local bindings. Run `bun run dev` from the project root so Alchemy can apply local D1 migrations and supply the `DB` binding. Solid uses `bun run db:migrate:local` with Wrangler for local D1 migrations.
+On Cloudflare, Alchemy’s Next.js and SvelteKit Website providers supply local bindings. SvelteKit also uses its Website provider for deployment. For Next.js, OpenNext builds the Worker and Wrangler bundles it locally in dry-run mode. Alchemy deploys the bundle and assets together with `Cloudflare.Website.StaticSite`. Run `bun run dev` from the project root so Alchemy can apply local D1 migrations and supply the `DB` binding. Solid uses `bun run db:migrate:local` with Wrangler for local D1 migrations.
 
 On Prisma, Alchemy’s Website providers handle supported frameworks, including SvelteKit and React Router. The CLI uses Prisma Compute for Solid with Nitro, Next.js with its generated Varlock key, and full-stack apps that receive secrets from a provisioned database or Axiom.
 
@@ -70,6 +70,8 @@ Alchemy can create and manage Neon, PlanetScale, and Prisma Postgres databases w
 
 - `backend: self`: the web deployment owns the database
 - separate backend: the server deployment owns the database
+
+Run `bun run dev` or `bun run deploy` from the root to use Alchemy’s connection. For standalone type checks and builds outside Alchemy, export local database settings matching the app’s `.env.schema`. You can generate Drizzle migrations or a Prisma client before provisioning a database.
 
 If the backend deploys elsewhere, configure its database separately.
 
@@ -115,7 +117,7 @@ bun run destroy
 - `deploy` builds and deploys your applications and managed resources.
 - `destroy` removes the resources in the selected stage, including managed databases.
 
-Deployments are staged. For an explicit production stage:
+Development defaults to `dev_<username>`. Deploy and destroy default to `live_<username>`. To override the default, set `ALCHEMY_STAGE` or pass an explicit stage.
 
 ```bash
 cd packages/infra

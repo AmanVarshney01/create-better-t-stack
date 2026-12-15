@@ -21,13 +21,65 @@ function webDevPort(framework: DeployedWebFramework): number {
   return 3001;
 }
 
+function writeNextWebsite(
+  writer: AlchemyWriter,
+  plan: AlchemyDeploymentPlan,
+  declaration: string,
+  entries: readonly string[],
+): void {
+  writeObject(
+    writer,
+    `${declaration} Effect.gen(function* () {`,
+    () => {
+      writeObject(writer, "const env = {", () => writeLines(writer, entries), "};");
+      writer.writeLine('const rootDir = "../../apps/web";');
+      writer.writeLine("if ((yield* Alchemy.AlchemyContext).dev) {");
+      writer.indent(() => {
+        writer.writeLine('return yield* Cloudflare.Website.Nextjs("web", {');
+        writer.indent(() => {
+          writer.writeLine("rootDir,");
+          writer.writeLine("env,");
+          writer.writeLine(`dev: { mode: "hmr", port: ${webDevPort("next")} },`);
+        });
+        writer.writeLine("});");
+      });
+      writer.writeLine("}");
+      // Alchemy's built-in Next.js runner omits the asset routing options required by OpenNext.
+      writer.writeLine(
+        "// Build with OpenNext's CLI so its asset routing checks use wrangler.jsonc.",
+      );
+      writeObject(
+        writer,
+        'return yield* Cloudflare.Website.StaticSite("web", {',
+        () => {
+          writer.writeLine("cwd: rootDir,");
+          writer.writeLine(`command: "${plan.config.packageManager} run build:cloudflare",`);
+          writer.writeLine("memo: false,");
+          writer.writeLine('outdir: ".open-next/assets",');
+          writer.writeLine("main: `${rootDir}/.open-next/bundle/worker.js`,");
+          writer.writeLine("bundle: false,");
+          writer.writeLine(
+            'compatibility: { flags: ["nodejs_compat", "global_fetch_strictly_public"] },',
+          );
+          writer.writeLine(
+            'assets: { runWorkerFirst: true, htmlHandling: "none", notFoundHandling: "none" },',
+          );
+          writer.writeLine("env: { ...env, WORKER_SELF_REFERENCE: Cloudflare.Workers.Self },");
+        },
+        "});",
+      );
+    },
+    "});",
+  );
+}
+
 function writeFrameworkWebsite(
   writer: AlchemyWriter,
   declaration: string,
-  framework: "next" | "svelte" | "nuxt" | "astro",
+  framework: "svelte" | "nuxt" | "astro",
   entries: readonly string[],
 ): void {
-  const providers = { next: "Nextjs", svelte: "SvelteKit", nuxt: "Nuxt", astro: "Astro" };
+  const providers = { svelte: "SvelteKit", nuxt: "Nuxt", astro: "Astro" };
   writeObject(
     writer,
     `${declaration} Cloudflare.Website.${providers[framework]}("web", {`,
@@ -39,15 +91,7 @@ function writeFrameworkWebsite(
         );
       }
       writeEnv(writer, entries);
-      writeObject(
-        writer,
-        "dev: {",
-        () => {
-          writer.writeLine(`port: ${webDevPort(framework)},`);
-          if (framework === "next") writer.writeLine('mode: "hmr",');
-        },
-        "},",
-      );
+      writer.writeLine(`dev: { port: ${webDevPort(framework)} },`);
     },
     "});",
   );
@@ -115,6 +159,8 @@ function writeCloudflareWeb(
 
   switch (framework) {
     case "next":
+      writeNextWebsite(writer, plan, declaration, entries);
+      break;
     case "svelte":
     case "nuxt":
     case "astro":
@@ -191,7 +237,9 @@ function writePrismaWeb(writer: AlchemyWriter, plan: AlchemyDeploymentPlan): voi
           const name = framework === "next" ? "nextjs" : framework;
           writer.writeLine(`build: { type: "auto", framework: "${name}", env: webEnv },`);
         }
-        writer.writeLine("env: webEnv,");
+        writer.writeLine(
+          framework === "astro" ? 'env: { ...webEnv, HOST: "0.0.0.0" },' : "env: webEnv,",
+        );
         writer.writeLine('healthCheck: { path: "/" },');
         writer.writeLine("destroyOldDeployment: true,");
         writeObject(

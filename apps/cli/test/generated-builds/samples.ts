@@ -14,6 +14,10 @@ export type SampleCheck =
   | "start-auth-runtime"
   /** Boot Nuxt and check server-rendered sessions and private oRPC calls. */
   | "nuxt-auth-runtime"
+  /** Boot the standalone server bundle with only the runtime variables Compute supplies. */
+  | "prisma-server"
+  /** Generate before provisioning and verify the stack passes credentials to child processes. */
+  | "managed-database"
   /** Stage and run the Prisma Website artifact with Alchemy's framework builder. */
   | "prisma-website"
   /** Boot the built Solid app and check rendering and RPC calls. */
@@ -493,6 +497,24 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
+    name: "hono-prisma-server",
+    checks: ["prisma-server"],
+    config: {
+      ...baseConfig,
+      frontend: ["none"],
+      backend: "hono",
+      runtime: "bun",
+      database: "none",
+      orm: "none",
+      api: "orpc",
+      auth: "none",
+      payments: "none",
+      addons: [],
+      examples: [],
+      serverDeploy: "prisma",
+    },
+  },
+  {
     name: "tanstack-start-prisma-website",
     checks: ["scaffold-types-only", "prisma-website"],
     packageManagers: ["bun"],
@@ -856,22 +878,29 @@ const buildSamples: BuildSample[] = [
       webDeploy: "prisma",
     },
   },
-  ...(["none", "prisma-postgres"] as const).map(
-    (dbSetup) =>
+  ...(
+    [
+      { name: "prisma-sveltekit-auth", frontend: "svelte", dbSetup: "none" },
+      { name: "prisma-sveltekit-managed", frontend: "svelte", dbSetup: "prisma-postgres" },
+      { name: "prisma-astro-managed", frontend: "astro", dbSetup: "prisma-postgres" },
+      { name: "prisma-nuxt-managed", frontend: "nuxt", dbSetup: "prisma-postgres" },
+    ] as const
+  ).map(
+    ({ name, frontend, dbSetup }) =>
       ({
-        name: dbSetup === "none" ? "prisma-sveltekit-auth" : "prisma-sveltekit-managed",
-        checks: dbSetup === "none" ? ["prisma-website"] : [],
+        name,
+        checks: dbSetup === "none" ? ["prisma-website"] : ["managed-database"],
         config: {
           ...baseConfig,
           dbSetup,
           dbSetupOptions: dbSetup === "prisma-postgres" ? { mode: "alchemy" } : undefined,
-          frontend: ["svelte"],
+          frontend: [frontend],
           backend: "self",
           runtime: "none",
           database: "postgres",
           orm: "drizzle",
           api: "orpc",
-          auth: "better-auth",
+          auth: frontend === "svelte" ? "better-auth" : "none",
           payments: "none",
           addons: [],
           examples: ["todo"],

@@ -264,11 +264,11 @@ export function prismaWebEnvEntries(
     if (dbSetup === "turso") {
       entries.push('DATABASE_AUTH_TOKEN: yield* Config.Redacted("DATABASE_AUTH_TOKEN"),');
     }
-    if (plan.hasAxiomWebRuntime) {
-      entries.push("...resolvedObservabilityEnv,");
-    }
   }
 
+  if (plan.hasAxiomWebRuntime) {
+    entries.push("...resolvedObservabilityEnv,");
+  }
   entries.push(...prismaPublicEnvEntries(plan, framework));
   return entries;
 }

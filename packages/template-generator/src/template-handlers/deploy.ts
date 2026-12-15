@@ -40,12 +40,7 @@ export async function processDeployTemplates(
     processTemplatesFromPrefix(vfs, templates, "deploy/vercel", "", config);
   }
 
-  if (
-    config.webDeploy !== "none" &&
-    config.webDeploy !== "cloudflare" &&
-    config.webDeploy !== "prisma" &&
-    config.webDeploy !== "vercel"
-  ) {
+  if (config.webDeploy === "docker" || config.webDeploy === "cloudflare") {
     const templateMap = {
       "tanstack-router": "react/tanstack-router",
       "tanstack-start": "react/tanstack-start",

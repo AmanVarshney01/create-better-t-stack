@@ -12,6 +12,7 @@ import {
 } from "./generated-builds/harness";
 import {
   bootAndValidatePrismaWebsite,
+  bootAndValidatePrismaServer,
   bootAndValidateAxiomRuntime,
   bootAndValidateNuxtAuthRuntime,
   bootAndValidatePrismaWebArtifact,
@@ -28,6 +29,7 @@ import {
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
   writeSvelteHookTypeChecks,
+  prepareManagedDatabase,
   writeSyntheticBuildConfig,
 } from "./generated-builds/probes";
 import { getSelectedBuildSamples } from "./generated-builds/samples";
@@ -54,11 +56,12 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
         try {
           const createResult = await create(projectDir, sample.config);
           expect(createResult.isOk()).toBe(true);
-          await writeSyntheticBuildConfig(sample, projectDir);
+          await writeSyntheticBuildConfig(projectDir);
           await writeStartCsrfProbe(sample, projectDir);
 
           const install = getPackageManagerCommand(sample.packageManager, "install");
           await runCommand(sample.name, projectDir, install.command, install.args);
+          await prepareManagedDatabase(sample, projectDir);
           await validateBiomeConfig(sample, projectDir);
           if (await fs.pathExists(path.join(projectDir, "packages/infra/alchemy.run.ts"))) {
             await runCommand(
@@ -107,6 +110,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
           }
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
           await bootAndValidatePrismaWebsite(sample, projectDir);
+          await bootAndValidatePrismaServer(sample, projectDir);
           await bootAndValidateAxiomRuntime(sample, projectDir);
           await bootAndValidateStartAuthRuntime(sample, projectDir);
           await bootAndValidateStartCsrf(sample, projectDir);

@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}next build",
+    {{#if (eq webDeploy "cloudflare")}}
+    "build:cloudflare": "opennextjs-cloudflare build && wrangler deploy --dry-run --outdir .open-next/bundle --minify",
+    {{/if}}
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit",
     "start": "next start"
   },

@@ -1183,7 +1183,7 @@ globalThis.$client = createRouterClient(appRouter, {
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter, type AppRouterClient } from "@{{projectName}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { getCloudflareEnv } from "../env.server";
+import { ENV } from "../env.server";
 {{/if}}
 import { createRouterClient } from "@orpc/server";
 
@@ -1197,7 +1197,7 @@ const serverClient: AppRouterClient = createRouterClient(appRouter, {
 		return createContext({
 			headers: event.request.headers,
 {{#if (eq webDeploy "cloudflare")}}
-			env: getCloudflareEnv(),
+			env: ENV,
 {{/if}}
 		});
 	},
@@ -1210,7 +1210,7 @@ globalThis.$client = serverClient;
   ["api/orpc/fullstack/svelte/src/routes/rpc/[...rest]/+server.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { getCloudflareEnv } from "../../../env.server";
+import { ENV } from "../../../env.server";
 {{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -1244,7 +1244,7 @@ const handle: RequestHandler = async ({ request }) => {
 	const context = await createContext({
 		headers: request.headers,
 {{#if (eq webDeploy "cloudflare")}}
-		env: getCloudflareEnv(),
+		env: ENV,
 {{/if}}
 	});
 
@@ -6111,7 +6111,7 @@ import { building } from "$app/env";
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from "@{{projectName}}/auth";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
-import { getCloudflareEnv } from "./env.server";
+import { ENV } from "./env.server";
 {{/if}}
 {{else}}
 import { auth } from "@{{projectName}}/auth";
@@ -6126,7 +6126,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return resolve(event);
 	}
 
-	const authInstance = await createAuth(getCloudflareEnv());
+	const authInstance = await createAuth(ENV);
 {{else}}
 	const authInstance = await createAuth();
 {{/if}}
@@ -16356,6 +16356,27 @@ export function createPrismaClient(env: DatabaseConfig) {
 
 export type Database = ReturnType<typeof createPrismaClient>;
 `],
+  ["deploy/cloudflare/web/react/next/open-next.config.ts", `import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+import incrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache";
+
+export default defineCloudflareConfig({ incrementalCache });
+`],
+  ["deploy/cloudflare/web/react/next/wrangler.jsonc", `{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Only used to bundle OpenNext. Alchemy supplies the deployed Worker bindings.
+  "name": "web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none",
+  },
+}
+`],
   ["deploy/docker/compose/_dockerignore", `**/node_modules
 .git
 
@@ -17390,20 +17411,16 @@ export async function getEnvAsync() {
 }
 
 export const ENV = createEnvProxy(resolveEnvValue);
-{{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
-import { getRequestEvent } from "$app/server";
-export type { CloudflareEnv } from "../cloudflare-env.d.ts";
-
-export function getCloudflareEnv() {
-  const { platform } = getRequestEvent();
-  if (!platform) throw new Error("Cloudflare bindings require Alchemy dev or a deployed Worker");
-  return platform.env;
-}
 {{else if (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
+{{#if (includes frontend "svelte")}}
+import { getRequestEvent } from "$app/server";
+{{/if}}
 import type { CloudflareEnv } from "../cloudflare-env.d.ts";
 export type { CloudflareEnv } from "../cloudflare-env.d.ts";
 
+{{#unless (includes frontend "svelte")}}
 const runtimeEnv = typeof process === "undefined" ? {} : process.env;
+{{/unless}}
 
 export const ENV = new Proxy({} as CloudflareEnv, {
 	get(_target, prop) {
@@ -17411,7 +17428,14 @@ export const ENV = new Proxy({} as CloudflareEnv, {
 			return undefined;
 		}
 
+{{#if (includes frontend "svelte")}}
+		// Alchemy supplies bindings on the current SvelteKit request, including in development.
+		const { platform } = getRequestEvent();
+		if (!platform) throw new Error("Cloudflare bindings require Alchemy dev or a deployed Worker");
+		return platform.env[prop as keyof CloudflareEnv];
+{{else}}
 		return runtimeEnv[prop];
+{{/if}}
 	},
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
@@ -17420,6 +17444,11 @@ export const ENV = new Proxy({} as CloudflareEnv, {
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env as ENV } from "cloudflare:workers";
+{{else if (eq serverDeploy "prisma")}}
+import type { EnvSchemaAsStrings } from "./env";
+
+// Alchemy validates the inputs with Varlock and injects them into the standalone Compute bundle.
+export const ENV = process.env as Readonly<EnvSchemaAsStrings>;
 {{else}}
 {{#if (ne backend "self")}}
 import "varlock/auto-load";
@@ -26161,7 +26190,7 @@ import { defineConfig } from "astro/config";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 {{else if (eq webDeploy "vercel")}}
 import vercel from "@astrojs/vercel";
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
 {{else}}
 import node from "@astrojs/node";
 {{/if}}
@@ -26176,7 +26205,7 @@ export default defineConfig({
 {{else if (eq webDeploy "vercel")}}
   output: "server",
   adapter: vercel(),
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
   output: "server",
 {{else}}
   output: "server",
@@ -26184,6 +26213,10 @@ export default defineConfig({
 {{/if}}
   vite: {
     plugins: [tailwindcss()],
+{{#if (and (eq webDeploy "prisma") (not (usesPrismaWebsite this)))}}
+    // Compute uploads dist without workspace dependencies.
+    ssr: { noExternal: true },
+{{/if}}
   },
 });
 `],
@@ -26194,12 +26227,12 @@ export default defineConfig({
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro build",
 
 {{/unless}}
 		"check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro check",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "preview": "astro preview",
 {{/unless}}
     "astro": "astro"
@@ -26403,6 +26436,7 @@ const TITLE_TEXT = \`
   ["frontend/astro/tsconfig.json.hbs", `{
   {{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}
   "references": [{ "path": "../../packages/api" }],
+  "compilerOptions": { "disableSourceOfProjectReferenceRedirect": true },
   {{/if}}
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
@@ -30547,6 +30581,10 @@ export default defineNuxtConfig({
   },
   {{/if}}
   vite: {
+{{#if (and (eq backend "self") (eq database "postgres") (eq orm "drizzle") (ne dbSetup "neon") (ne webDeploy "cloudflare"))}}
+    // Keep pg's CommonJS pool constructor intact in the server bundle.
+    ssr: { external: ["pg"] },
+{{/if}}
     optimizeDeps: {
       include: [
 {{#if (eq packageManager "npm")}}
@@ -30736,6 +30774,9 @@ export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}next build",
+    {{#if (eq webDeploy "cloudflare")}}
+    "build:cloudflare": "opennextjs-cloudflare build && wrangler deploy --dry-run --outdir .open-next/bundle --minify",
+    {{/if}}
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit",
     "start": "next start"
   },
@@ -35782,4 +35823,4 @@ export default function Success() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 531;
+export const TEMPLATE_COUNT = 533;

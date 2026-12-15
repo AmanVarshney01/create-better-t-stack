@@ -7,7 +7,7 @@ import { defineConfig } from "astro/config";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 {{else if (eq webDeploy "vercel")}}
 import vercel from "@astrojs/vercel";
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
 {{else}}
 import node from "@astrojs/node";
 {{/if}}
@@ -22,7 +22,7 @@ export default defineConfig({
 {{else if (eq webDeploy "vercel")}}
   output: "server",
   adapter: vercel(),
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
   output: "server",
 {{else}}
   output: "server",
@@ -30,5 +30,9 @@ export default defineConfig({
 {{/if}}
   vite: {
     plugins: [tailwindcss()],
+{{#if (and (eq webDeploy "prisma") (not (usesPrismaWebsite this)))}}
+    // Compute uploads dist without workspace dependencies.
+    ssr: { noExternal: true },
+{{/if}}
   },
 });

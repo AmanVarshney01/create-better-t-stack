@@ -188,8 +188,9 @@ export function getPrismaWebsiteFramework(config: ProjectConfig): string | undef
   // Website accepts redacted values, but not Output<Redacted<string>>.
   // Next's Varlock key and provisioned database and Axiom secrets need Compute.
   if (
-    config.backend === "self" &&
-    (usesAlchemyManagedDatabase(config) || config.addons.includes("axiom"))
+    (config.backend === "self" && usesAlchemyManagedDatabase(config)) ||
+    (config.addons.includes("axiom") &&
+      config.frontend.some((f) => AXIOM_WEB_FRONTENDS.includes(f)))
   )
     return;
 
