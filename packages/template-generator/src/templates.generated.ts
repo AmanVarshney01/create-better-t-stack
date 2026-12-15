@@ -26227,7 +26227,7 @@ export default defineConfig({
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.1"
+    "astro": "^7.5.2"
   },
   "devDependencies": {
 		"@astrojs/check": "^0.9.12",
@@ -27653,7 +27653,7 @@ module.exports = withVarlockMetroConfig(config);
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
-    "@types/react": "~19.3.3",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   },
   "private": true
@@ -29042,7 +29042,7 @@ module.exports = withVarlockMetroConfig(config);
   "devDependencies": {
     "ajv": "^8.20.0",
     "@babel/core": "^7.29.19",
-    "@types/react": "~19.3.3",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   }
 }
@@ -30243,7 +30243,7 @@ module.exports = withVarlockMetroConfig(uniwindConfig);
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/react": "~19.3.3",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   }
 }
@@ -30771,8 +30771,8 @@ initOpenNextCloudflareForDev();
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
     "@swc/helpers": "^0.5.24",
-    "lucide-react": "^1.91.0",
-    "next": "^16.5.1",
+    "lucide-react": "^1.92.0",
+    "next": "^16.5.2",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -30782,7 +30782,7 @@ initOpenNextCloudflareForDev();
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5"
   }
@@ -31192,7 +31192,7 @@ export function ThemeProvider({
     "@react-router/node": "^8.5.4",
     "@react-router/serve": "^8.5.4",
     "isbot": "^5.2.5",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.92.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31203,10 +31203,10 @@ export function ThemeProvider({
     "@react-router/dev": "^8.5.4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.3"
+    "vite": "^8.4.4"
   }
 }
 `],
@@ -31776,7 +31776,7 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
         "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/react-router": "^1.171.0",
-		"lucide-react": "^1.91.0",
+		"lucide-react": "^1.92.0",
         "next-themes": "^0.4.6",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
@@ -31786,12 +31786,12 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
 		"@tanstack/react-router-devtools": "^1.167.5",
 		"@tanstack/router-plugin": "^1.170.1",
 		"@types/node": "^26.6.12",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.3.1",
 		"postcss": "^8.5.35",
 		"tailwindcss": "^4.3.5",
-		"vite": "^8.4.3"
+		"vite": "^8.4.4"
 	}
 }
 `],
@@ -32231,7 +32231,7 @@ export default defineConfig({
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.92.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -32242,11 +32242,11 @@ export default defineConfig({
     "@tanstack/react-router-devtools": "^1.167.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "web-vitals": "^6.2.3"
   }
 }
@@ -33089,7 +33089,7 @@ dist
     "@tailwindcss/vite": "^4.3.5",
     "filesystem-routing": "0.5.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.3"{{#unless (eq webDeploy "cloudflare")}},
+    "vite": "^8.4.4"{{#unless (eq webDeploy "cloudflare")}},
     "nitro": "3.0.261211-rc"{{/unless}}
   },
   "engines": {
@@ -33474,13 +33474,13 @@ vite.config.ts.timestamp-*
 		{{else}}
 		"@sveltejs/adapter-auto": "^10.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^3.5.2",
+		"@sveltejs/kit": "^3.5.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@tailwindcss/vite": "^4.3.5",
-		"svelte": "^5.61.0",
-		"svelte-check": "^4.8.0",
+		"svelte": "^5.61.1",
+		"svelte-check": "^4.8.1",
 		"tailwindcss": "^4.3.5",
-		"vite": "^8.4.3"
+		"vite": "^8.4.4"
 	},
 	"dependencies": {}
 }
@@ -33891,16 +33891,16 @@ export default defineConfig({
     "shadcn": "^4.24.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.92.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5"
   },

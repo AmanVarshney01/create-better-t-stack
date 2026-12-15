@@ -21,15 +21,15 @@ export const dependencyVersionMap = {
   "@better-auth/drizzle-adapter": "1.7.30",
   "@better-auth/expo": "1.7.30",
 
-  "@clerk/backend": "^3.39.0",
-  "@clerk/express": "^2.1.109",
-  "@clerk/fastify": "^3.1.119",
-  "@clerk/nextjs": "^7.15.0",
-  "@clerk/react": "^6.22.1",
-  "@clerk/react-router": "^3.7.21",
+  "@clerk/backend": "^3.39.1",
+  "@clerk/express": "^2.1.110",
+  "@clerk/fastify": "^3.1.120",
+  "@clerk/nextjs": "^7.15.1",
+  "@clerk/react": "^6.22.2",
+  "@clerk/react-router": "^3.7.22",
   "@react-router/express": "^8.5.4",
-  "@clerk/tanstack-react-start": "^1.7.32",
-  "@clerk/expo": "^4.18.8",
+  "@clerk/tanstack-react-start": "^1.7.33",
+  "@clerk/expo": "^4.18.9",
 
   "drizzle-orm": "1.0.0-rc.6",
   "drizzle-kit": "1.0.0-rc.6",
@@ -47,7 +47,7 @@ export const dependencyVersionMap = {
   "@types/ws": "^8.18.2",
   ws: "^8.23.2",
 
-  mysql2: "^3.26.6",
+  mysql2: "^3.27.0",
 
   "@prisma/client": "^7.10.1",
   prisma: "^7.10.1",
@@ -60,7 +60,7 @@ export const dependencyVersionMap = {
   "@prisma/adapter-ppg": "^7.10.1",
   "@prisma/adapter-planetscale": "^7.10.1",
 
-  mongoose: "^9.13.4",
+  mongoose: "^9.13.6",
 
   "vite-plugin-pwa": "^2.0.0",
   "@vite-pwa/assets-generator": "^2.0.0",
@@ -70,8 +70,8 @@ export const dependencyVersionMap = {
 
   "@biomejs/biome": "^2.6.11",
 
-  oxlint: "^1.97.0",
-  oxfmt: "^0.82.0",
+  oxlint: "^1.98.0",
+  oxfmt: "^0.83.0",
 
   husky: "^9.1.7",
   lefthook: "^2.3.3",
@@ -90,7 +90,7 @@ export const dependencyVersionMap = {
   // Peer dep of elysia; Bun isolated linker won't install peers, so Node/tsx fails without it.
   "@sinclair/typebox": "^0.34.52",
 
-  "@hono/node-server": "^2.1.12",
+  "@hono/node-server": "^2.1.13",
   "@hono/trpc-server": "^0.4.2",
   hono: "^5.0.3",
 
@@ -99,23 +99,23 @@ export const dependencyVersionMap = {
   "@types/express": "^5.0.6",
   "@types/cors": "^2.8.19",
 
-  fastify: "^5.12.9",
+  fastify: "^5.12.10",
   "@fastify/cors": "^11.4.3",
 
-  turbo: "^2.11.14",
+  turbo: "^2.11.15",
   nx: "^24.1.1",
   "vite-plus": "1.10.0",
   "@voidzero-dev/vite-plus-core": "8.4.2000",
   rolldown: "1.5.0",
   unwasm: "^0.6.3",
 
-  ai: "^7.1.5",
-  "@ai-sdk/google": "^4.0.139",
-  "@ai-sdk/vue": "^4.0.195",
-  "@ai-sdk/svelte": "^5.0.195",
-  "@ai-sdk/react": "^4.0.201",
-  "@ai-sdk/devtools": "^1.0.99",
-  streamdown: "^2.8.2",
+  ai: "^7.1.6",
+  "@ai-sdk/google": "^4.0.140",
+  "@ai-sdk/vue": "^4.0.196",
+  "@ai-sdk/svelte": "^5.0.196",
+  "@ai-sdk/react": "^4.0.202",
+  "@ai-sdk/devtools": "^1.0.100",
+  streamdown: "^2.8.3",
   shiki: "^4.6.1",
 
   "@orpc/server": "^1.17.3",
@@ -128,12 +128,12 @@ export const dependencyVersionMap = {
   "@trpc/server": "^11.36.15",
   "@trpc/client": "^11.36.15",
 
-  next: "^16.5.1",
+  next: "^16.5.2",
   nitro: "3.0.261211-rc",
 
   convex: "^1.51.2",
   "@convex-dev/react-query": "^0.1.0",
-  "@convex-dev/agent": "^0.7.12",
+  "@convex-dev/agent": "^0.7.13",
   "@convex-dev/polar": "^0.10.0",
   "convex-svelte": "^0.15.1",
   "convex-nuxt": "0.1.5",
@@ -159,16 +159,16 @@ export const dependencyVersionMap = {
   wrangler: "^4.173.1",
   "@cloudflare/vite-plugin": "2.0.3",
   "@opennextjs/cloudflare": "^1.21.0",
-  "@sveltejs/adapter-cloudflare": "^10.0.0",
+  "@sveltejs/adapter-cloudflare": "^10.0.1",
   "@sveltejs/adapter-node": "^6.0.7",
   "@sveltejs/adapter-vercel": "^7.0.5",
-  "@cloudflare/workers-types": "^5.20261211.1",
+  "@cloudflare/workers-types": "^5.20261214.1",
   "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
-  "@astrojs/node": "^11.2.0",
-  "@astrojs/vercel": "^12.0.1",
+  "@astrojs/node": "^11.2.1",
+  "@astrojs/vercel": "^12.0.2",
 
   // exact pins: caret ranges on prereleases can resolve to stray npm test tags
-  "@vercel/nft": "^1.11.22",
+  "@vercel/nft": "^1.11.23",
   alchemy: "2.0.0-beta.88",
   "@alchemy.run/axiom": "2.0.0-beta.88",
   "@alchemy.run/cloudflare": "2.0.0-beta.88",
@@ -193,8 +193,8 @@ export const dependencyVersionMap = {
   "@polar-sh/better-auth": "^3.0.2",
   "@polar-sh/checkout": "^0.6.1",
   "@polar-sh/sdk": "^1.6.0",
-  "@stripe/react-stripe-js": "^8.0.0",
-  "@stripe/stripe-js": "^10.5.0",
+  "@stripe/react-stripe-js": "^8.0.1",
+  "@stripe/stripe-js": "^10.5.1",
 
   evlog: "^2.40.1",
 } as const;

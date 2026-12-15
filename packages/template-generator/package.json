@@ -61,7 +61,7 @@
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.12",
-    "@vercel/build-utils": "15.13.0",
+    "@vercel/build-utils": "15.14.0",
     "fs-extra": "^11.4.1",
     "is-binary-path": "^3.0.0",
     "tinyglobby": "^0.2.17",
