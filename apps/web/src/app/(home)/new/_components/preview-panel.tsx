@@ -18,7 +18,7 @@ import { FileExplorer, type VirtualFile, type VirtualDirectory } from "./file-ex
 type Preview = Awaited<ReturnType<typeof orpc.preview>>;
 
 export function useStackPreview(stack: StackState, enabled: boolean) {
-  const [data, setData] = useState<Preview | null>(null);
+  const [result, setResult] = useState<{ key: string; data: Preview } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -34,7 +34,7 @@ export function useStackPreview(stack: StackState, enabled: boolean) {
       try {
         const input = StackStateSchema.parse(JSON.parse(requestKey));
         const preview = await orpc.preview(input, { signal: controller.signal });
-        if (!controller.signal.aborted) setData(preview);
+        if (!controller.signal.aborted) setResult({ key: requestKey, data: preview });
       } catch (cause) {
         if (controller.signal.aborted) return;
         const message = cause instanceof Error ? cause.message : "Unable to load preview";
@@ -51,8 +51,8 @@ export function useStackPreview(stack: StackState, enabled: boolean) {
   }, [requestKey, attempt]);
 
   return {
-    data,
-    isLoading: !nameError && isLoading,
+    data: result?.key === requestKey ? result.data : null,
+    isLoading: !!requestKey && (isLoading || (!error && result?.key !== requestKey)),
     error: nameError ?? error,
     canRetry: !nameError,
     retry: () => setAttempt((value) => value + 1),

@@ -63,7 +63,7 @@ export function SpecialSponsorsPanel({ sponsors, compact = false }: SpecialSpons
                   height={64}
                   className={cn(
                     "shrink-0 rounded-md border transition-colors duration-150 hover:border-primary",
-                    compact ? "h-9 w-9" : "h-10 w-10",
+                    compact ? "size-9 max-[350px]:size-8" : "h-10 w-10",
                   )}
                 />
               </HoverCardTrigger>
@@ -154,7 +154,7 @@ export function SpecialSponsorsPanel({ sponsors, compact = false }: SpecialSpons
                 })}
                 className={cn(
                   "builder-focus-ring inline-flex shrink-0 items-center justify-center rounded-[4px] border border-dashed text-primary transition-colors duration-150 hover:border-primary",
-                  compact ? "h-9 w-9" : "h-10 w-10",
+                  compact ? "size-9 max-[350px]:size-8" : "h-10 w-10",
                 )}
               />
             }

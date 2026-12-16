@@ -176,14 +176,14 @@ function setupSteps(config: Starter["config"]) {
   return steps;
 }
 
-export function starterGuide(starter: Starter) {
+export function starterGuide(starter: Starter, baseUrl = SITE_URL) {
   const stack = toStackState(starter.config);
   const [file, task] = firstChanges[starter.slug];
   return {
     ...starter,
     url: `${SITE_URL}/stacks/${starter.slug}`,
     command: generateStackCommand(stack),
-    builderUrl: generateStackUrlFromState(stack),
+    builderUrl: generateStackUrlFromState(stack, baseUrl),
     steps: setupSteps(starter.config),
     firstChange: { file, task },
   };

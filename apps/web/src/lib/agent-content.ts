@@ -15,8 +15,8 @@ import {
   generateStackSummary,
   generateStackUrlFromState,
   getSelectedTechs,
+  stackCategoryLabels,
 } from "./stack-utils";
-import type { SelectedTech } from "./stack-utils";
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 
@@ -102,26 +102,6 @@ The stack page renders a configuration encoded in its query string. Open the lin
 - [Open the builder](${SITE_URL}/new)
 - [CLI documentation](${SITE_URL}/docs/cli)`,
 } satisfies Record<AgentPageSlug, string>;
-
-const stackCategoryLabels = {
-  addons: "Addon",
-  api: "API",
-  auth: "Authentication",
-  backend: "Backend",
-  database: "Database",
-  dbSetup: "Database setup",
-  examples: "Example",
-  git: "Git",
-  install: "Dependency installation",
-  nativeFrontend: "Native frontend",
-  orm: "ORM",
-  packageManager: "Package manager",
-  payments: "Payments",
-  runtime: "Runtime",
-  serverDeploy: "Server deployment",
-  webDeploy: "Web deployment",
-  webFrontend: "Web frontend",
-} satisfies Record<SelectedTech["category"], string>;
 
 export const MARKDOWN_NOT_FOUND = `# 404: Page not found
 

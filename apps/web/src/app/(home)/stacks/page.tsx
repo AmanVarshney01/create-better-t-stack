@@ -140,7 +140,7 @@ function relatedStarters(current: Starter) {
 }
 
 export function StarterPage({ starter }: { starter: Starter }) {
-  const guide = starterGuide(starter);
+  const guide = starterGuide(starter, "");
   const related = relatedStarters(starter);
   return (
     <PageShell>

@@ -1,173 +1,199 @@
 "use client";
 
-import { Check, Copy, Edit, Share2, Terminal } from "lucide-react";
+import { Check, Copy, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ShareDialog } from "@/components/ui/share-dialog";
-import { TechBadge } from "@/components/ui/tech-badge";
 import { stackSnapshot, track } from "@/lib/analytics";
+import { SITE_URL } from "@/lib/site";
 import type { LoadedStackState } from "@/lib/stack-url-state";
 import {
-  formatProjectName,
   generateStackCommand,
-  generateStackSharingUrl,
-  generateStackSummary,
   generateStackUrlFromState,
   getSelectedTechs,
+  stackCategoryLabels,
 } from "@/lib/stack-utils";
+import { validateProjectName } from "@/lib/stack-validation";
 
-type StackDisplayProps = {
-  stackState: LoadedStackState;
-};
+import { StackBanner } from "../../_components/rail/ascii-banner";
+import { GroupHeader, Sep } from "../../_components/rail/chrome";
+import Pane from "../../_components/rail/pane";
+import { TechIcon } from "../../new/_components/tech-icon";
 
-export function StackDisplay({ stackState }: StackDisplayProps) {
+function CreateCommand({ stack }: { stack: LoadedStackState }) {
   const [copied, setCopied] = useState(false);
-  const [stackUrl, setStackUrl] = useState<string>("");
-  const [editUrl, setEditUrl] = useState<string>("");
+  const command = generateStackCommand(stack);
+  const error = validateProjectName(stack.projectName);
 
   useEffect(() => {
-    setStackUrl(generateStackSharingUrl(stackState, window.location.origin));
-    setEditUrl(generateStackUrlFromState(stackState, window.location.origin));
-  }, [stackState]);
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
-  const stack = stackState;
-  const stackSummary = generateStackSummary(stack);
-
-  const command = generateStackCommand({
-    ...stackState,
-    projectName: formatProjectName(stackState.projectName),
-  });
-
-  const techBadges = getSelectedTechs(stack).map((tech) => (
-    <TechBadge
-      key={`${tech.category}-${tech.id}`}
-      icon={tech.icon}
-      name={tech.name}
-      category={tech.category}
-    />
-  ));
-
-  const copyCommand = async () => {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(command);
       setCopied(true);
-      toast.success("Command copied to clipboard!");
-      setTimeout(() => setCopied(false), 2000);
-      track("stack_copy_command", stackSnapshot(stackState));
+      track("stack_copy_command", stackSnapshot(stack));
     } catch {
-      toast.error("Failed to copy command");
+      toast.error("Select the command to copy it manually.");
     }
-  };
+  }
+
+  if (error)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {error}. Edit the project name in the Builder to get a valid command.
+      </p>
+    );
 
   return (
-    <main className="container mx-auto min-h-svh">
-      <div className="mx-auto flex flex-col gap-8 px-4 pt-12">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-5 w-5 text-primary" />
-            <span className="font-bold font-mono text-lg sm:text-xl">STACK_DISPLAY.SH</span>
-          </div>
-          <div className="hidden h-px flex-1 bg-border sm:block" />
-          <span className="w-full text-right text-muted-foreground text-xs sm:w-auto sm:text-left">
-            [{techBadges.length} DEPENDENCIES]
-          </span>
-        </div>
-
-        <div className="space-y-2 rounded border border-border bg-fd-background p-4">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-primary">$</span>
-            <span className="text-foreground">./display_stack --summary</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-primary">&gt;</span>
-            <span className="text-muted-foreground">{stackSummary}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-primary">$</span>
-            <span className="text-muted-foreground">Stack loaded successfully</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <a href={editUrl} onClick={() => track("stack_edit", {})}>
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded border border-border bg-fd-background px-3 py-2 font-mono text-muted-foreground text-xs transition-all hover:border-muted-foreground/30 hover:bg-muted hover:text-foreground"
-            >
-              <Edit className="h-3 w-3" />
-              <span>./edit --stack</span>
-            </button>
-          </a>
-
-          <ShareDialog stackUrl={stackUrl} stackState={stackState} page="stack">
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded border border-border bg-fd-background px-3 py-2 font-mono text-muted-foreground text-xs transition-all hover:border-muted-foreground/30 hover:bg-muted hover:text-foreground"
-            >
-              <Share2 className="h-3 w-3" />
-              <span>./share --config</span>
-            </button>
-          </ShareDialog>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-primary text-xs">▶</span>
-            <span className="font-mono font-semibold text-foreground text-sm">
-              GENERATE_COMMAND
-            </span>
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className="flex cursor-pointer items-center justify-between rounded border border-border bg-fd-background p-3"
-            onClick={copyCommand}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                copyCommand();
-              }
-            }}
-            aria-label="Copy generated command"
-            title="Click to copy command"
+    <div className="min-w-0">
+      <GroupHeader
+        label="Create project"
+        count={
+          <button
+            type="button"
+            aria-label="Copy command"
+            onClick={copy}
+            className="builder-focus-ring -my-2 flex items-center gap-1.5 py-2 text-[11px] uppercase tracking-[0.08em] text-fd-muted-foreground hover:text-fd-foreground"
           >
-            <div className="flex items-center gap-2 font-mono text-sm">
-              <span className="text-primary">$</span>
-              <span className="text-foreground">{command}</span>
-            </div>
-            <span
-              className={
-                copied
-                  ? "flex items-center gap-1 rounded border border-green-500/20 bg-green-500/10 px-2 py-1 font-mono text-green-600 text-xs transition-colors dark:text-green-400"
-                  : "flex items-center gap-1 rounded border border-border px-2 py-1 font-mono text-xs transition-colors"
-              }
-            >
-              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              {copied ? "COPIED!" : "COPY"}
-            </span>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-primary text-xs">▶</span>
-            <span className="font-mono font-semibold text-foreground text-sm">
-              DEPENDENCIES ({techBadges.length})
-            </span>
-          </div>
-
-          {techBadges.length > 0 ? (
-            <div className="flex flex-wrap gap-3">{techBadges}</div>
-          ) : (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <span className="text-primary">$</span>
-              <span>No technologies selected</span>
-            </div>
-          )}
-        </div>
+            {copied ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
+            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          </button>
+        }
+      />
+      <div className="flex items-baseline gap-2 text-[13px] leading-6">
+        <span className="select-none text-primary" aria-hidden>
+          $
+        </span>
+        <code className="min-w-0 [overflow-wrap:anywhere]">
+          {command.split(" --").map((part, index) => {
+            if (!index) return part;
+            const [flag, ...values] = part.split(" ");
+            return (
+              <span key={flag}>
+                {" "}
+                <span className="whitespace-nowrap text-fd-muted-foreground">--{flag}</span>
+                {values.length > 0 && " " + values.join(" ")}
+              </span>
+            );
+          })}
+        </code>
       </div>
-    </main>
+      {stack.yolo === "true" && (
+        <p className="mt-3 text-xs text-destructive">
+          This command skips compatibility checks with --yolo.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function StackDisplay({ stackState: stack }: { stackState: LoadedStackState }) {
+  const techs = getSelectedTechs(stack);
+  const editUrl = generateStackUrlFromState(stack, "");
+  const previewUrl = new URL(editUrl, SITE_URL);
+  previewUrl.searchParams.set("view", "preview");
+
+  return (
+    <div className="flex min-h-[calc(100svh-3.5rem)] flex-col font-mono text-fd-foreground md:h-[calc(100svh-3.5rem)]">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <Pane id="shared-project" index={0} title="Shared stack" width="54%">
+          <div className="flex min-w-0 flex-col gap-7">
+            <div className="space-y-4">
+              <StackBanner />
+              <h1 className="text-2xl leading-tight font-medium tracking-tight [overflow-wrap:anywhere] md:text-3xl">
+                {stack.projectName}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <a
+                  href={editUrl}
+                  onClick={() => track("stack_edit", {})}
+                  className="builder-focus-ring text-[13px] text-primary hover:underline"
+                >
+                  edit in builder -&gt;
+                </a>
+                <a
+                  href={previewUrl.pathname + previewUrl.search}
+                  className="builder-focus-ring text-[13px] text-fd-muted-foreground hover:text-primary"
+                >
+                  preview files -&gt;
+                </a>
+                <ShareDialog stackState={stack} page="stack">
+                  <button
+                    type="button"
+                    className="builder-focus-ring flex items-center gap-2 py-1 text-[13px] text-fd-muted-foreground hover:text-primary"
+                  >
+                    <Share2 className="size-3.5" /> share stack
+                  </button>
+                </ShareDialog>
+              </div>
+            </div>
+            <CreateCommand key={editUrl} stack={stack} />
+            <div>
+              <GroupHeader label="Setup" />
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
+                <span>
+                  <span className="text-fd-muted-foreground">Initialize Git </span>
+                  {stack.git === "true" ? "yes" : "no"}
+                </span>
+                <span>
+                  <span className="text-fd-muted-foreground">Install dependencies </span>
+                  {stack.install === "true" ? "yes" : "no"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </Pane>
+        <Pane
+          id="stack-options"
+          index={1}
+          title="Stack configuration"
+          width="46%"
+          footer={
+            <a
+              href="/stacks"
+              className="builder-focus-ring text-[13px] text-primary hover:underline"
+            >
+              browse starters -&gt;
+            </a>
+          }
+        >
+          <dl className="divide-y divide-fd-border">
+            {techs.map((tech) => (
+              <div
+                key={tech.category + tech.id}
+                className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 py-3 first:pt-0"
+              >
+                <dt className="text-[11px] uppercase tracking-[0.08em] text-fd-muted-foreground">
+                  {stackCategoryLabels[tech.category]}
+                </dt>
+                <dd className="flex items-center gap-3 text-[13px]">
+                  <TechIcon
+                    icon={tech.icon}
+                    name={tech.name}
+                    className={`size-5 shrink-0 object-contain ${tech.className ?? ""}`}
+                  />
+                  {tech.name}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Pane>
+      </div>
+      <footer className="flex min-h-8 shrink-0 items-center gap-3 border-t px-5 text-[10px] uppercase tracking-[0.08em] text-fd-muted-foreground md:px-6">
+        <a className="builder-focus-ring text-fd-foreground" href="/">
+          <span className="text-primary">•</span> Better-T-Stack
+        </a>
+        <Sep />
+        <span>Shared stack</span>
+        <a className="builder-focus-ring ml-auto hover:text-primary" href="/docs/cli">
+          CLI docs ↗
+        </a>
+      </footer>
+    </div>
   );
 }

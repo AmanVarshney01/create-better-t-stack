@@ -17,7 +17,7 @@ export const customSearchItems: CustomSearchItem[] = [
   {
     title: "Better-T-Stack for agents",
     url: "/agents",
-    content: "MCP server and plugin setup",
+    content: "MCP server and plugin setup for Codex, Claude Code and other AI agents",
     tags: ["agents", "codex", "claude", "mcp", "skills"],
   },
 

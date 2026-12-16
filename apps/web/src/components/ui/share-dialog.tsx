@@ -1,9 +1,8 @@
 "use client";
 
-import { Check, Copy, Link2, QrCode, Share2, SquareTerminal, Terminal } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ArrowUpRight, Check, Copy, Link2, QrCode, Share2, Terminal } from "lucide-react";
 import QRCode from "qrcode";
-import React, { useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useState, useRef, type RefObject } from "react";
 import { FaXTwitter } from "react-icons/fa6";
 import { toast } from "sonner";
 
@@ -11,7 +10,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -21,271 +19,245 @@ import {
   formatProjectName,
   generateStackCommand,
   generateStackOgImageUrl,
+  generateStackSharingUrl,
   getSelectedTechs,
 } from "@/lib/stack-utils";
-import { cn } from "@/lib/utils";
+import { validateProjectName } from "@/lib/stack-validation";
 
 interface ShareDialogProps {
-  children: React.ReactNode;
-  stackUrl: string;
+  children: ReactElement;
   stackState: StackState;
   page: SharePage;
 }
 
-type CopyTarget = "url" | "command";
+type CopyTarget = "link" | "command";
 
-function CopyRow({
-  icon,
-  label,
-  value,
-  copied,
-  onCopy,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  copied: boolean;
-  onCopy: () => void;
-}) {
+function QrPreview({ url }: { url: string }) {
+  const [image, setImage] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(url, { width: 384, margin: 4 })
+      .then((data) => {
+        if (active) setImage(data);
+      })
+      .catch(() => {
+        if (active) setImage("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  if (!image)
+    return (
+      <p role="status" className="text-center text-xs text-fd-muted-foreground">
+        {image === ""
+          ? "Couldn’t generate a QR code. Copy the link instead."
+          : "Generating QR code…"}
+      </p>
+    );
   return (
-    <button
-      type="button"
-      onClick={onCopy}
-      title={`Copy ${label.toLowerCase()}`}
-      className="builder-focus-ring group flex w-full min-w-0 items-center gap-2 rounded border border-border bg-muted/10 px-3 py-2 text-left transition-colors hover:border-muted-foreground/30 hover:bg-muted/25"
-    >
-      <span className="shrink-0 text-primary">{icon}</span>
-      <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground text-xs group-hover:text-foreground">
-        {value}
-      </span>
-      <span
-        className={cn(
-          "flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase transition-colors",
-          copied
-            ? "border-green-500/20 bg-green-500/10 text-green-600 dark:text-green-400"
-            : "border-border text-muted-foreground group-hover:text-foreground",
-        )}
-      >
-        {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-        {copied ? "copied" : "copy"}
-      </span>
-    </button>
+    <img
+      width="192"
+      height="192"
+      alt="Scan to open this stack"
+      className="mx-auto size-48"
+      src={image}
+    />
   );
 }
 
-export function ShareDialog({ children, stackUrl, stackState, page }: ShareDialogProps) {
-  const [copiedTarget, setCopiedTarget] = useState<CopyTarget | null>(null);
-  const [showQr, setShowQr] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
-  const [qrFailed, setQrFailed] = useState(false);
-  const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
-  const copyResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { resolvedTheme } = useTheme();
+const action =
+  "builder-focus-ring inline-flex items-center gap-2 py-1.5 text-xs text-fd-muted-foreground transition-colors hover:text-primary";
 
-  const normalizedStack = { ...stackState, projectName: formatProjectName(stackState.projectName) };
-  const projectName = normalizedStack.projectName;
-  const command = generateStackCommand(normalizedStack);
-  const ogImageUrl = generateStackOgImageUrl(normalizedStack);
-  const selectedTechs = getSelectedTechs(stackState);
+function ShareContent({
+  copyLinkRef,
+  stack,
+  page,
+}: {
+  stack: StackState & { projectName: string };
+  copyLinkRef: RefObject<HTMLButtonElement | null>;
+  page: SharePage;
+}) {
+  const [copied, setCopied] = useState<CopyTarget>();
+  const [showQr, setShowQr] = useState(false);
+  const [preview, setPreview] = useState<"loading" | "loaded" | "failed">("loading");
+  const url = generateStackSharingUrl(stack, window.location.origin);
+  const command = generateStackCommand(stack);
+  const techs = getSelectedTechs(stack);
+  const text = `${stack.projectName} — my Better-T-Stack\n\n${techs
+    .slice(0, 6)
+    .map((tech) => tech.name)
+    .join(" · ")}${techs.length > 6 ? ` +${techs.length - 6} more` : ""}`;
+  const postUrl = "https://twitter.com/intent/tweet?" + new URLSearchParams({ text, url });
+  const error = validateProjectName(stack.projectName);
 
   useEffect(() => {
-    setCanNativeShare(Boolean(navigator.share));
-    return () => {
-      if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
-    };
-  }, []);
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(undefined), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
-  const copyValue = async (target: CopyTarget, value: string) => {
+  async function copy(target: CopyTarget) {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopiedTarget(target);
-      toast.success(
-        target === "url" ? "Link copied to clipboard!" : "Command copied to clipboard!",
-      );
-      track("share_copy", { page, target: target === "url" ? "link" : "command" });
-      if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
-      copyResetTimer.current = setTimeout(() => setCopiedTarget(null), 2000);
+      await navigator.clipboard.writeText(target === "link" ? url : command);
+      setCopied(target);
+      track("share_copy", { page, target });
     } catch {
-      toast.error("Failed to copy");
+      toast.error("Clipboard unavailable. Select the text to copy it manually.");
     }
-  };
-
-  const shareText = () => {
-    const techNames = selectedTechs.map((tech) => tech.name);
-    const summary = techNames.slice(0, 6).join(" · ");
-    const rest = techNames.length > 6 ? ` +${techNames.length - 6} more` : "";
-    return `${projectName} — my Better-T-Stack\n\n${summary}${rest}\n\n`;
-  };
-
-  const shareToTwitter = () => {
-    const text = encodeURIComponent(shareText());
-    const url = encodeURIComponent(stackUrl);
-    track("share_post", { page });
-    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
-  };
-
-  const nativeShare = async () => {
+  }
+  async function share() {
     try {
-      await navigator.share({ title: projectName, text: shareText(), url: stackUrl });
+      await navigator.share({ title: stack.projectName, text, url });
       track("share_native", { page });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      toast.error("Failed to open share sheet");
+      toast.error("Couldn’t open the share sheet.");
     }
-  };
+  }
 
-  useEffect(() => {
-    if (!showQr || !stackUrl) return;
-    setQrFailed(false);
-    const isDark = resolvedTheme === "dark";
-    QRCode.toDataURL(stackUrl, {
-      width: 320,
-      margin: 2,
-      color: {
-        dark: isDark ? "#cdd6f4" : "#11111b",
-        light: isDark ? "#11111b" : "#ffffff",
-      },
-    })
-      .then(setQrCodeDataUrl)
-      .catch(() => {
-        setQrCodeDataUrl("");
-        setQrFailed(true);
-      });
-  }, [showQr, stackUrl, resolvedTheme]);
+  return (
+    <>
+      <div className="min-w-0 space-y-2 border-b pb-4 pr-7">
+        <DialogTitle className="flex items-center gap-2 font-mono text-[11px] font-normal uppercase tracking-[0.08em]">
+          <span className="text-primary">•</span> Share stack
+        </DialogTitle>
+        <DialogDescription className="font-mono text-base text-fd-foreground [overflow-wrap:anywhere]">
+          {stack.projectName}
+        </DialogDescription>
+      </div>
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}. Edit the project name before sharing.
+        </p>
+      ) : (
+        <>
+          <div className="space-y-2">
+            {(["link", "command"] as const).map((target) => (
+              <div
+                key={target}
+                className="flex min-w-0 items-center gap-2 rounded-[4px] border px-3 py-1 focus-within:border-primary"
+              >
+                {target === "link" ? (
+                  <Link2 className="size-3.5 shrink-0 text-primary" />
+                ) : (
+                  <Terminal className="size-3.5 shrink-0 text-primary" />
+                )}
+                <input
+                  aria-label={target === "link" ? "Stack link" : "Create command"}
+                  value={target === "link" ? url : command}
+                  readOnly
+                  onClick={(event) => event.currentTarget.select()}
+                  className="min-w-0 flex-1 bg-transparent py-2 text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  className={action + " shrink-0 text-primary"}
+                  ref={target === "link" ? copyLinkRef : undefined}
+                  aria-label={`Copy ${target}`}
+                  onClick={() => copy(target)}
+                >
+                  {copied === target ? <Check size={14} /> : <Copy size={14} />}
+                  <span aria-live="polite">{copied === target ? "Copied" : `Copy ${target}`}</span>
+                </button>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              {page === "builder" && (
+                <a
+                  className={action + " text-primary"}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open stack <ArrowUpRight size={14} />
+                </a>
+              )}
+              <button
+                type="button"
+                className={action}
+                aria-pressed={showQr}
+                onClick={() => {
+                  track("share_qr", { page, shown: !showQr });
+                  setShowQr(!showQr);
+                }}
+              >
+                <QrCode size={14} />
+                {showQr ? "Show preview" : "QR code"}
+              </button>
+              <a
+                href={postUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={action}
+                onClick={() => track("share_post", { page })}
+              >
+                <FaXTwitter size={12} />
+                Post
+              </a>
+              {"share" in navigator && (
+                <button type="button" className={action} onClick={share}>
+                  <Share2 size={14} />
+                  Share
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.1em] text-fd-muted-foreground">
+            {showQr ? "Scan to open" : "Link preview"}
+            <span className="h-px flex-1 bg-fd-border" />
+          </div>
+          {showQr ? (
+            <QrPreview url={url} />
+          ) : preview === "failed" ? (
+            <p role="status" className="text-xs text-fd-muted-foreground">
+              Image preview unavailable. You can still use the link.
+            </p>
+          ) : (
+            <div className="relative aspect-[1200/630] overflow-hidden rounded-[4px] border">
+              {preview === "loading" && (
+                <span className="absolute inset-0 grid place-items-center text-fd-muted-foreground">
+                  Loading preview…
+                </span>
+              )}
+              <img
+                src={generateStackOgImageUrl(stack)}
+                width="1200"
+                height="630"
+                alt={`Link preview for ${stack.projectName}`}
+                onLoad={() => setPreview("loaded")}
+                onError={() => setPreview("failed")}
+                className={preview === "loaded" ? "w-full" : "opacity-0"}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
 
+export function ShareDialog({ children, stackState, page }: ShareDialogProps) {
+  const copyLinkRef = useRef<HTMLButtonElement>(null);
+  const stack = { ...stackState, projectName: formatProjectName(stackState.projectName) };
   return (
     <Dialog
       onOpenChange={(open) => {
         if (open) track("share_open", { page });
       }}
     >
-      <DialogTrigger
-        render={
-          React.isValidElement(children) ? children : <button type="button">{children}</button>
-        }
-      />
-      <DialogContent className="grid max-h-[85vh] grid-cols-1 gap-3 overflow-y-auto bg-fd-background sm:max-w-lg">
-        <DialogHeader className="border-border border-b pb-3">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-primary" />
-            <DialogTitle className="font-mono font-semibold text-foreground text-sm">
-              SHARE_STACK.SH
-            </DialogTitle>
-          </div>
-          <DialogDescription className="font-mono text-muted-foreground text-xs">
-            $ ./share --stack {projectName}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="rounded border border-border">
-          <div className="flex items-center gap-2 border-border border-b px-3 py-2">
-            <span className="text-primary text-xs">▶</span>
-            <span className="font-mono font-semibold text-foreground text-xs">
-              SOCIAL_PREVIEW.PNG
-            </span>
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
-              {selectedTechs.length} techs
-            </span>
-          </div>
-          <div className="relative aspect-[1200/630] w-full overflow-hidden bg-muted/10">
-            {!previewLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center gap-2 font-mono text-muted-foreground text-xs">
-                <span className="text-primary">$</span>
-                <span className="animate-pulse">rendering preview...</span>
-              </div>
-            )}
-            <img
-              src={ogImageUrl}
-              alt={`Social preview card for ${projectName}`}
-              width={1200}
-              height={630}
-
-              onLoad={() => setPreviewLoaded(true)}
-              className={cn(
-                "h-full w-full object-cover transition-opacity duration-300",
-                previewLoaded ? "opacity-100" : "opacity-0",
-              )}
-            />
-          </div>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-2">
-          <CopyRow
-            icon={<Link2 className="h-3.5 w-3.5" />}
-            label="Link"
-            value={stackUrl}
-            copied={copiedTarget === "url"}
-            onCopy={() => copyValue("url", stackUrl)}
-          />
-          <CopyRow
-            icon={<SquareTerminal className="h-3.5 w-3.5" />}
-            label="Command"
-            value={command}
-            copied={copiedTarget === "command"}
-            onCopy={() => copyValue("command", command)}
-          />
-        </div>
-
-        <div className={cn("grid gap-2", canNativeShare ? "grid-cols-3" : "grid-cols-2")}>
-          <button
-            type="button"
-            onClick={shareToTwitter}
-            className="builder-focus-ring flex items-center justify-center gap-1.5 rounded border border-border bg-muted/10 px-2 py-2 font-mono text-muted-foreground text-xs transition-colors hover:border-muted-foreground/30 hover:bg-muted/25 hover:text-foreground"
-          >
-            <FaXTwitter className="h-3 w-3" />
-            Post
-          </button>
-          {canNativeShare && (
-            <button
-              type="button"
-              onClick={nativeShare}
-              className="builder-focus-ring flex items-center justify-center gap-1.5 rounded border border-border bg-muted/10 px-2 py-2 font-mono text-muted-foreground text-xs transition-colors hover:border-muted-foreground/30 hover:bg-muted/25 hover:text-foreground"
-            >
-              <Share2 className="h-3 w-3" />
-              Share
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              track("share_qr", { page, shown: !showQr });
-              setShowQr(!showQr);
-            }}
-            className={cn(
-              "builder-focus-ring flex items-center justify-center gap-1.5 rounded border px-2 py-2 font-mono text-xs transition-colors",
-              showQr
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "border-border bg-muted/10 text-muted-foreground hover:border-muted-foreground/30 hover:bg-muted/25 hover:text-foreground",
-            )}
-          >
-            <QrCode className="h-3 w-3" />
-            QR
-          </button>
-        </div>
-
-        {showQr && (
-          <div className="flex flex-col items-center gap-2 rounded border border-border bg-muted/10 p-4">
-            {qrCodeDataUrl ? (
-              <img
-                src={qrCodeDataUrl}
-                width={160}
-                height={160}
-                alt="QR code linking to this stack"
-                className="h-40 w-40 rounded"
-              />
-            ) : qrFailed ? (
-              <div className="flex h-40 w-40 items-center justify-center font-mono text-destructive text-xs">
-                qr generation failed
-              </div>
-            ) : (
-              <div className="flex h-40 w-40 items-center justify-center font-mono text-muted-foreground text-xs">
-                <span className="animate-pulse">generating...</span>
-              </div>
-            )}
-            <span className="font-mono text-[10px] text-muted-foreground">$ scan --open stack</span>
-          </div>
-        )}
+      <DialogTrigger render={children} />
+      <DialogContent
+        initialFocus={copyLinkRef}
+        className="max-h-[90dvh] grid-cols-1 overflow-y-auto bg-fd-background p-5 font-mono sm:max-w-lg"
+      >
+        <ShareContent
+          copyLinkRef={copyLinkRef}
+          key={generateStackSharingUrl(stack)}
+          stack={stack}
+          page={page}
+        />
       </DialogContent>
     </Dialog>
   );

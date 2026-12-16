@@ -39,7 +39,6 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
     copied,
     copyToClipboard,
     getRandomStack,
-    getStackUrl,
     handleTechSelect,
     lastSavedStack,
     loadSavedStack,
@@ -73,7 +72,6 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
       onLoad={loadSavedStack}
       hasSavedStack={!!lastSavedStack}
       onApplyPreset={applyPreset}
-      stackUrl={getStackUrl()}
       stackState={effectiveStack}
       yolo={stack.yolo === "true"}
       onYoloToggle={(yolo) => {
@@ -493,6 +491,11 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                     )}
                   </div>
 
+                  {specialSponsors.length > 0 && (
+                    <div className="mb-5 px-1">
+                      <SpecialSponsorsPanel sponsors={specialSponsors} compact />
+                    </div>
+                  )}
                   <TechCategories
                     mode="mobile"
                     stack={effectiveStack}
@@ -503,14 +506,8 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                 </main>
               </ScrollArea>
 
-              <div className="border-t bg-fd-background p-2">
-                <div className="@container p-2">
-                  <SpecialSponsorsPanel sponsors={specialSponsors} compact />
-                  {specialSponsors.length > 0 ? (
-                    <span aria-hidden="true" className="my-3 block h-px w-full bg-fd-border" />
-                  ) : null}
-                  {actionButtons}
-                </div>
+              <div className="@container shrink-0 border-t bg-fd-background p-2">
+                {actionButtons}
               </div>
             </div>
           )}

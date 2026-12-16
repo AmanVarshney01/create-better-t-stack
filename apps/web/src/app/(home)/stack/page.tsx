@@ -1,8 +1,6 @@
-import { Suspense } from "react";
-
 import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
-import { type LoadedStackState, serializeStackParams } from "@/lib/stack-url-state";
+import { type LoadedStackState } from "@/lib/stack-url-state";
 import {
   generateStackOgImageUrl,
   generateStackSharingUrl,
@@ -20,7 +18,7 @@ export function stackMetadata(params: LoadedStackState): Metadata {
     title,
     description,
     alternates: {
-      canonical: serializeStackParams("/stack", params),
+      canonical: generateStackSharingUrl(params),
     },
     openGraph: {
       title,
@@ -45,9 +43,5 @@ export function stackMetadata(params: LoadedStackState): Metadata {
 }
 
 export default function StackPage({ stackState }: { stackState: LoadedStackState }) {
-  return (
-    <Suspense>
-      <StackDisplay stackState={stackState} />
-    </Suspense>
-  );
+  return <StackDisplay stackState={stackState} />;
 }

@@ -1,8 +1,8 @@
 import { DEFAULT_STACK, isStackDefault, type StackState, TECH_OPTIONS } from "@/lib/constant";
 import { SITE_URL } from "@/lib/site";
-import { stackUrlKeys } from "@/lib/stack-url-keys";
 
 import { getStackBackend, getStackFrontends, isSelfHostedFullstackBackend } from "./stack-model";
+import { serializeStackParams } from "./stack-parsers";
 
 const CATEGORY_ORDER: Array<keyof typeof TECH_OPTIONS> = [
   "webFrontend",
@@ -55,7 +55,28 @@ export type SelectedTech = {
   name: string;
   icon: string;
   className?: string;
+  experimental?: boolean;
 };
+
+export const stackCategoryLabels = {
+  addons: "Addon",
+  api: "API",
+  auth: "Authentication",
+  backend: "Backend",
+  database: "Database",
+  dbSetup: "Database setup",
+  examples: "Example",
+  git: "Git",
+  install: "Dependency installation",
+  nativeFrontend: "Native frontend",
+  orm: "ORM",
+  packageManager: "Package manager",
+  payments: "Payments",
+  runtime: "Runtime",
+  serverDeploy: "Server deployment",
+  webDeploy: "Web deployment",
+  webFrontend: "Web frontend",
+} satisfies Record<SelectedTech["category"], string>;
 
 export function getSelectedTechs(stack: StackState): SelectedTech[] {
   const selected: SelectedTech[] = [];
@@ -81,6 +102,7 @@ export function getSelectedTechs(stack: StackState): SelectedTech[] {
           name: tech.name,
           icon: tech.icon,
           className: tech.className,
+          experimental: tech.experimental,
         });
       }
     }
@@ -89,28 +111,7 @@ export function getSelectedTechs(stack: StackState): SelectedTech[] {
 }
 
 export function generateStackSummary(stack: StackState) {
-  const selectedTechs = CATEGORY_ORDER.flatMap((category) => {
-    const options = TECH_OPTIONS[category];
-    const selectedValue = stack[category as keyof StackState];
-
-    if (!options) return [];
-
-    const getTechNames = (value: string | string[]) => {
-      const values = Array.isArray(value) ? value : [value];
-      return values
-        .filter(
-          (id) =>
-            id !== "none" &&
-            id !== "false" &&
-            !(["git", "install", "auth"].includes(category) && id === "true"),
-        )
-        .map((id) => options.find((opt) => opt.id === id)?.name)
-        .filter(Boolean) as string[];
-    };
-
-    return selectedValue ? getTechNames(selectedValue) : [];
-  });
-
+  const selectedTechs = getSelectedTechs(stack).map((tech) => tech.name);
   return selectedTechs.length > 0 ? selectedTechs.join(" • ") : "Custom stack";
 }
 
@@ -205,32 +206,16 @@ export function formatStackCommandForDisplay(command: string) {
   return command.replaceAll(" --", ` ${"\\"}\n  --`);
 }
 
-export function generateStackUrlFromState(stack: StackState, baseUrl?: string) {
-  const origin = baseUrl || SITE_URL;
-  const searchString = serializeStackToSearchString(stack);
-  return `${origin}/new${searchString ? `?${searchString}` : ""}`;
+export function generateStackUrlFromState(stack: StackState, baseUrl = SITE_URL) {
+  return serializeStackParams(baseUrl + "/new", stack);
 }
 
-function serializeStackToSearchString(stack: StackState) {
-  const stackParams = new URLSearchParams();
-  Object.entries(stackUrlKeys).forEach(([stackKey, urlKey]) => {
-    const value = stack[stackKey as keyof StackState];
-    if (value !== undefined) {
-      stackParams.set(urlKey as string, Array.isArray(value) ? value.join(",") : String(value));
-    }
-  });
-  return stackParams.toString();
-}
-
-export function generateStackSharingUrl(stack: StackState, baseUrl?: string) {
-  const origin = baseUrl || SITE_URL;
-  const searchString = serializeStackToSearchString(stack);
-  return `${origin}/stack${searchString ? `?${searchString}` : ""}`;
+export function generateStackSharingUrl(stack: StackState, baseUrl = SITE_URL) {
+  return serializeStackParams(baseUrl + "/stack", stack);
 }
 
 export function generateStackOgImageUrl(stack: StackState, baseUrl = "") {
-  const searchString = serializeStackToSearchString(stack);
-  return `${baseUrl}/og/stack${searchString ? `?${searchString}` : ""}`;
+  return serializeStackParams(baseUrl + "/og/stack", stack);
 }
 
 export { CATEGORY_ORDER };

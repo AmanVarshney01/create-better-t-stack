@@ -22,6 +22,13 @@ const WIDE = `██████╗  ██████╗ ██╗     ██�
 ╚██████╔╝╚███╔███╔╝██║ ╚████║  ███████║   ██║   ██║  ██║╚██████╗██║  ██╗
  ╚═════╝  ╚══╝╚══╝ ╚═╝  ╚═══╝  ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝`;
 
+const STACK = `███████╗████████╗ █████╗  ██████╗██╗  ██╗
+██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
+███████╗   ██║   ███████║██║     █████╔╝
+╚════██║   ██║   ██╔══██║██║     ██╔═██╗
+███████║   ██║   ██║  ██║╚██████╗██║  ██╗
+╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝`;
+
 const NARROW = `██████╗  ██████╗ ██╗     ██╗
 ██╔══██╗██╔═══██╗██║     ██║
 ██████╔╝██║   ██║██║     ██║
@@ -43,12 +50,7 @@ const NARROW = `██████╗  ██████╗ ██╗     █�
 ╚██████╔╝╚███╔███╔╝██║ ╚████║
  ╚═════╝  ╚══╝╚══╝ ╚═╝  ╚═══╝
 
-███████╗████████╗ █████╗  ██████╗██╗  ██╗
-██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
-███████╗   ██║   ███████║██║     █████╔╝
-╚════██║   ██║   ██╔══██║██║     ██╔═██╗
-███████║   ██║   ██║  ██║╚██████╗██║  ██╗
-╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝`;
+${STACK}`;
 
 export default function AsciiBanner() {
   const wideRef = useRef<HTMLPreElement>(null);
@@ -63,6 +65,18 @@ export default function AsciiBanner() {
       </pre>
       <pre ref={narrowRef} aria-hidden="true" className="bts-banner-narrow md:hidden">
         {NARROW}
+      </pre>
+    </div>
+  );
+}
+
+export function StackBanner() {
+  const ref = useRef<HTMLPreElement>(null);
+  useFitText(ref);
+  return (
+    <div className="bts-banner-fit shrink-0">
+      <pre ref={ref} className="bts-banner-narrow" aria-hidden="true">
+        {STACK}
       </pre>
     </div>
   );

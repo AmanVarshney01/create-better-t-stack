@@ -248,14 +248,6 @@ export const analyzeStackCompatibility = (stack: StackState): CompatibilityResul
           message: "ORM set to 'Prisma' (required for MongoDB)",
         });
       }
-      if (!supportsDatabaseSetup(nextStack.dbSetup, nextStack.database)) {
-        nextStack.dbSetup = "none";
-        changed = true;
-        changes.push({
-          category: "database",
-          message: "DB Setup set to 'None' (incompatible with MongoDB)",
-        });
-      }
     }
 
     if (supportsOrmDatabase("drizzle", nextStack.database)) {
@@ -277,88 +269,34 @@ export const analyzeStackCompatibility = (stack: StackState): CompatibilityResul
       }
     }
 
-    if (nextStack.orm !== "none" && nextStack.database === "none") {
-      if (nextStack.orm === "mongoose") {
-        nextStack.database = "mongodb";
-        changed = true;
-        changes.push({
-          category: "orm",
-          message: "Database set to 'MongoDB' (required for Mongoose)",
-        });
-      } else {
-        nextStack.database = "sqlite";
-        changed = true;
-        changes.push({ category: "orm", message: "Database set to 'SQLite' (required for ORM)" });
-      }
-    }
-
+    // A provider is selected for a database and runtime. Changing either must
+    // not silently undo the new choice to satisfy the previous provider.
     if (
-      nextStack.dbSetup !== "docker" &&
-      !supportsDatabaseSetup(nextStack.dbSetup, nextStack.database)
+      !supportsDatabaseSetup(nextStack.dbSetup, nextStack.database) ||
+      !supportsDatabaseSetupRuntime(
+        nextStack.dbSetup,
+        nextStack.runtime,
+        getStackBackend(nextStack.backend),
+      )
     ) {
-      const database = getDatabaseSetupDatabases(nextStack.dbSetup)[0];
-      if (database) {
-        nextStack.database = database;
-        changed = true;
-        changes.push({
-          category: "dbSetup",
-          message: `Database set to '${database}' (required for ${nextStack.dbSetup})`,
-        });
-      }
+      changes.push({
+        category: "dbSetup",
+        message: `Removed ${TECH_OPTIONS.dbSetup.find((option) => option.id === nextStack.dbSetup)?.name ?? nextStack.dbSetup} because it doesn't support the selected database or runtime`,
+      });
+      nextStack.dbSetup = "none";
+      changed = true;
     }
-    if (nextStack.dbSetup === "d1") {
-      if (isSelfHostedFullstackBackend(nextStack.backend)) {
-        if (nextStack.webDeploy !== "cloudflare") {
-          nextStack.webDeploy = "cloudflare";
-          changed = true;
-          changes.push({
-            category: "dbSetup",
-            message: "Web deploy set to 'Cloudflare' (required for D1 with fullstack backend)",
-          });
-        }
-      } else {
-        if (nextStack.runtime !== "workers" || nextStack.backend !== "hono") {
-          nextStack.runtime = "workers";
-          nextStack.backend = "hono";
-          changed = true;
-          changes.push({
-            category: "dbSetup",
-            message: "Runtime set to 'Workers' with 'Hono' (required for D1)",
-          });
-        }
-        if (nextStack.serverDeploy !== "cloudflare") {
-          nextStack.serverDeploy = "cloudflare";
-          changed = true;
-          changes.push({
-            category: "dbSetup",
-            message: "Server deploy set to 'Cloudflare' (required for D1 with Workers)",
-          });
-        }
-      }
-    }
-    if (nextStack.dbSetup === "docker") {
-      if (!supportsDatabaseSetup(nextStack.dbSetup, nextStack.database)) {
-        nextStack.dbSetup = "none";
-        changed = true;
-        changes.push({
-          category: "dbSetup",
-          message: "DB Setup set to 'None' (SQLite doesn't need Docker)",
-        });
-      }
-      if (
-        !supportsDatabaseSetupRuntime(
-          "docker",
-          nextStack.runtime,
-          getStackBackend(nextStack.backend),
-        )
-      ) {
-        nextStack.dbSetup = "d1";
-        changed = true;
-        changes.push({
-          category: "dbSetup",
-          message: "DB Setup set to 'D1' (Docker incompatible with Workers)",
-        });
-      }
+    if (
+      nextStack.dbSetup === "d1" &&
+      isSelfHostedFullstackBackend(nextStack.backend) &&
+      nextStack.webDeploy !== "cloudflare"
+    ) {
+      nextStack.webDeploy = "cloudflare";
+      changed = true;
+      changes.push({
+        category: "dbSetup",
+        message: "Web deploy set to Cloudflare for D1 with a fullstack backend",
+      });
     }
   }
 
