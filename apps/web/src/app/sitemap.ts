@@ -1,3 +1,5 @@
+import { starters } from "@better-t-stack/types";
+
 import { SITE_URL } from "@/lib/site";
 import { source } from "@/lib/source";
 
@@ -5,6 +7,9 @@ const staticPages = [
   { path: "/", priority: 1 },
   { path: "/new", priority: 0.9 },
   { path: "/docs", priority: 0.9 },
+  { path: "/stacks", priority: 0.9 },
+  { path: "/agents", priority: 0.9 },
+  ...starters.map(({ slug }) => ({ path: `/stacks/${slug}`, priority: 0.8 })),
   { path: "/stack", priority: 0.7 },
   { path: "/showcase", priority: 0.6 },
   { path: "/analytics", priority: 0.5 },
@@ -15,13 +20,11 @@ const staticPages = [
 ] as const;
 
 export default function sitemap() {
-  const lastModified = new Date();
   const docsPages = source
     .getPages()
     .filter((page) => page.url !== "/docs")
     .map((page) => ({
       url: `${SITE_URL}${page.url}`,
-      lastModified,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     }));
@@ -29,7 +32,6 @@ export default function sitemap() {
   return [
     ...staticPages.map(({ path, priority }) => ({
       url: new URL(path, SITE_URL).toString(),
-      lastModified,
       changeFrequency: "weekly" as const,
       priority,
     })),

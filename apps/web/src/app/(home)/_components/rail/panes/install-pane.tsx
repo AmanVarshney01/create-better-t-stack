@@ -96,11 +96,11 @@ export default function InstallPane() {
             open builder -&gt;
           </a>
           <a
-            href="/docs/cli/agent-workflows#mcp"
+            href="/agents"
             onClick={() => track("home_cta", { target: "mcp-docs" })}
             className="builder-focus-ring font-mono text-[13px] text-fd-muted-foreground transition-colors duration-150 hover:text-primary"
           >
-            or run it as an MCP server -&gt;
+            set up an AI agent -&gt;
           </a>
         </div>
       </div>

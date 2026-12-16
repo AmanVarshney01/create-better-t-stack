@@ -1,6 +1,8 @@
 import { EMBEDDED_TEMPLATES, generate, type VirtualNode } from "@better-t-stack/template-generator";
 import {
   AddonsSchema,
+  starterSearchTool,
+  starterSearchResults,
   APISchema,
   AuthSchema,
   BackendSchema,
@@ -8,7 +10,6 @@ import {
   DatabaseSetupSchema,
   ExamplesSchema,
   FrontendSchema,
-  FULLSTACK_FRONTENDS,
   ORMSchema,
   PackageManagerSchema,
   PaymentsSchema,
@@ -20,7 +21,7 @@ import { getAllJsonSchemas } from "@better-t-stack/types/json-schema";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { TECH_OPTIONS, type StackState } from "@/lib/constant";
+import type { StackState } from "@/lib/constant";
 import { resolveStackCompatibility } from "@/lib/stack-compatibility";
 import { stackStateToConfig } from "@/lib/stack-schema";
 import {
@@ -29,6 +30,7 @@ import {
   generateStackUrlFromState,
 } from "@/lib/stack-utils";
 import { validateProjectName } from "@/lib/stack-validation";
+import { toStackState } from "@/lib/starter-stack";
 
 import cliPackage from "../../../cli/package.json";
 
@@ -101,9 +103,6 @@ const SchemaNameSchema = z
 
 type HostedProjectInput = z.infer<typeof HostedProjectInputSchema>;
 
-const webFrontendIds = new Set<string>(TECH_OPTIONS.webFrontend.map((option) => option.id));
-const nativeFrontendIds = new Set<string>(TECH_OPTIONS.nativeFrontend.map((option) => option.id));
-
 function formatToolSuccess<T>(data: T) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
@@ -126,45 +125,6 @@ const readOnlyAnnotations = {
   idempotentHint: true,
   openWorldHint: false,
 };
-
-function toStackState(input: HostedProjectInput): StackState {
-  const webFrontend = input.frontend.filter((id) => webFrontendIds.has(id));
-  const nativeFrontend = input.frontend.filter((id) => nativeFrontendIds.has(id));
-  let backend = input.backend as StackState["backend"];
-  if (input.backend === "self") {
-    const fullstack = FULLSTACK_FRONTENDS.find((id) => webFrontend.includes(id));
-    if (!fullstack) {
-      throw new Error(
-        `backend "self" requires a fullstack web frontend (${FULLSTACK_FRONTENDS.join(", ")}).`,
-      );
-    }
-    backend = `self-${fullstack}`;
-  }
-
-  return {
-    projectName: formatProjectName(input.projectName),
-    webFrontend: (webFrontend.length ? webFrontend : ["none"]) as StackState["webFrontend"],
-    nativeFrontend: (nativeFrontend.length
-      ? nativeFrontend
-      : ["none"]) as StackState["nativeFrontend"],
-    backend,
-    runtime: input.runtime,
-    database: input.database,
-    orm: input.orm,
-    api: input.api,
-    auth: input.auth,
-    payments: input.payments,
-    addons: input.addons.length ? input.addons : ["none"],
-    examples: input.examples.length ? input.examples : ["none"],
-    dbSetup: input.dbSetup,
-    webDeploy: input.webDeploy,
-    serverDeploy: input.serverDeploy,
-    packageManager: input.packageManager,
-    git: input.git ? "true" : "false",
-    install: input.install ? "true" : "false",
-    yolo: "false",
-  } as StackState;
-}
 
 type StackValue = string | readonly string[];
 
@@ -247,6 +207,7 @@ function getStackGuidance() {
     server:
       "This is the hosted Better T Stack MCP server. It validates stacks and previews generated files, but it cannot write to the user's machine. Projects are created by running the returned command locally.",
     workflow: [
+      "Use bts_search_stacks to find a starting config by technology. Adjust it to match the requested stack.",
       "If the user's request is ambiguous, resolve the major stack choices first. Use bts_get_schema for exact allowed values.",
       "Build a full explicit config, then call bts_plan_project to validate it and preview the generated files.",
       "Use bts_preview_file to show the contents of specific generated files when that helps the user.",
@@ -285,6 +246,12 @@ export function createHostedMcpServer() {
       annotations: { title: "Get Better T Stack MCP Guidance", ...readOnlyAnnotations },
     },
     async () => formatToolSuccess(getStackGuidance()),
+  );
+
+  server.registerTool(
+    "bts_search_stacks",
+    { ...starterSearchTool, outputSchema: ToolResponseSchema },
+    async ({ query }) => formatToolSuccess(starterSearchResults(query)),
   );
 
   server.registerTool(

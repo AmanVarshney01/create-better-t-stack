@@ -8,8 +8,8 @@ import { markdownNotFound, markdownPath, withAcceptVary } from "@/proxy";
 async function sitemapResponse() {
   const { default: sitemap } = await import("@/app/sitemap");
   const entries = sitemap().map(
-    ({ url, lastModified, changeFrequency, priority }) =>
-      `<url><loc>${url.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</loc><lastmod>${lastModified.toISOString()}</lastmod><changefreq>${changeFrequency}</changefreq><priority>${priority}</priority></url>`,
+    ({ url, changeFrequency, priority }) =>
+      `<url><loc>${url.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</loc><changefreq>${changeFrequency}</changefreq><priority>${priority}</priority></url>`,
   );
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>`,
@@ -18,6 +18,16 @@ async function sitemapResponse() {
 }
 
 function readRoute(request: Request, pathname: string) {
+  if (pathname === "/api/stacks" || pathname.startsWith("/api/stacks/")) {
+    return import("@/server/starter-content").then(({ starterJson }) =>
+      starterJson(request, pathname.slice("/api/stacks/".length)),
+    );
+  }
+  if (pathname === "/agents.md" || /^\/stacks(?:\/[^/]+)?\.md$/.test(pathname)) {
+    return import("@/server/starter-content").then(({ starterMarkdown }) =>
+      starterMarkdown(pathname),
+    );
+  }
   if (pathname === "/api/search") return import("@/app/api/search/route").then(({ GET }) => GET());
   if (pathname === "/llms.txt") return llms();
   if (pathname === "/llms-full.txt") {

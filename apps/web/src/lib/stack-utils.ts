@@ -54,6 +54,7 @@ export type SelectedTech = {
   id: string;
   name: string;
   icon: string;
+  className?: string;
 };
 
 export function getSelectedTechs(stack: StackState): SelectedTech[] {
@@ -74,7 +75,13 @@ export function getSelectedTechs(stack: StackState): SelectedTech[] {
       }
       const tech = options.find((opt) => opt.id === id);
       if (tech) {
-        selected.push({ category, id: tech.id, name: tech.name, icon: tech.icon });
+        selected.push({
+          category,
+          id: tech.id,
+          name: tech.name,
+          icon: tech.icon,
+          className: tech.className,
+        });
       }
     }
   }

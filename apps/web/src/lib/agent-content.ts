@@ -1,3 +1,5 @@
+import { starters } from "@better-t-stack/types";
+
 import type { StackState } from "./constant";
 import {
   NPM_PACKAGE_URL,
@@ -193,7 +195,7 @@ export function buildLlmsIndex(pages: DocumentationPage[]) {
 
 Use Better-T-Stack when a developer or coding agent needs to scaffold a new TypeScript application, reproduce a selected stack from a command, add supported features to an existing Better-T-Stack project, inspect compatibility rules, or generate a project through a structured interface.
 
-Better-T-Stack does not expose a public hosted application API. The supported automation interfaces are the CLI, its JSON commands, the programmatic npm API, and the local stdio MCP server.
+Use the hosted MCP server at \`${SITE_URL}/mcp\` for read-only planning and file previews. Use the CLI, JSON commands, programmatic npm API or local stdio MCP server to write files.
 
 ## Quick start
 
@@ -206,6 +208,14 @@ Non-interactive default project:
 \`\`\`bash
 npx create-better-t-stack@latest my-app --yes
 \`\`\`
+
+## TypeScript starters
+
+[Browse starters](${SITE_URL}/stacks.md) · [Search JSON](${SITE_URL}/api/stacks?q=nextjs%20expo) · [Set up an agent](${SITE_URL}/agents.md)
+
+Search with \`bts_search_stacks\`, review the returned config and pass it to \`bts_plan_project\`. Each starter has a CLI command and local setup instructions.
+
+${starters.map(({ slug, title }) => `- [${title}](${SITE_URL}/stacks/${slug}.md)`).join("\n")}
 
 ## Agent interfaces
 

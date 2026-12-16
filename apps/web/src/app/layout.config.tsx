@@ -24,6 +24,11 @@ export const links: LinkItemType[] = [
     url: "/new",
   },
   {
+    text: "Starters",
+    url: "/stacks",
+    active: "nested-url",
+  },
+  {
     text: "Analytics",
     url: "/analytics",
   },

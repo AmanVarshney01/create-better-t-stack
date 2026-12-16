@@ -1,3 +1,5 @@
+import { starters } from "@better-t-stack/types";
+
 export interface CustomSearchItem {
   title: string;
   url: string;
@@ -6,6 +8,19 @@ export interface CustomSearchItem {
 }
 
 export const customSearchItems: CustomSearchItem[] = [
+  {
+    title: "TypeScript starters",
+    url: "/stacks",
+    content: "Browse starter templates",
+    tags: ["starter", "templates", "stacks"],
+  },
+  {
+    title: "Better-T-Stack for agents",
+    url: "/agents",
+    content: "MCP server and plugin setup",
+    tags: ["agents", "codex", "claude", "mcp", "skills"],
+  },
+
   {
     title: "Analytics",
     url: "/analytics",
@@ -48,6 +63,12 @@ export const customSearchItems: CustomSearchItem[] = [
     content: "Discord",
     tags: ["discord", "community", "chat", "help", "support", "discussions"],
   },
+  ...starters.map(({ title, description, slug }) => ({
+    title,
+    content: description,
+    url: "/stacks/" + slug,
+    tags: slug.split("-"),
+  })),
 ];
 
 export function filterCustomItems(

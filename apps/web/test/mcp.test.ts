@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-import { BetterTStackConfigFileSchema } from "@better-t-stack/types";
+import { starters, BetterTStackConfigFileSchema } from "@better-t-stack/types";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 import cliPackage from "../../cli/package.json";
 import { DELETE, GET, OPTIONS, POST } from "../src/app/mcp/route";
+import { stackStateToConfig } from "../src/lib/stack-schema";
+import { loadStackParams } from "../src/lib/stack-url-state";
+import { starterJson } from "../src/server/starter-content";
 
 const handlers = { DELETE, GET, OPTIONS, POST };
 
@@ -78,9 +81,28 @@ describe("hosted MCP over HTTP", () => {
       "bts_get_stack_guidance",
       "bts_plan_project",
       "bts_preview_file",
+      "bts_search_stacks",
     ]);
     for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
   });
+
+  for (const { slug, config } of starters) {
+    test(`plans the ${slug} starter without compatibility changes`, async () => {
+      const plan = await call("bts_plan_project", config);
+      expect(plan.error).toBeUndefined();
+      const guide = (await starterJson(
+        new Request(`https://better-t-stack.dev/api/stacks/${slug}`),
+        slug,
+      ).json()) as { command: string; builderUrl: string; firstChange: { file: string } };
+      expect(plan.data?.command).toBe(guide.command);
+      expect(plan.data?.builderUrl).toBe(guide.builderUrl);
+      expect(plan.data?.files).toContain(guide.firstChange.file);
+      const builder = new URL(guide.builderUrl);
+      const stack = await loadStackParams(Promise.resolve(builder.searchParams));
+      expect(stackStateToConfig(stack)).toMatchObject(config);
+      expect(plan.data?.files).toContain("package.json");
+    });
+  }
 
   test("plans a valid stack with its file tree and create command", async () => {
     const plan = await call("bts_plan_project", baseStack);

@@ -4,7 +4,7 @@ Make your AI assistant scaffold and extend projects with [Better-T-Stack](https:
 
 The plugin bundles:
 
-- **MCP server**: the official `create-better-t-stack mcp` server. It runs locally over stdio and needs no API key. It exposes `bts_get_stack_guidance`, `bts_get_schema`, `bts_plan_project`, `bts_create_project`, `bts_plan_addons`, `bts_add_addons`.
+- **MCP server**: the official `create-better-t-stack mcp` server. It runs locally over stdio and needs no API key. It exposes `bts_search_stacks`, `bts_get_stack_guidance`, `bts_get_schema`, `bts_plan_project`, `bts_create_project`, `bts_plan_addons`, `bts_add_addons`.
 - **Skills**: `scaffold-project` starts a new project, and `add-to-project` adds addons or a workspace package to a project that has a `bts.jsonc`. They make the assistant plan a valid stack and generate it instead of writing config by hand.
 - **Commands**: `/better-t-stack:new` and `/better-t-stack:add`.
 - **Agent**: `stack-architect` designs a stack from a product description and generates it.
@@ -51,7 +51,7 @@ args = ["-y", "create-better-t-stack@latest", "mcp"]
 
 ### Hosted MCP server (web and mobile clients)
 
-Clients that can't run a local server, such as claude.ai and ChatGPT, can add `https://www.better-t-stack.dev/mcp` as a remote connector. It plans stacks and previews the generated files, then returns the command to run. It can't write files or change an existing project.
+Clients that can't run a local server, such as claude.ai and ChatGPT, can add `https://better-t-stack.dev/mcp` as a remote connector. It plans stacks and previews the generated files, then returns the command to run. It can't write files or change an existing project.
 
 ## How the assistant uses it
 

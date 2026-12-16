@@ -30,6 +30,8 @@ export type SharePage = "builder" | "stack";
 type SponsorTarget = "github" | "website" | "sponsor-me";
 
 export type AnalyticsEvents = {
+  starter_copy: { target: string };
+  starter_customize: { slug: string };
   builder_tech_select: { category: string; tech: string; selected: boolean };
   builder_tech_remove: { category: string; tech: string };
   builder_category_jump: { category: string; source: "nav" | "badge" };

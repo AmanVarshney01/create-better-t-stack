@@ -1,4 +1,12 @@
-import type { CreateInput, Template } from "../types";
+import {
+  findStarter,
+  TEMPLATE_VALUES,
+  type CreateInput,
+  type Template,
+  type Starter,
+} from "../types";
+
+type Builtin = Exclude<Template, Starter["slug"]>;
 
 export const TEMPLATE_PRESETS = {
   mern: {
@@ -62,14 +70,19 @@ export const TEMPLATE_PRESETS = {
     serverDeploy: "none",
   },
   none: null,
-} satisfies Record<Template, CreateInput | null>;
+} satisfies Record<Builtin, CreateInput | null>;
 
-export function getTemplateConfig(template: Template) {
+export function getTemplateConfig(template: Template): CreateInput | null {
   if (template === "none" || !template) {
     return null;
   }
 
-  const config = TEMPLATE_PRESETS[template];
+  const recipe = findStarter(template);
+  if (recipe) {
+    const { projectName: _, ...stack } = recipe.config;
+    return stack;
+  }
+  const config = TEMPLATE_PRESETS[template as Builtin];
   if (!config) {
     throw new Error(`Unknown template: ${template}`);
   }
@@ -84,11 +97,11 @@ export function getTemplateDescription(template: Template) {
     t3: "T3 Stack - Next.js + tRPC + Prisma + PostgreSQL + Better Auth",
     uniwind: "Expo + Uniwind native app with no backend services",
     none: "No template - Full customization",
-  } satisfies Record<Template, string>;
+  } satisfies Record<Builtin, string>;
 
-  return descriptions[template] || "";
+  return findStarter(template)?.description ?? descriptions[template as Builtin] ?? "";
 }
 
 export function listAvailableTemplates() {
-  return Object.keys(TEMPLATE_PRESETS).filter((t) => t !== "none") as Template[];
+  return TEMPLATE_VALUES.filter((t) => t !== "none");
 }
