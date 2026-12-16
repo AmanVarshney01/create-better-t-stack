@@ -1,4 +1,4 @@
-import { type Starter, starters, searchStarters } from "@better-t-stack/types";
+import { type Starter, featuredStarters, starters, searchStarters } from "@better-t-stack/types";
 import { ArrowUpRight, Layers, Search } from "lucide-react";
 import { useState } from "react";
 
@@ -75,7 +75,9 @@ function Cards({ items }: { items: Starter[] }) {
 
 export function Catalog() {
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(featuredStarters.length);
   const items = searchStarters(query);
+  const featured = !query.trim() && limit === featuredStarters.length;
   return (
     <PageShell>
       <PageHeader
@@ -101,15 +103,31 @@ export function Catalog() {
               placeholder="Try Next.js, Expo, Hono or D1"
               maxLength={120}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(featuredStarters.length);
+              }}
             />
           </label>
           <span role="status" className="text-xs text-fd-muted-foreground">
-            {items.length} of {starters.length} starters
+            {featured
+              ? `${featuredStarters.length} featured · ${starters.length} total`
+              : `Showing ${Math.min(limit, items.length)} of ${items.length} starters`}
           </span>
         </div>
         {items.length ? (
-          <Cards items={items} />
+          <>
+            <Cards items={items.slice(0, limit)} />
+            {items.length > limit && (
+              <button
+                type="button"
+                className="builder-focus-ring w-full rounded-[4px] border border-fd-border py-3 text-sm hover:bg-fd-muted/30"
+                onClick={() => setLimit((current) => current + featuredStarters.length)}
+              >
+                Show more starters ({items.length - limit} remaining)
+              </button>
+            )}
+          </>
         ) : (
           <p className="text-sm">
             No matching starter.{" "}

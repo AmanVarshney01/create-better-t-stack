@@ -1,4 +1,10 @@
-import type { Starter } from "@better-t-stack/types";
+import {
+  getLocalD1Owner,
+  getWebConvexUrlKey,
+  isFeaturedStarter,
+  type FeaturedStarter,
+  type Starter,
+} from "@better-t-stack/types";
 
 import { SITE_URL } from "./site";
 import { generateStackCommand, generateStackUrlFromState } from "./stack-utils";
@@ -125,35 +131,106 @@ const firstChanges = {
     "apps/web/src/routes/index.tsx",
     "Add a keyboard shortcut to the home route. Run the same screen in the browser and the Tauri window to check for shortcut conflicts.",
   ],
-} satisfies Record<Starter["slug"], [string, string]>;
+} satisfies Record<FeaturedStarter["slug"], [string, string]>;
+
+function firstChange(starter: Starter): [string, string] {
+  if (isFeaturedStarter(starter)) return firstChanges[starter.slug];
+  const { config } = starter;
+  if (config.backend === "convex") {
+    return [
+      "packages/backend/convex/todos.ts",
+      "Reject blank todo text in the create mutation. Check that a valid item appears on two connected clients.",
+    ];
+  }
+  if (config.dbSetup === "d1") {
+    return [
+      "packages/infra/alchemy.run.ts",
+      "Find the Worker that receives the D1 binding. Create a todo locally and restart development to check that the database retains it.",
+    ];
+  }
+  if (config.frontend.length > 1) {
+    return [
+      "packages/api/src/routers/todo.ts",
+      "Trim whitespace in the shared oRPC create procedure. Send a padded title from Expo and reload the web client to inspect the saved value.",
+    ];
+  }
+  if (config.orm === "mongoose") {
+    return [
+      "packages/db/src/models/todo.model.ts",
+      "Enable trimming on the text field. Submit a padded title and inspect the saved document in the todo collection.",
+    ];
+  }
+  if (config.orm === "prisma") {
+    return [
+      "packages/db/prisma/schema/todo.prisma",
+      "Add a defaulted priority field to Todo. Regenerate Prisma Client, push the schema and sort getAll by priority.",
+    ];
+  }
+  if (config.database === "sqlite" && config.dbSetup === "none" && config.backend !== "self") {
+    return [
+      "apps/server/src/index.ts",
+      "Add a GET /health route alongside the root handler. Request it directly and verify the status code and JSON response.",
+    ];
+  }
+  return [
+    "packages/api/src/routers/todo.ts",
+    "Use a Drizzle where clause to return only unfinished todos from getAll. Complete one item and query again to check the filter.",
+  ];
+}
+
+const connectionSteps = {
+  neon: "Copy the PostgreSQL connection string for a Neon development branch into `DATABASE_URL`.",
+  supabase:
+    "Set `DATABASE_URL` to the direct PostgreSQL connection string or the session pooler URL from Supabase.",
+  "prisma-postgres":
+    "Set `DATABASE_URL` to the PostgreSQL connection string from your Prisma Postgres database.",
+  planetscale:
+    "Use a PlanetScale development branch. Fill in `DATABASE_URL` for Drizzle Kit and `DATABASE_HOST`, `DATABASE_USERNAME` and `DATABASE_PASSWORD` for the MySQL driver.",
+  "mongodb-atlas":
+    "Allow your development IP in Atlas. Set `DATABASE_URL` to the MongoDB connection URI with the database name.",
+  turso:
+    "Set `DATABASE_URL` to the Turso database URL and `DATABASE_AUTH_TOKEN` to a database token.",
+};
 
 function setupSteps(config: Starter["config"]) {
-  const steps = ["With Bun installed, run `cd my-app` and `bun install`."];
+  const steps: string[] = [];
   const native = config.frontend.some((id) => id.startsWith("native-"));
   const env = config.backend === "self" ? "apps/web/.env" : "apps/server/.env";
+  if (config.dbSetup in connectionSteps) {
+    steps.push(
+      "If you already have a database, use `--manual-db` with the create command to skip provisioning.",
+    );
+  }
+  steps.push("With Bun installed, run `cd my-app` and `bun install`.");
   if (config.runtime === "node") steps.push("Install Node.js to run the API service.");
   if (config.backend === "convex") {
-    const variable = native
-      ? "EXPO_PUBLIC_CONVEX_URL"
-      : config.frontend.includes("next")
-        ? "NEXT_PUBLIC_CONVEX_URL"
-        : "VITE_CONVEX_URL";
+    const variable = native ? "EXPO_PUBLIC_CONVEX_URL" : getWebConvexUrlKey(config.frontend);
     steps.push(
       `Run \`bun run dev:setup\` and connect a Convex project. Set \`${variable}\` in \`apps/${native ? "native" : "web"}/.env\` to the deployment URL from \`packages/backend/.env.local\`.`,
     );
   } else if (config.dbSetup === "d1") {
     steps.push(
-      "Run `bun run db:generate` to create D1 migrations. Alchemy supplies the local `DB` binding. Deployment requires a Cloudflare account.",
+      "Run `bun run db:generate` to create D1 migrations. Deployment requires a Cloudflare account.",
     );
+    if (getLocalD1Owner(config) === "wrangler") {
+      steps.push("Run `bun run db:migrate:local` to apply the migrations to local D1.");
+    }
   } else if (config.database !== "none") {
-    if (config.dbSetup === "docker")
+    if (config.dbSetup === "docker") {
       steps.push(
         "Start Docker and run `bun run db:start`. Wait for PostgreSQL to accept connections.",
       );
-    if (config.database === "postgres")
-      steps.push(`Set \`DATABASE_URL\` in \`${env}\` to a development PostgreSQL database.`);
+    } else if (config.dbSetup !== "none") {
+      steps.push(`Check the connection in \`${env}\`. ${connectionSteps[config.dbSetup]}`);
+    } else if (config.database !== "sqlite") {
+      const database = { postgres: "PostgreSQL", mysql: "MySQL", mongodb: "MongoDB" }[
+        config.database
+      ];
+      steps.push(`Set \`DATABASE_URL\` in \`${env}\` to a development ${database} database.`);
+    }
     if (config.orm === "prisma") steps.push("Run `bun run db:generate` to generate Prisma Client.");
-    steps.push("Run `bun run db:push` to apply the schema to the development database.");
+    if (config.orm !== "mongoose")
+      steps.push("Run `bun run db:push` to apply the schema to the development database.");
   }
   if (config.examples.includes("ai"))
     steps.push(
@@ -178,7 +255,7 @@ function setupSteps(config: Starter["config"]) {
 
 export function starterGuide(starter: Starter, baseUrl = SITE_URL) {
   const stack = toStackState(starter.config);
-  const [file, task] = firstChanges[starter.slug];
+  const [file, task] = firstChange(starter);
   return {
     ...starter,
     url: `${SITE_URL}/stacks/${starter.slug}`,

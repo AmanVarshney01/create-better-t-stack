@@ -2,6 +2,7 @@ import { starters } from "@better-t-stack/types";
 
 import { SITE_URL } from "@/lib/site";
 import { source } from "@/lib/source";
+import { shouldIndexStarter } from "@/lib/starter-stack";
 
 const staticPages = [
   { path: "/", priority: 1 },
@@ -9,7 +10,9 @@ const staticPages = [
   { path: "/docs", priority: 0.9 },
   { path: "/stacks", priority: 0.9 },
   { path: "/agents", priority: 0.9 },
-  ...starters.map(({ slug }) => ({ path: `/stacks/${slug}`, priority: 0.8 })),
+  ...starters
+    .filter(shouldIndexStarter)
+    .map(({ slug }) => ({ path: `/stacks/${slug}`, priority: 0.8 })),
   { path: "/stack", priority: 0.7 },
   { path: "/showcase", priority: 0.6 },
   { path: "/analytics", priority: 0.5 },

@@ -5,7 +5,7 @@ import { StarterPage } from "@/app/(home)/stacks/page";
 import { discoveryHead } from "@/lib/discovery";
 import { SITE_URL } from "@/lib/site";
 import { generateStackOgImageUrl } from "@/lib/stack-utils";
-import { toStackState } from "@/lib/starter-stack";
+import { shouldIndexStarter, toStackState } from "@/lib/starter-stack";
 
 export const Route = createFileRoute("/_home/stacks/$slug")({
   loader: ({ params }) => {
@@ -13,15 +13,17 @@ export const Route = createFileRoute("/_home/stacks/$slug")({
     if (!starter) throw notFound();
     return starter;
   },
-  head: ({ loaderData: starter }) =>
-    starter
-      ? discoveryHead(
-          `/stacks/${starter.slug}`,
-          `${starter.title} starter`,
-          starter.description,
-          generateStackOgImageUrl(toStackState(starter.config), SITE_URL),
-        )
-      : {},
+  head: ({ loaderData: starter }) => {
+    if (!starter) return {};
+    const head = discoveryHead(
+      `/stacks/${starter.slug}`,
+      `${starter.title} starter`,
+      starter.description,
+      generateStackOgImageUrl(toStackState(starter.config), SITE_URL),
+    );
+    if (!shouldIndexStarter(starter)) head.meta.push({ name: "robots", content: "noindex" });
+    return head;
+  },
   component: function StarterRoute() {
     const starter = Route.useLoaderData();
     return <StarterPage key={starter.slug} starter={starter} />;

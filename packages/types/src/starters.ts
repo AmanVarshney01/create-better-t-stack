@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-import type { ProjectConfig } from "./types";
+import { FULLSTACK_FRONTENDS, isFrontendAllowedWithBackend } from "./compatibility";
+import type {
+  Backend,
+  Database,
+  DatabaseSetup,
+  Frontend,
+  ORM,
+  ProjectConfig,
+  Runtime,
+} from "./types";
 
 type Stack = Omit<ProjectConfig, "projectDir" | "relativePath" | "addonOptions" | "dbSetupOptions">;
 
@@ -51,7 +60,7 @@ const workers = {
 } as const;
 const d1 = { webDeploy: "cloudflare", dbSetup: "d1" } as const;
 
-export const starters = [
+export const featuredStarters = [
   starter(
     "tanstack-router-hono",
     "TanStack Router + Hono",
@@ -269,10 +278,146 @@ export const starters = [
   ),
 ];
 
+export type FeaturedStarter = (typeof featuredStarters)[number];
+
+const clients = {
+  "tanstack-router": ["tanstack-router", "TanStack Router"],
+  "react-router": ["react-router", "React Router"],
+  "tanstack-start": ["tanstack-start", "TanStack Start"],
+  next: ["nextjs", "Next.js"],
+  nuxt: ["nuxt", "Nuxt"],
+  svelte: ["sveltekit", "SvelteKit"],
+  solid: ["solid", "Solid"],
+  astro: ["astro", "Astro"],
+  "native-bare": ["expo", "Expo"],
+  "native-uniwind": ["expo-uniwind", "Expo with Uniwind"],
+  "native-unistyles": ["expo-unistyles", "Expo with Unistyles"],
+} as const satisfies Record<Exclude<Frontend, "none">, [string, string]>;
+
+const servers = {
+  hono: ["Hono", "bun"],
+  express: ["Express", "node"],
+  fastify: ["Fastify", "node"],
+  elysia: ["Elysia", "bun"],
+} as const satisfies Record<Exclude<Backend, "none" | "self" | "convex">, [string, Runtime]>;
+
+const databases = [
+  ["sqlite", "SQLite", "sqlite", "drizzle", "none"],
+  ["postgres", "PostgreSQL", "postgres", "drizzle", "none"],
+  ["mysql", "MySQL", "mysql", "drizzle", "none"],
+  ["mongodb", "MongoDB", "mongodb", "mongoose", "none"],
+  ["prisma", "Prisma ORM", "postgres", "prisma", "none"],
+  ["neon", "Neon", "postgres", "drizzle", "neon"],
+  ["supabase", "Supabase", "postgres", "drizzle", "supabase"],
+  ["hosted-prisma-postgres", "Prisma Postgres", "postgres", "prisma", "prisma-postgres"],
+  ["planetscale", "PlanetScale", "mysql", "drizzle", "planetscale"],
+  ["mongodb-atlas", "MongoDB Atlas", "mongodb", "mongoose", "mongodb-atlas"],
+  ["turso", "Turso", "sqlite", "drizzle", "turso"],
+  ["docker", "Docker Compose", "postgres", "drizzle", "docker"],
+] as const satisfies readonly [string, string, Database, ORM, DatabaseSetup][];
+
+function* combinations() {
+  const serverIds = Object.keys(servers) as (keyof typeof servers)[];
+  for (const id of Object.keys(clients) as (keyof typeof clients)[]) {
+    const [slug, name] = clients[id];
+    for (const backend of serverIds) {
+      const [server, runtime] = servers[backend];
+      yield starter(
+        `${slug}-${backend}`,
+        `${name} + ${server}`,
+        `Connect ${name} to a separate ${server} service on ${runtime === "bun" ? "Bun" : "Node.js"}. Share oRPC types with the client and store todos in SQLite with Drizzle.`,
+        [id],
+        { backend, runtime },
+      );
+    }
+    if (isFrontendAllowedWithBackend(id, "convex", convex.auth)) {
+      // The original expo-convex guide uses Uniwind.
+      yield starter(
+        id === "native-bare" ? "expo-bare-convex" : `${slug}-convex`,
+        id === "native-bare" ? "Expo (bare) + Convex" : `${name} + Convex`,
+        `Subscribe to live todos in ${name}. Convex runs the queries and mutations and stores the data without a separate API service.`,
+        [id],
+        convex,
+      );
+    }
+    if (!id.startsWith("native-")) {
+      yield starter(
+        `${slug}-expo-monorepo`,
+        `${name} + Expo monorepo`,
+        `Use one Hono API for ${name} and an Expo app styled with Uniwind. Share the oRPC router and Better Auth across both clients in a Turborepo workspace.`,
+        [id, "native-uniwind"],
+        { ...hono, addons: ["turborepo"] },
+      );
+    }
+    const fullstack = FULLSTACK_FRONTENDS.some((frontend) => frontend === id);
+    yield* databaseStarters(
+      slug,
+      name,
+      id,
+      fullstack ? { backend: "self", runtime: "none" } : hono,
+    );
+    yield starter(
+      `${slug}-cloudflare`,
+      `${name} + Cloudflare D1`,
+      `Store todos in Cloudflare D1. Alchemy binds the database to ${fullstack ? `the ${name} Worker` : `a Hono Worker serving ${name}`}.`,
+      [id],
+      fullstack ? d1 : workers,
+    );
+  }
+  for (const backend of serverIds) {
+    const [name, runtime] = servers[backend];
+    yield* databaseStarters(backend, name, "none", { backend, runtime });
+  }
+}
+
+function* databaseStarters(
+  slug: (typeof clients)[keyof typeof clients][0] | keyof typeof servers,
+  name: string,
+  frontend: Frontend,
+  api: Pick<Stack, "backend" | "runtime">,
+) {
+  const location =
+    frontend === "none"
+      ? `a standalone ${name} API`
+      : api.backend === "self"
+        ? `${name} server routes`
+        : `a Hono API for ${name}`;
+  for (const [suffix, label, database, orm, dbSetup] of databases) {
+    const engine = { sqlite: "SQLite", postgres: "PostgreSQL", mysql: "MySQL", mongodb: "MongoDB" }[
+      database
+    ];
+    const driver = { drizzle: "Drizzle", prisma: "Prisma Client", mongoose: "Mongoose" }[orm];
+    const storage =
+      dbSetup === "none" ? engine : `${engine} ${dbSetup === "docker" ? "in" : "on"} ${label}`;
+    yield starter(
+      `${slug}-${suffix}`,
+      `${name} + ${label}`,
+      `Use ${driver} to read and write todos in ${storage} from ${location}. The oRPC router lives in packages/api.`,
+      [frontend],
+      { ...api, database, orm, dbSetup, auth: frontend === "none" ? "none" : "better-auth" },
+    );
+  }
+}
+
+// Prefer hand-written guides when a pairing or its exact configuration already exists.
+const featuredSlugs = new Set<string>(featuredStarters.map(({ slug }) => slug));
+const configs = new Set(featuredStarters.map(({ config }) => JSON.stringify(config)));
+const additionalStarters = [...combinations()].filter(({ slug, config }) => {
+  const key = JSON.stringify(config);
+  if (featuredSlugs.has(slug) || configs.has(key)) return false;
+  configs.add(key);
+  return true;
+});
+export const starters = [...featuredStarters, ...additionalStarters];
 export type Starter = (typeof starters)[number];
+const starterBySlug = new Map<string, Starter>(starters.map((entry) => [entry.slug, entry]));
+
+export function isFeaturedStarter(starter: Starter): starter is FeaturedStarter {
+  return featuredSlugs.has(starter.slug);
+}
 
 export function findStarter(slug: string) {
-  return starters.find((entry) => entry.slug === slug);
+  return starterBySlug.get(slug);
 }
 
 function normalize(text: string) {
@@ -292,12 +437,21 @@ export function searchStarters(query = "") {
   const words = normalize(query)
     .split(" ")
     .filter((word) => !["typescript", "starter", "with", "and"].includes(word));
-  return starters.filter(({ slug, title, description, config }) => {
-    const terms = normalize([slug, title, description, ...Object.values(config)].join(" ")).split(
-      " ",
-    );
-    return words.every((word) => terms.some((term) => term.startsWith(word)));
-  });
+  if (!words[0]) return starters;
+  const matches: Starter[] = [];
+  const related: Starter[] = [];
+  const matchesAll = (terms: string[]) =>
+    words.every((word) => terms.some((term) => term.startsWith(word)));
+  for (const item of starters) {
+    const title = normalize(item.title).split(" ");
+    if (matchesAll(title)) {
+      matches.push(item);
+      continue;
+    }
+    const terms = normalize([item.slug, ...Object.values(item.config)].join(" ")).split(" ");
+    if (matchesAll([...title, ...terms])) related.push(item);
+  }
+  return [...matches, ...related];
 }
 
 export const starterSearchTool = {

@@ -1,4 +1,4 @@
-import { starters } from "@better-t-stack/types";
+import { featuredStarters } from "@better-t-stack/types";
 
 import type { StackState } from "./constant";
 import {
@@ -189,13 +189,13 @@ Non-interactive default project:
 npx create-better-t-stack@latest my-app --yes
 \`\`\`
 
-## TypeScript starters
+## Featured TypeScript starters
 
 [Browse starters](${SITE_URL}/stacks.md) · [Search JSON](${SITE_URL}/api/stacks?q=nextjs%20expo) · [Set up an agent](${SITE_URL}/agents.md)
 
 Search with \`bts_search_stacks\`, review the returned config and pass it to \`bts_plan_project\`. Each starter has a CLI command and local setup instructions.
 
-${starters.map(({ slug, title }) => `- [${title}](${SITE_URL}/stacks/${slug}.md)`).join("\n")}
+${featuredStarters.map(({ slug, title }) => `- [${title}](${SITE_URL}/stacks/${slug}.md)`).join("\n")}
 
 ## Agent interfaces
 

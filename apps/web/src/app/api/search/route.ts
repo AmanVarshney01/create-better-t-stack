@@ -21,7 +21,7 @@ export const { staticGET: GET } = createSearchAPI("advanced", {
         tag: item.tags,
         structuredData: {
           headings: [],
-          contents: [{ heading: undefined, content: item.content }],
+          contents: [{ heading: undefined, content: [item.content, ...item.tags].join(" ") }],
         },
       })),
   ],
