@@ -7,10 +7,14 @@ import type { RouterClient } from "@orpc/server";
 
 import { POST } from "../src/app/api/rpc/[[...rest]]/route";
 import { DEFAULT_STACK, PRESET_TEMPLATES } from "../src/lib/constant";
-import { resolveStackCompatibility } from "../src/lib/stack-compatibility";
+import { applyStackUpdate, resolveStackCompatibility } from "../src/lib/stack-compatibility";
 import { StackStateSchema, stackStateToConfig } from "../src/lib/stack-schema";
 import { loadStackParams } from "../src/lib/stack-url-state";
-import { generateStackCommand, generateStackUrlFromState } from "../src/lib/stack-utils";
+import {
+  generateStackCommand,
+  generateStackUrlFromState,
+  generateStackSharingUrl,
+} from "../src/lib/stack-utils";
 import type { router } from "../src/server/router";
 
 const client: RouterClient<typeof router> = createORPCClient(
@@ -31,8 +35,12 @@ describe("builder preview over oRPC", () => {
     test(`generates ${preset.name} from a shared stack URL`, async () => {
       const resolved = resolveStackCompatibility(preset.stack).stack;
       const shared = await loadStackParams(
-        Promise.resolve(new URL(generateStackUrlFromState(resolved))),
+        Promise.resolve(new URL(generateStackSharingUrl(resolved))),
       );
+      const reopened = await loadStackParams(
+        Promise.resolve(new URL(generateStackUrlFromState(shared))),
+      );
+      expect(reopened).toMatchObject(resolved);
       const input = StackStateSchema.parse(shared);
       const preview = await client.preview(input);
       const output = files(preview.root);
@@ -50,6 +58,49 @@ describe("builder preview over oRPC", () => {
       const preview = await client.preview(input);
       expect(JSON.parse(files(preview.root).get("package.json")!).name).toBe("My-App");
     }
+  });
+
+  test("keeps a database change when reopening a stack with a previous provider", async () => {
+    const previous = StackStateSchema.parse({
+      ...DEFAULT_STACK,
+      dbSetup: "d1",
+      runtime: "workers",
+      serverDeploy: "cloudflare",
+      projectName: "apps/Orbit",
+      addons: ["biome", "turborepo"],
+      git: "false",
+      install: "false",
+    });
+    const edited = applyStackUpdate(previous, { database: "postgres" }).stack;
+    const shared = await loadStackParams(Promise.resolve(new URL(generateStackSharingUrl(edited))));
+    expect(shared).toMatchObject({
+      database: "postgres",
+      dbSetup: "none",
+      projectName: "apps/Orbit",
+      addons: ["biome", "turborepo"],
+      git: "false",
+      install: "false",
+    });
+    const output = files((await client.preview(shared)).root);
+    expect(JSON.parse(output.get("package.json")!).name).toBe("Orbit");
+    expect(output.has("packages/db/package.json")).toBe(true);
+  });
+
+  test("does not switch back to Workers after leaving D1 for a local API", async () => {
+    const previous = StackStateSchema.parse({
+      ...DEFAULT_STACK,
+      dbSetup: "d1",
+      runtime: "workers",
+      serverDeploy: "cloudflare",
+    });
+    const edited = applyStackUpdate(previous, { runtime: "node" }).stack;
+    const reopened = await loadStackParams(
+      Promise.resolve(new URL(generateStackSharingUrl(edited))),
+    );
+    expect(reopened).toMatchObject({ runtime: "node", serverDeploy: "none", dbSetup: "none" });
+    const output = files((await client.preview(reopened)).root);
+    expect(output.has("apps/server/package.json")).toBe(true);
+    expect(output.has("packages/infra/alchemy.run.ts")).toBe(false);
   });
 
   test("repairs incompatible shared choices before generating framework-specific files", async () => {

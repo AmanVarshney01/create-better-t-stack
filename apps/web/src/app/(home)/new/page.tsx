@@ -45,7 +45,7 @@ export default function FullScreenStackBuilder({
 }: Awaited<ReturnType<typeof loadPage>>) {
   return (
     <Suspense>
-      <div className="grid h-[calc(100svh-64px)] w-full flex-1 grid-cols-1 overflow-hidden">
+      <div className="grid h-[calc(100dvh-3.5rem)] w-full flex-1 grid-cols-1 overflow-hidden">
         <StackBuilder specialSponsors={sponsorsData.specialSponsors} />
       </div>
     </Suspense>

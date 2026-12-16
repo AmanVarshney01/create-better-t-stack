@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+import logoDark from "../../public/logo-dark.svg?raw";
+
+const logoSrc = `data:image/svg+xml;base64,${btoa(logoDark)}`;
+
 export const OG_SIZE = { width: 1200, height: 630 };
 
 /** Dark-theme site tokens, resolved to literals because Satori has no CSS vars. */
@@ -131,7 +135,7 @@ export function OgShell({
             textTransform: "uppercase",
           }}
         >
-          <span style={{ color: ogColors.accent, display: "flex" }}>•</span>
+          <img src={logoSrc} alt="" width={20} height={20} />
           <span style={{ color: ogColors.text, fontWeight: 500, display: "flex" }}>
             better-t-stack
           </span>

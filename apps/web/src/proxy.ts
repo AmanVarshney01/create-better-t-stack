@@ -89,6 +89,8 @@ export function markdownPath(request: Request) {
     return "/llms.txt";
   }
 
+  if (pathname === "/agents" || /^\/stacks(?:\/[^/]+)?$/.test(pathname)) return pathname + ".md";
+
   if (pathname === "/docs") {
     return "/docs/index.mdx";
   }

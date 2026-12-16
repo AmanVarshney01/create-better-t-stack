@@ -16,7 +16,6 @@ type ActionButtonsProps = {
   onLoad: () => void;
   hasSavedStack: boolean;
   onApplyPreset: (presetId: string) => void;
-  stackUrl: string;
   stackState: StackState;
   yolo: boolean;
   onYoloToggle: (yolo: StackState["yolo"]) => void;
@@ -32,20 +31,24 @@ export function ActionButtons({
   onLoad,
   hasSavedStack,
   onApplyPreset,
-  stackUrl,
   stackState,
   yolo,
   onYoloToggle,
 }: ActionButtonsProps) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-3">
+      <div className="hidden items-center gap-3 sm:flex">
         <p className="font-mono text-[11px] text-fd-muted-foreground uppercase tracking-[0.08em]">
           Actions
         </p>
         <span aria-hidden="true" className="h-px flex-1 bg-fd-border" />
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div
+        className={cn(
+          "grid gap-1.5 sm:grid-cols-2",
+          hasSavedStack ? "grid-cols-4 max-sm:[&_svg]:hidden" : "grid-cols-3",
+        )}
+      >
         <button
           type="button"
           onClick={onRandom}
@@ -53,7 +56,8 @@ export function ActionButtons({
           title="Generate a random stack"
         >
           <Shuffle className="h-3 w-3" />
-          Randomize
+          <span className="sm:hidden">Random</span>
+          <span className="hidden sm:inline">Randomize</span>
         </button>
         <button
           type="button"
@@ -67,7 +71,7 @@ export function ActionButtons({
         <button
           type="button"
           onClick={onReset}
-          className={cn(mutedActionClasses, !hasSavedStack && "col-span-2")}
+          className={cn(mutedActionClasses, !hasSavedStack && "sm:col-span-2")}
           title="Reset to defaults"
         >
           <RefreshCw className="h-3 w-3" />
@@ -85,8 +89,8 @@ export function ActionButtons({
           </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-1.5 @xs:grid-cols-3">
-        <ShareButton stackUrl={stackUrl} stackState={stackState} />
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 @xs:grid-cols-3">
+        <ShareButton stackState={stackState} />
         <PresetDropdown onApplyPreset={onApplyPreset} />
         <Tooltip delay={100}>
           <TooltipTrigger

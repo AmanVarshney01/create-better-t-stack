@@ -119,6 +119,7 @@ npx -y add-mcp@latest "npx -y create-better-t-stack@latest mcp"
 
 Exposed tools:
 
+- `bts_search_stacks`
 - `bts_get_stack_guidance`
 - `bts_get_schema`
 - `bts_plan_project`
@@ -132,7 +133,10 @@ Recommended MCP workflow:
 
 1. Call `bts_get_stack_guidance` if the user's request is ambiguous.
 2. Call `bts_get_schema` for the exact input shape you need.
-3. Build a full explicit stack config.
+3. Build a full explicit stack config. To start from a [starter](/stacks), call `bts_search_stacks` with a query such as `Next.js Expo`. Review the returned `config`, change `projectName` and adjust any choices before planning. Both local and hosted servers support search.
+
+   Without MCP, [search the JSON catalog](/api/stacks?q=nextjs%20expo). Each result links to a detailed guide with the CLI command and setup steps.
+
 4. Call `bts_plan_project` before `bts_create_project`.
 5. For MCP execution, use `install: false` when creating projects.
 6. Call `bts_plan_addons` before `bts_add_addons`.
@@ -179,13 +183,14 @@ For Bun projects, the generated config uses the equivalent `bunx create-better-t
 For clients that can't run a local server, such as claude.ai, ChatGPT, and other web or mobile apps, Better-T-Stack also runs a hosted MCP server:
 
 ```
-https://www.better-t-stack.dev/mcp
+https://better-t-stack.dev/mcp
 ```
 
 It uses Streamable HTTP and needs no API key. Add it as a remote or custom connector in your client.
 
 The hosted server validates stacks and previews generated files, but it can't write to your machine. It returns the command to run instead:
 
+- `bts_search_stacks`
 - `bts_get_stack_guidance`
 - `bts_get_schema`
 - `bts_plan_project`: validates a full explicit config and lists the files it generates

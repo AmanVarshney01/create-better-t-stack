@@ -13,6 +13,7 @@ import { Route as HomeRouteImport } from './routes/_home'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HomeIndexRouteImport } from './routes/_home.index'
 import { Route as HomeAboutRouteImport } from './routes/_home.about'
+import { Route as HomeAgentsRouteImport } from './routes/_home.agents'
 import { Route as HomeAnalyticsRouteImport } from './routes/_home.analytics'
 import { Route as HomeContactRouteImport } from './routes/_home.contact'
 import { Route as HomeNewRouteImport } from './routes/_home.new'
@@ -22,6 +23,8 @@ import { Route as HomeSponsorsRouteImport } from './routes/_home.sponsors'
 import { Route as HomeStackRouteImport } from './routes/_home.stack'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSplatRouteImport } from './routes/docs.$'
+import { Route as HomeStacksIndexRouteImport } from './routes/_home.stacks.index'
+import { Route as HomeStacksSlugRouteImport } from './routes/_home.stacks.$slug'
 
 const HomeRoute = HomeRouteImport.update({
   id: '/_home',
@@ -40,6 +43,11 @@ const HomeIndexRoute = HomeIndexRouteImport.update({
 const HomeAboutRoute = HomeAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => HomeRoute,
+} as any)
+const HomeAgentsRoute = HomeAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
   getParentRoute: () => HomeRoute,
 } as any)
 const HomeAnalyticsRoute = HomeAnalyticsRouteImport.update({
@@ -87,11 +95,22 @@ const DocsSplatRoute = DocsSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => DocsRoute,
 } as any)
+const HomeStacksIndexRoute = HomeStacksIndexRouteImport.update({
+  id: '/stacks/',
+  path: '/stacks/',
+  getParentRoute: () => HomeRoute,
+} as any)
+const HomeStacksSlugRoute = HomeStacksSlugRouteImport.update({
+  id: '/stacks/$slug',
+  path: '/stacks/$slug',
+  getParentRoute: () => HomeRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof HomeIndexRoute
   '/docs': typeof DocsRouteWithChildren
   '/about': typeof HomeAboutRoute
+  '/agents': typeof HomeAgentsRoute
   '/analytics': typeof HomeAnalyticsRoute
   '/contact': typeof HomeContactRoute
   '/new': typeof HomeNewRoute
@@ -101,9 +120,12 @@ export interface FileRoutesByFullPath {
   '/stack': typeof HomeStackRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/': typeof DocsIndexRoute
+  '/stacks/$slug': typeof HomeStacksSlugRoute
+  '/stacks/': typeof HomeStacksIndexRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof HomeAboutRoute
+  '/agents': typeof HomeAgentsRoute
   '/analytics': typeof HomeAnalyticsRoute
   '/contact': typeof HomeContactRoute
   '/new': typeof HomeNewRoute
@@ -114,12 +136,15 @@ export interface FileRoutesByTo {
   '/docs/$': typeof DocsSplatRoute
   '/': typeof HomeIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/stacks/$slug': typeof HomeStacksSlugRoute
+  '/stacks': typeof HomeStacksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_home': typeof HomeRouteWithChildren
   '/docs': typeof DocsRouteWithChildren
   '/_home/about': typeof HomeAboutRoute
+  '/_home/agents': typeof HomeAgentsRoute
   '/_home/analytics': typeof HomeAnalyticsRoute
   '/_home/contact': typeof HomeContactRoute
   '/_home/new': typeof HomeNewRoute
@@ -130,6 +155,8 @@ export interface FileRoutesById {
   '/docs/$': typeof DocsSplatRoute
   '/_home/': typeof HomeIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/_home/stacks/$slug': typeof HomeStacksSlugRoute
+  '/_home/stacks/': typeof HomeStacksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -137,6 +164,7 @@ export interface FileRouteTypes {
     | '/'
     | '/docs'
     | '/about'
+    | '/agents'
     | '/analytics'
     | '/contact'
     | '/new'
@@ -146,9 +174,12 @@ export interface FileRouteTypes {
     | '/stack'
     | '/docs/$'
     | '/docs/'
+    | '/stacks/$slug'
+    | '/stacks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
+    | '/agents'
     | '/analytics'
     | '/contact'
     | '/new'
@@ -159,11 +190,14 @@ export interface FileRouteTypes {
     | '/docs/$'
     | '/'
     | '/docs'
+    | '/stacks/$slug'
+    | '/stacks'
   id:
     | '__root__'
     | '/_home'
     | '/docs'
     | '/_home/about'
+    | '/_home/agents'
     | '/_home/analytics'
     | '/_home/contact'
     | '/_home/new'
@@ -174,6 +208,8 @@ export interface FileRouteTypes {
     | '/docs/$'
     | '/_home/'
     | '/docs/'
+    | '/_home/stacks/$slug'
+    | '/_home/stacks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -209,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof HomeAboutRouteImport
+      parentRoute: typeof HomeRoute
+    }
+    '/_home/agents': {
+      id: '/_home/agents'
+      path: '/agents'
+      fullPath: '/agents'
+      preLoaderRoute: typeof HomeAgentsRouteImport
       parentRoute: typeof HomeRoute
     }
     '/_home/analytics': {
@@ -274,11 +317,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSplatRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/_home/stacks/': {
+      id: '/_home/stacks/'
+      path: '/stacks'
+      fullPath: '/stacks/'
+      preLoaderRoute: typeof HomeStacksIndexRouteImport
+      parentRoute: typeof HomeRoute
+    }
+    '/_home/stacks/$slug': {
+      id: '/_home/stacks/$slug'
+      path: '/stacks/$slug'
+      fullPath: '/stacks/$slug'
+      preLoaderRoute: typeof HomeStacksSlugRouteImport
+      parentRoute: typeof HomeRoute
+    }
   }
 }
 
 interface HomeRouteChildren {
   HomeAboutRoute: typeof HomeAboutRoute
+  HomeAgentsRoute: typeof HomeAgentsRoute
   HomeAnalyticsRoute: typeof HomeAnalyticsRoute
   HomeContactRoute: typeof HomeContactRoute
   HomeNewRoute: typeof HomeNewRoute
@@ -287,10 +345,13 @@ interface HomeRouteChildren {
   HomeSponsorsRoute: typeof HomeSponsorsRoute
   HomeStackRoute: typeof HomeStackRoute
   HomeIndexRoute: typeof HomeIndexRoute
+  HomeStacksSlugRoute: typeof HomeStacksSlugRoute
+  HomeStacksIndexRoute: typeof HomeStacksIndexRoute
 }
 
 const HomeRouteChildren: HomeRouteChildren = {
   HomeAboutRoute: HomeAboutRoute,
+  HomeAgentsRoute: HomeAgentsRoute,
   HomeAnalyticsRoute: HomeAnalyticsRoute,
   HomeContactRoute: HomeContactRoute,
   HomeNewRoute: HomeNewRoute,
@@ -299,6 +360,8 @@ const HomeRouteChildren: HomeRouteChildren = {
   HomeSponsorsRoute: HomeSponsorsRoute,
   HomeStackRoute: HomeStackRoute,
   HomeIndexRoute: HomeIndexRoute,
+  HomeStacksSlugRoute: HomeStacksSlugRoute,
+  HomeStacksIndexRoute: HomeStacksIndexRoute,
 }
 
 const HomeRouteWithChildren = HomeRoute._addFileChildren(HomeRouteChildren)

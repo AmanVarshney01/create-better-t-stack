@@ -10,7 +10,7 @@ import {
   CATEGORY_ORDER,
   formatProjectName,
   generateStackCommand,
-  generateStackSharingUrl,
+  getSelectedTechs,
 } from "@/lib/stack-utils";
 import {
   analyzeStackCompatibility,
@@ -37,25 +37,31 @@ function withFormattedProjectName(stack: StackState) {
   return { ...stack, projectName: formatProjectName(stack.projectName) };
 }
 
+export function canRemoveSelection(stack: StackState, category: TechCategory) {
+  if (category === "addons" || category === "examples") return true;
+  return (
+    TECH_OPTIONS[category].some((option) => option.id === "none") &&
+    isOptionCompatible(stack, category, "none")
+  );
+}
+
 export function getSelectedTechRemovalUpdate(
   stack: StackState,
   category: TechCategory,
   techId: string,
 ): Partial<StackState> {
   const effectiveStack = resolveStackCompatibility(stack).stack;
+  if (!canRemoveSelection(effectiveStack, category)) return {};
   const categoryKey = category;
   const value = effectiveStack[categoryKey];
-  const options = TECH_OPTIONS[category] || [];
-  const hasNoneOption = options.some((option) => option.id === "none");
-  const forceNoneFallback = category === "addons" || category === "examples";
 
   if (Array.isArray(value)) {
     const next = value.filter((id) => id !== techId);
-    const fallback = next.length === 0 && (hasNoneOption || forceNoneFallback) ? ["none"] : next;
+    const fallback = next.length === 0 ? ["none"] : next;
     return StackUpdateSchema.parse({ [categoryKey]: fallback });
   }
 
-  if (value === techId && hasNoneOption) {
+  if (value === techId) {
     return StackUpdateSchema.parse({ [categoryKey]: "none" });
   }
 
@@ -78,6 +84,12 @@ export function getTechSelectionUpdate(
   });
   if (!candidate.success) return {};
   const choice = candidate.data;
+  if (
+    choice.webFrontend &&
+    effectiveStack.webFrontend.includes(choice.webFrontend[0]) &&
+    !canRemoveSelection(effectiveStack, "webFrontend")
+  )
+    return {};
   if (choice.webFrontend)
     return { webFrontend: toggleSingle(effectiveStack.webFrontend, choice.webFrontend[0]) };
   if (choice.nativeFrontend)
@@ -231,17 +243,13 @@ export function useStackBuilder() {
     });
   }, [effectiveStack]);
 
-  const selectedCount = useMemo(() => {
-    return categoryProgress.reduce((total, entry) => total + entry.selected, 0);
-  }, [categoryProgress]);
-
-  function getStackUrl() {
-    return generateStackSharingUrl(withFormattedProjectName(effectiveStack));
-  }
+  const selectedCount = getSelectedTechs(effectiveStack).length;
 
   function getRandomStack() {
     const entries = CATEGORY_LIST.map((category) => {
       const options = TECH_OPTIONS[category];
+      if (category === "git" || category === "install" || category === "packageManager")
+        return [category, stack[category]];
       if (category === "addons" || category === "examples") {
         const count = Math.floor(Math.random() * Math.min(options.length, 4));
         const ids = [...options]
@@ -345,7 +353,7 @@ export function useStackBuilder() {
     }
 
     startTransition(() => {
-      setStack(preset.stack);
+      setStack({ ...preset.stack, projectName: stack.projectName });
     });
 
     contentRef.current?.scrollTo(0, 0);
@@ -361,7 +369,6 @@ export function useStackBuilder() {
     copied,
     copyToClipboard,
     getRandomStack,
-    getStackUrl,
     handleTechSelect,
     lastSavedStack,
     loadSavedStack,

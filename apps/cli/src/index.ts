@@ -141,7 +141,13 @@ export const router = os.router({
       z.tuple([
         ProjectNameSchema.optional(),
         z.object({
-          template: TemplateSchema.optional().describe("Use a predefined template"),
+          template: z
+            .string()
+            .pipe(TemplateSchema)
+            .optional()
+            .describe(
+              "Use mern, pern, t3, uniwind, none or a starter slug from https://better-t-stack.dev/stacks",
+            ),
           yes: z.boolean().optional().default(false).describe("Use default configuration"),
           yolo: z
             .boolean()

@@ -1,4 +1,4 @@
-# Better-T-Stack
+# <img src="apps/web/public/logo.svg" width="32" height="32" align="center" alt="" /> Better-T-Stack
 
 A modern CLI tool for scaffolding end-to-end type-safe TypeScript projects with best practices and customizable configurations
 
@@ -24,6 +24,8 @@ https://github.com/user-attachments/assets/87b541ea-9d4d-4734-b383-00784b0b43ff
 - Free and open source: forever.
 
 ## Quick Start
+
+[Browse TypeScript starters](https://better-t-stack.dev/stacks) · [Set up an AI agent or MCP](https://better-t-stack.dev/agents)
 
 ```bash
 # Using bun (recommended)

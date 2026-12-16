@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { TASK_RUNNER_ADDONS, OBSERVABILITY_ADDONS } from "./compatibility";
+import { starters } from "./starters";
 
 export const DatabaseSchema = z
   .enum(["none", "sqlite", "postgres", "mysql", "mongodb"])
@@ -117,7 +118,10 @@ export const DirectoryConflictSchema = z
   .describe("How to handle existing directory conflicts");
 
 export const TemplateSchema = z
-  .enum(["mern", "pern", "t3", "uniwind", "none"])
+  .enum(["mern", "pern", "t3", "uniwind", "none", ...starters.map((starter) => starter.slug)], {
+    error:
+      "Unknown template. Use mern, pern, t3, uniwind, none or a starter slug from https://better-t-stack.dev/stacks",
+  })
   .describe("Predefined project template");
 
 export const WxtTemplateSchema = z

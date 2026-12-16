@@ -15,7 +15,13 @@ create-better-t-stack --yes
 
 ### `--template <type>`
 
-Use a predefined project template:
+Use a slug from the [starter catalog](/stacks) or one of the presets below. For example, `bun create better-t-stack@latest my-app --template nextjs-expo-monorepo --yes` creates a Next.js and Expo workspace. Catalog starters leave Git and installation off by default. Pass `--git --install` to enable both.
+
+Search the catalog by technology to find combinations such as [Next.js + Elysia](/stacks/nextjs-elysia), [SvelteKit + Hono](/stacks/sveltekit-hono) or [Nuxt + Prisma ORM](/stacks/nuxt-prisma). Each guide includes the full command and a link to customize the stack. For a hosted database you already have, use `--manual-db` and follow the guide to configure the connection.
+
+```bash
+bun create better-t-stack@latest my-app --template nextjs-neon --yes --manual-db
+```
 
 - `none`: No template (default)
 - `mern`: MongoDB, Express, React, Node.js stack

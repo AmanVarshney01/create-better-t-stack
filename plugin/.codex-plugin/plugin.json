@@ -40,7 +40,7 @@
     "category": "Coding",
     "capabilities": ["Interactive", "Write", "MCP"],
     "websiteURL": "https://better-t-stack.dev",
-    "brandColor": "#8839EF",
+    "brandColor": "#8A42E5",
     "composerIcon": "./assets/icon.svg",
     "logo": "./assets/icon.svg",
     "defaultPrompt": [

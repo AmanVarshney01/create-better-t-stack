@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@better-t-stack/types";
+import { getWebConvexUrlKey, type ProjectConfig } from "@better-t-stack/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { isDatabaseConsumedByDocker } from "../utils/docker-database";
@@ -52,18 +52,6 @@ function getClientServerVar(frontend: string[], backend: ProjectConfig["backend"
   else if (hasTanstackStart) key = "VITE_SERVER_URL";
 
   return { key, value: "http://localhost:3000", write: true } as const;
-}
-
-function getConvexVar(frontend: string[]) {
-  const hasNextJs = frontend.includes("next");
-  const hasNuxt = frontend.includes("nuxt");
-  const hasSvelte = frontend.includes("svelte");
-  const hasTanstackStart = frontend.includes("tanstack-start");
-  if (hasNextJs) return "NEXT_PUBLIC_CONVEX_URL";
-  if (hasNuxt) return "NUXT_PUBLIC_CONVEX_URL";
-  if (hasSvelte) return "PUBLIC_CONVEX_URL";
-  if (hasTanstackStart) return "VITE_CONVEX_URL";
-  return "VITE_CONVEX_URL";
 }
 
 function escapeRegExp(value: string): string {
@@ -135,7 +123,7 @@ function buildClientVars(
   const hasTanStackStart = frontend.includes("tanstack-start");
 
   const baseVar = getClientServerVar(frontend, backend);
-  const envVarName = backend === "convex" ? getConvexVar(frontend) : baseVar.key;
+  const envVarName = backend === "convex" ? getWebConvexUrlKey(frontend) : baseVar.key;
   const serverUrl = backend === "convex" ? CONVEX_URL_PLACEHOLDER : `${baseVar.value}${apiPrefix}`;
 
   const vars: EnvVariable[] = [

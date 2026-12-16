@@ -242,7 +242,6 @@ const codeBlockClassName = cn(
   "[&_.shiki]:!bg-transparent",
   "[&_code]:w-full",
   "[&_code]:grid",
-  "[&_code]:overflow-x-auto",
   "[&_code]:bg-transparent",
   "[&_.line]:px-4",
   "[&_.line]:w-full",
@@ -345,7 +344,7 @@ export const CodeBlockFiles = ({ className, children, ...props }: CodeBlockFiles
   const { data } = useContext(CodeBlockContext);
 
   return (
-    <div className={cn("flex grow flex-row items-center gap-2", className)} {...props}>
+    <div className={cn("flex min-w-0 grow flex-row items-center gap-2", className)} {...props}>
       {data.map(children)}
     </div>
   );
@@ -357,7 +356,7 @@ export type CodeBlockFilenameProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 export const CodeBlockFilename = ({
-  className: _className,
+  className,
   icon,
   value,
   children,
@@ -377,7 +376,13 @@ export const CodeBlockFilename = ({
   }
 
   return (
-    <div className="flex items-center gap-2 px-4 py-1.5 text-muted-foreground text-xs" {...props}>
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-2 px-4 py-1.5 text-muted-foreground text-xs",
+        className,
+      )}
+      {...props}
+    >
       {Icon && <Icon className="h-4 w-4 shrink-0" />}
       <span className="flex-1 truncate">{children}</span>
     </div>
@@ -454,22 +459,27 @@ export const CodeBlockCopyButton = ({
   const code = data.find((item) => item.language === value)?.code;
 
   const copyToClipboard = () => {
-    if (!navigator.clipboard?.writeText || !code) {
+    if (!navigator.clipboard?.writeText || code === undefined) {
+      onError?.(new Error("Clipboard unavailable"));
       return;
     }
 
-    navigator.clipboard.writeText(code).then(() => {
-      setIsCopied(true);
-      onCopy?.();
+    navigator.clipboard.writeText(code).then(
+      () => {
+        setIsCopied(true);
+        onCopy?.();
 
-      setTimeout(() => setIsCopied(false), timeout);
-    }, onError);
+        setTimeout(() => setIsCopied(false), timeout);
+      },
+      (error) => onError?.(error),
+    );
   };
 
   const Icon = isCopied ? CheckIcon : CopyIcon;
 
   return (
     <Button
+      aria-label={isCopied ? "Copied" : "Copy file contents"}
       className={cn("shrink-0", className)}
       onClick={copyToClipboard}
       size="icon"
@@ -564,20 +574,27 @@ export const CodeBlockContent = ({
   className,
   ...props
 }: CodeBlockContentProps) => {
-  const [html, setHtml] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState<{ source: string; html: string } | null>(null);
 
   useEffect(() => {
     if (!syntaxHighlighting) {
       return;
     }
 
-    highlight(children as string, language, themes)
-      .then(setHtml)
-      // biome-ignore lint/suspicious/noConsole: "it's fine"
-      .catch(console.error);
+    let cancelled = false;
+    highlight(children, language, themes)
+      .then((html) => {
+        if (!cancelled) setHighlighted({ source: children, html });
+      })
+      .catch(() => {
+        if (!cancelled) setHighlighted(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [children, themes, syntaxHighlighting, language]);
 
-  if (!(syntaxHighlighting && html)) {
+  if (!syntaxHighlighting || highlighted?.source !== children) {
     return <CodeBlockFallback className={className}>{children}</CodeBlockFallback>;
   }
 
@@ -585,7 +602,7 @@ export const CodeBlockContent = ({
     <div
       className={className}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: "Kinda how Shiki works"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: highlighted.html }}
       {...props}
     />
   );
