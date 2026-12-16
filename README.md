@@ -1,4 +1,4 @@
-# Better-T-Stack
+# <img src="apps/web/public/logo.svg" width="32" height="32" align="center" alt="" /> Better-T-Stack
 
 A modern CLI tool for scaffolding end-to-end type-safe TypeScript projects with best practices and customizable configurations
 

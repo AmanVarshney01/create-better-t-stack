@@ -1,4 +1,4 @@
-# Better-T-Stack plugin
+# <img src="assets/icon.svg" width="32" height="32" align="center" alt="" /> Better-T-Stack plugin
 
 Make your AI assistant scaffold and extend projects with [Better-T-Stack](https://better-t-stack.dev) instead of hand-rolling boilerplate.
 

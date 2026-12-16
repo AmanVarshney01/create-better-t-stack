@@ -8,8 +8,8 @@ const mainLogoLight = "/logo-light.svg";
 
 export const logo = (
   <>
-    <img alt="better-t-stack" src={mainLogoLight} className="w-8 dark:hidden" />
-    <img alt="better-t-stack" src={mainLogoDark} className="hidden w-8 dark:block" />
+    <img alt="" src={mainLogoLight} width={24} height={24} className="dark:hidden" />
+    <img alt="" src={mainLogoDark} width={24} height={24} className="hidden dark:block" />
   </>
 );
 

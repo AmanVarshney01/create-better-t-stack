@@ -1,4 +1,4 @@
-# Create Better-T-Stack CLI
+# <img src="https://better-t-stack.dev/logo.svg" width="32" height="32" align="center" alt="" /> Create Better-T-Stack CLI
 
 A modern CLI tool for scaffolding end-to-end type-safe TypeScript projects with best practices and customizable configurations
 
