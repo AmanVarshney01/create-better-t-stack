@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, FolderTree, FileCode2, Info, ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { scrubMessage, track } from "@/lib/analytics";
@@ -83,6 +83,16 @@ export function PreviewPanel({ preview, selectedFilePath, onSelectFile }: Previe
   const directoryCount = data?.directoryCount ?? 0;
   const selectedFile = tree && selectedFilePath ? findFileByPath(tree, selectedFilePath) : null;
   const [mobileView, setMobileView] = useState<"tree" | "code">("tree");
+  const explorer = useRef<HTMLDivElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (selectedFile) {
+      explorer.current
+        ?.querySelector('[aria-current="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [mobileView, selectedFile]);
 
   useEffect(() => {
     setMobileView(selectedFilePath ? "code" : "tree");
@@ -98,9 +108,15 @@ export function PreviewPanel({ preview, selectedFilePath, onSelectFile }: Previe
     track("preview_file_open", { path: file.path, extension: file.extension });
     onSelectFile(file.path);
     setMobileView("code");
+    requestAnimationFrame(() => backButton.current?.focus({ preventScroll: true }));
   };
 
-  const handleBackToTree = () => setMobileView("tree");
+  const handleBackToTree = () => {
+    setMobileView("tree");
+    requestAnimationFrame(() => {
+      explorer.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+    });
+  };
 
   if (isLoading && !tree) {
     return (
@@ -153,6 +169,7 @@ export function PreviewPanel({ preview, selectedFilePath, onSelectFile }: Previe
         {/* Back button when the panel is too narrow for the split view */}
         {mobileView === "code" && selectedFile && (
           <button
+            ref={backButton}
             type="button"
             onClick={handleBackToTree}
             className="builder-focus-ring pointer-coarse:py-2 @lg:hidden flex items-center gap-1 py-0.5 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em] transition-colors duration-150 hover:text-fd-foreground"
@@ -194,15 +211,18 @@ export function PreviewPanel({ preview, selectedFilePath, onSelectFile }: Previe
         )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <Tooltip>
-            <TooltipTrigger className="pointer-coarse:py-2 flex items-center gap-1 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em] transition-colors duration-150 hover:text-fd-foreground">
+            <TooltipTrigger
+              aria-label="Preview info"
+              className="pointer-coarse:py-2 flex items-center gap-1 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em] transition-colors duration-150 hover:text-fd-foreground"
+            >
               <Info className="h-3.5 w-3.5" />
               <span className="@lg:inline hidden">Preview info</span>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs">
               <p>
-                This is a static template preview. Files are not formatted. Some features like
-                database provider setup (Turso, Neon, Supabase, etc.) and certain addons (Fumadocs,
-                Starlight, Tauri, etc.) require CLI execution and are not shown here.
+                This read-only preview shows unformatted templates. The CLI adds bts.jsonc, resolves
+                your package manager version, and generates fresh secrets. Provider and addon setup
+                can add or change files.
               </p>
             </TooltipContent>
           </Tooltip>
@@ -219,15 +239,16 @@ export function PreviewPanel({ preview, selectedFilePath, onSelectFile }: Previe
       <div className="flex flex-1 overflow-hidden">
         {/* File explorer - full width while narrow, fixed rail once split */}
         <div
+          ref={explorer}
           className={cn(
             "@lg:border-r shrink-0 overflow-hidden",
-            "@lg:w-48 @xl:w-56 @3xl:w-64 w-full",
+            "@lg:w-52 @xl:w-60 @3xl:w-64 w-full",
             mobileView === "code" ? "@lg:block hidden" : "block",
           )}
         >
           <FileExplorer
             root={tree}
-            selectedPath={selectedFile?.path || selectedFilePath || null}
+            selectedPath={selectedFile?.path ?? null}
             onSelectFile={handleSelectFile}
           />
         </div>

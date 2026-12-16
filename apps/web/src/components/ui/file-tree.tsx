@@ -131,7 +131,7 @@ function Tree({
     >
       <div className={cn("size-full", className)} {...props}>
         <ScrollArea className="relative h-full px-2">
-          <div className="flex flex-col gap-1">{children}</div>
+          <div className="flex min-w-max flex-col gap-1">{children}</div>
         </ScrollArea>
       </div>
     </TreeContext.Provider>
@@ -207,7 +207,7 @@ function Folder({
           )}
         >
           {element && indicator && <TreeIndicator aria-hidden="true" />}
-          <div className="ml-5 flex flex-col gap-1 py-1 rtl:mr-5">{children}</div>
+          <div className="ms-2.5 flex flex-col gap-1 py-1">{children}</div>
         </AccordionPrimitive.Panel>
       </AccordionPrimitive.Item>
     </AccordionPrimitive.Root>

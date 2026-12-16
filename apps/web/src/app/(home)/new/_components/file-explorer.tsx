@@ -1,7 +1,6 @@
 "use client";
 
 import type { VirtualFile, VirtualDirectory } from "@better-t-stack/template-generator";
-import { useMemo } from "react";
 
 import { Tree, Folder, File } from "@/components/ui/file-tree";
 export type { VirtualFile, VirtualDirectory } from "@better-t-stack/template-generator";
@@ -12,33 +11,26 @@ interface FileExplorerProps {
   onSelectFile: (file: VirtualFile) => void;
 }
 
-function collectInitialExpandedItems(node: VirtualDirectory, depth: number = 0): string[] {
-  const result: string[] = [];
-  if (depth < 2) {
-    result.push(node.path);
-  }
+function initialFolders(node: VirtualDirectory, selectedPath: string | null, depth = 0): string[] {
+  if (depth >= 2 && !selectedPath?.startsWith(`${node.path}/`)) return [];
+  const folders = [node.path];
   for (const child of node.children) {
     if (child.type === "directory") {
-      result.push(...collectInitialExpandedItems(child, depth + 1));
+      folders.push(...initialFolders(child, selectedPath, depth + 1));
     }
   }
-  return result;
+  return folders;
 }
 
 export function FileExplorer({ root, selectedPath, onSelectFile }: FileExplorerProps) {
-  const initialExpandedItems = useMemo(() => collectInitialExpandedItems(root), [root]);
-
   return (
-    <div className="h-full overflow-auto font-mono text-[13px]">
-      <Tree
-        initialExpandedItems={initialExpandedItems}
-        initialSelectedId={selectedPath ?? undefined}
-        indicator={false}
-        className="p-2"
-      >
-        <DirectoryContents node={root} selectedPath={selectedPath} onSelectFile={onSelectFile} />
-      </Tree>
-    </div>
+    <Tree
+      initialExpandedItems={initialFolders(root, selectedPath)}
+      indicator={false}
+      className="py-2 font-mono"
+    >
+      <DirectoryContents node={root} selectedPath={selectedPath} onSelectFile={onSelectFile} />
+    </Tree>
   );
 }
 
@@ -50,7 +42,11 @@ interface DirectoryContentsProps {
 
 function DirectoryContents({ node, selectedPath, onSelectFile }: DirectoryContentsProps) {
   return (
-    <Folder element={node.name} value={node.path}>
+    <Folder
+      element={node.name}
+      value={node.path}
+      className="min-h-5 text-xs pointer-coarse:min-h-8"
+    >
       {node.children.map((child) =>
         child.type === "directory" ? (
           <DirectoryContents
@@ -64,10 +60,11 @@ function DirectoryContents({ node, selectedPath, onSelectFile }: DirectoryConten
             key={child.path}
             value={child.path}
             isSelect={selectedPath === child.path}
+            aria-current={selectedPath === child.path || undefined}
             onClick={() => onSelectFile(child)}
-            className="max-w-full text-left"
+            className="min-h-5 whitespace-nowrap text-left text-xs pointer-coarse:min-h-8"
           >
-            <span className="wrap-anywhere">{child.name}</span>
+            {child.name}
           </File>
         ),
       )}
