@@ -4,12 +4,9 @@ import { FaGithub } from "react-icons/fa6";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { trackAttrs } from "@/lib/analytics";
 import { getSponsorUrl, getSponsorUrlLabel, shouldShowLifetimeTotal } from "@/lib/sponsor-utils";
-import { fetchSponsors } from "@/lib/sponsors";
+import type { Sponsor } from "@/lib/types";
 
-export async function SpecialSponsorBanner() {
-  const data = await fetchSponsors();
-  const specialSponsors = data.specialSponsors;
-
+export function SpecialSponsorBanner({ specialSponsors }: { specialSponsors: Sponsor[] }) {
   if (!specialSponsors.length) {
     return null;
   }
