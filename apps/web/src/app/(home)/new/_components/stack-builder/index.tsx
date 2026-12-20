@@ -427,12 +427,17 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                     <p
                       id="project-name-error-mobile"
                       role="alert"
-                      className="flex min-h-16 items-center font-mono text-[11px] text-destructive"
+                      className="col-start-1 row-start-2 flex items-center font-mono text-[11px] text-destructive"
                     >
                       {projectNameError}
                     </p>
                   )}
-                  <div hidden={!!projectNameError} className="space-y-1">
+                  <div
+                    className={cn(
+                      "col-start-1 row-start-2 space-y-1",
+                      projectNameError && "invisible",
+                    )}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em]">
                         CLI Command
