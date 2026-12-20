@@ -43,12 +43,7 @@ export function ActionButtons({
         </p>
         <span aria-hidden="true" className="h-px flex-1 bg-fd-border" />
       </div>
-      <div
-        className={cn(
-          "grid gap-1.5 sm:grid-cols-2",
-          hasSavedStack ? "grid-cols-4 max-sm:[&_svg]:hidden" : "grid-cols-3",
-        )}
-      >
+      <div className="grid grid-cols-4 gap-1.5 max-sm:[&_svg]:hidden sm:grid-cols-2">
         <button
           type="button"
           onClick={onRandom}
@@ -77,17 +72,16 @@ export function ActionButtons({
           <RefreshCw className="h-3 w-3" />
           Reset
         </button>
-        {hasSavedStack && (
-          <button
-            type="button"
-            onClick={onLoad}
-            className={mutedActionClasses}
-            title="Load saved preferences"
-          >
-            <Settings className="h-3 w-3" />
-            Load
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onLoad}
+          disabled={!hasSavedStack}
+          className={cn(mutedActionClasses, "disabled:opacity-50 disabled:sm:hidden")}
+          title={hasSavedStack ? "Load saved preferences" : "Save a stack first"}
+        >
+          <Settings className="h-3 w-3" />
+          Load
+        </button>
       </div>
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 @xs:grid-cols-3">
         <ShareButton stackState={stackState} />

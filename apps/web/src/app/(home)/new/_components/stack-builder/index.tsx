@@ -8,8 +8,15 @@ import {
   FolderTree,
   Terminal,
 } from "lucide-react";
-import { startTransition, useState } from "react";
+import { Activity, startTransition, useState } from "react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -125,11 +132,11 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
               </button>
             </div>
           </div>
-          {mobileTab === "build" && (
+          <Activity mode={mobileTab === "build" ? "visible" : "hidden"}>
             <div className="mt-2">
               <CategoryNav progress={categoryProgress} idPrefix="section-mobile" />
             </div>
-          )}
+          </Activity>
         </div>
 
         <div
@@ -371,16 +378,34 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
           </section>
         </div>
 
-        {mobileTab === "build" && (
+        <Activity mode={mobileTab === "build" ? "visible" : "hidden"}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:hidden">
             <ScrollArea className="h-full overflow-hidden scroll-smooth">
               <main className="p-2 pb-6">
-                <div className="mb-4 space-y-3 rounded-[4px] border p-3">
-                  <label className="flex flex-col">
-                    <span className="mb-1 font-mono text-[11px] text-fd-muted-foreground uppercase tracking-[0.08em]">
-                      Project Name
-                    </span>
+                <div className="mb-4 grid grid-cols-1 gap-3 rounded-[4px] border p-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label
+                        htmlFor="project-name-mobile"
+                        className="font-mono text-[11px] text-fd-muted-foreground uppercase tracking-[0.08em]"
+                      >
+                        Project Name
+                      </label>
+                      {desktopBuildNote && (
+                        <Dialog>
+                          <DialogTrigger className="builder-focus-ring -my-2 flex items-center gap-1.5 py-2 font-mono text-[10px] text-amber-600 uppercase tracking-[0.10em] dark:text-amber-400">
+                            <AlertTriangle className="size-3" aria-hidden="true" />
+                            Desktop Build Note
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogTitle>Desktop Build Note</DialogTitle>
+                            <DialogDescription>{desktopBuildNote}</DialogDescription>
+                          </DialogContent>
+                        </Dialog>
+                      )}
+                    </div>
                     <Input
+                      id="project-name-mobile"
                       type="text"
                       value={stack.projectName || ""}
                       onChange={(event) => {
@@ -389,24 +414,30 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                       aria-invalid={!!projectNameError}
                       aria-describedby={projectNameError ? "project-name-error-mobile" : undefined}
                       className={cn(
-                        "builder-focus-ring w-full border-fd-border px-2.5 py-1.5 font-mono text-[13px] focus:outline-none",
+                        "builder-focus-ring w-full border-fd-border px-2.5 py-1.5 font-mono text-base focus:outline-none",
                         projectNameError
                           ? "border-destructive text-destructive"
                           : "focus:border-primary",
                       )}
                       placeholder="my-better-t-app"
                     />
-                    {projectNameError && (
-                      <p
-                        id="project-name-error-mobile"
-                        className="mt-1 font-mono text-[11px] text-destructive"
-                      >
-                        {projectNameError}
-                      </p>
-                    )}
-                  </label>
+                  </div>
 
-                  <div className="space-y-1">
+                  {projectNameError && (
+                    <p
+                      id="project-name-error-mobile"
+                      role="alert"
+                      className="col-start-1 row-start-2 flex items-center font-mono text-[11px] text-destructive"
+                    >
+                      {projectNameError}
+                    </p>
+                  )}
+                  <div
+                    className={cn(
+                      "col-start-1 row-start-2 space-y-1",
+                      projectNameError && "invisible",
+                    )}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em]">
                         CLI Command
@@ -433,7 +464,7 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                         )}
                         <span
                           className={cn(
-                            "flex items-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.10em]",
+                            "flex min-w-28 items-center justify-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.10em]",
                             copied ? "border-primary text-primary" : "text-fd-muted-foreground",
                           )}
                         >
@@ -471,7 +502,9 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                         <code
                           className={cn(
                             "min-w-0 flex-1",
-                            commandExpanded ? "whitespace-pre-wrap break-words" : "truncate",
+                            commandExpanded
+                              ? "h-40 overflow-y-auto whitespace-pre-wrap break-words"
+                              : "truncate",
                           )}
                         >
                           {commandExpanded ? displayCommand : command}
@@ -479,18 +512,6 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                       </div>
                     </div>
                   </div>
-
-                  {desktopBuildNote && (
-                    <div className="rounded-[4px] border px-2.5 py-2">
-                      <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] text-amber-600 uppercase tracking-[0.10em] dark:text-amber-400">
-                        <AlertTriangle className="h-3 w-3" />
-                        Desktop Build Note
-                      </div>
-                      <p className="font-mono text-[11px] text-fd-muted-foreground leading-[1.55]">
-                        {desktopBuildNote}
-                      </p>
-                    </div>
-                  )}
                 </div>
 
                 {specialSponsors.length > 0 && (
@@ -510,7 +531,7 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
 
             <div className="@container shrink-0 border-t bg-fd-background p-2">{actionButtons}</div>
           </div>
-        )}
+        </Activity>
       </div>
     </TooltipProvider>
   );

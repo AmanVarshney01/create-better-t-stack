@@ -50,11 +50,6 @@ function readRoute(request: Request, pathname: string) {
   }
 
   const [, area, name, ...rest] = pathname.split("/");
-  if (area === "api" && name === "tweet" && rest.length === 1) {
-    return import("@/app/api/tweet/[id]/route").then(({ GET }) =>
-      GET(request, { params: { id: rest[0]! } }),
-    );
-  }
   if (area === "agent-content" && name && !rest.length) {
     return agentContent(request, { params: { slug: name } });
   }

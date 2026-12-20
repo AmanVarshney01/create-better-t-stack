@@ -9,9 +9,8 @@ import { curatedTweets } from "./scripts/curated-tweets";
 export default defineConfig({
   environments: {
     ssr: {
-      // Node cannot load these directly in dev: react-tweet imports CSS modules and
-      // @visx uses extensionless ESM imports.
-      resolve: { noExternal: ["react-tweet", /^@visx\//] },
+      // @visx uses extensionless ESM imports that Node cannot resolve in dev.
+      resolve: { noExternal: [/^@visx\//] },
       build: { minify: true },
       define: {
         // ts-morph loads TypeScript’s CommonJS Node system inside the Worker bundle.
