@@ -5,6 +5,20 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+#pane-tweets .react-tweet-theme {
+  --tweet-bg-color: var(--color-fd-background);
+  --tweet-bg-color-hover: var(--color-fd-background);
+  --tweet-container-margin: 0;
+  --tweet-border: 1px solid var(--color-fd-border);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 360px) {
+  #pane-tweets .react-tweet-theme a[href^="https://x.com/intent/"] {
+    margin-right: 0.5rem;
+  }
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;

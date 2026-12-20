@@ -4,6 +4,8 @@ import { ConvexHttpClient } from "convex/browser";
 import { loadEnv, type Plugin } from "vite";
 import { z } from "zod";
 
+import { fetchRichTweet } from "./tweet-data";
+
 const moduleId = "virtual:curated-tweets";
 
 const embedSchema = z.object({
@@ -20,7 +22,7 @@ async function fetchPost(tweetId: string) {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`oEmbed returned HTTP ${response.status}`);
 
-  // Extract plain text at build time. Never send third-party HTML or scripts to the browser.
+  // Keep a plain-text fallback for visitors who block embeds or disable JavaScript.
   const post = embedSchema.parse(await response.json());
   const $ = load(post.html);
   const body = $("blockquote.twitter-tweet > p").first();
@@ -32,6 +34,7 @@ async function fetchPost(tweetId: string) {
 
   return {
     tweetId,
+    tweet: await fetchRichTweet(tweetId).catch(() => null),
     author: post.author_name,
     handle: new URL(post.author_url).pathname.split("/")[1],
     text,
@@ -49,6 +52,10 @@ async function loadTweets(url: string, warn: (message: string) => void) {
     ...new Set(rows.map(({ tweetId }) => tweetId).filter((id) => /^\d{1,40}$/.test(id))),
   ];
   const results = await Promise.allSettled(ids.map(fetchPost));
+  const missing = results.filter(
+    (r) => r.status === "fulfilled" && r.value && !r.value.tweet,
+  ).length;
+  if (missing) warn(`Using X embeds for ${missing} posts without rich data.`);
   const failed = results.filter((result) => result.status === "rejected").length;
   if (failed) warn(`Could not fetch ${failed} of ${ids.length} curated posts from X oEmbed.`);
   return results.flatMap((result) =>
