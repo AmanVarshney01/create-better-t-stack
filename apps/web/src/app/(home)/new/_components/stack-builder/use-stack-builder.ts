@@ -125,25 +125,19 @@ function isTechSelected(stack: StackState, category: keyof typeof TECH_OPTIONS, 
 }
 
 function showCompatibilityChanges(changes: CompatibilityAnalysis["changes"]) {
-  if (changes.length > 0) {
-    track("builder_compat_adjust", {
-      count: changes.length,
-      message: changes.map((change) => change.message).join(" | "),
-    });
-  }
-
-  if (changes.length === 1) {
-    toast.info(changes[0].message, { duration: 4000 });
-    return;
-  }
-
-  if (changes.length > 1) {
-    const message = `${changes.length} compatibility adjustments made:\n${changes
-      .map((change) => `• ${change.message}`)
-      .join("\n")}`;
-
-    toast.info(message, { duration: 5000 });
-  }
+  if (!changes.length) return;
+  const messages = changes.map((change) => change.message);
+  track("builder_compat_adjust", { count: changes.length, message: messages.join(" | ") });
+  const message =
+    changes.length === 1
+      ? messages[0]
+      : `${changes.length} compatibility adjustments made:\n• ${messages.join("\n• ")}`;
+  toast.info(message, {
+    id: "builder-compatibility",
+    className: "max-sm:items-start!",
+    duration: changes.length === 1 ? 4000 : 5000,
+    position: window.matchMedia("(width < 40rem)").matches ? "top-center" : undefined,
+  });
 }
 
 export function useStackBuilder() {

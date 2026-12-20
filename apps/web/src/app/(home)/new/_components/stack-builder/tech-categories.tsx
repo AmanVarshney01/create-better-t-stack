@@ -1,5 +1,12 @@
 import { CheckCircle2, InfoIcon, Terminal } from "lucide-react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { StackState } from "@/lib/constant";
 import { TECH_OPTIONS } from "@/lib/constant";
@@ -102,6 +109,7 @@ export function TechCategories({
                   categoryKey as TechCategory,
                   tech.id,
                 );
+                const mobileReason = !isDesktop && isDisabled && disabledReason;
 
                 const card = (
                   <button
@@ -130,7 +138,7 @@ export function TechCategories({
                         <div
                           className={cn(
                             "flex items-center justify-between gap-2",
-                            tech.default && !isSelected && "pr-14",
+                            (!isDesktop || (tech.default && !isSelected)) && "pr-14",
                           )}
                         >
                           <div className="flex min-w-0 items-center">
@@ -161,14 +169,17 @@ export function TechCategories({
                           {isSelected && (
                             <CheckCircle2
                               aria-hidden="true"
-                              className="h-3.5 w-3.5 shrink-0 text-primary"
+                              className={cn(
+                                "h-3.5 w-3.5 shrink-0 text-primary",
+                                !isDesktop && "absolute right-3",
+                              )}
                             />
                           )}
                         </div>
                         <p className="mt-0.5 font-mono text-[11px] text-fd-muted-foreground leading-[1.5]">
                           {tech.description}
                         </p>
-                        {isDesktop ? (
+                        {isDesktop && (
                           <div className="mt-2 min-h-7">
                             {isDisabled && disabledReason ? (
                               <p className="py-1 font-mono text-[10px] text-destructive/90 leading-tight">
@@ -178,17 +189,10 @@ export function TechCategories({
                               <div aria-hidden className="h-7" />
                             )}
                           </div>
-                        ) : (
-                          isDisabled &&
-                          disabledReason && (
-                            <p className="mt-2 py-1 font-mono text-[10px] text-destructive/90 leading-tight">
-                              {disabledReason}
-                            </p>
-                          )
                         )}
                       </div>
                     </div>
-                    {tech.default && !isSelected && (
+                    {tech.default && !isSelected && !mobileReason && (
                       <span className="absolute top-2 right-2 ml-2 shrink-0 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em]">
                         Default
                       </span>
@@ -208,8 +212,23 @@ export function TechCategories({
                 }
 
                 return (
-                  <div key={`${mode}-${categoryKey}-${tech.id}`} className="h-full">
+                  <div key={`${mode}-${categoryKey}-${tech.id}`} className="relative h-full">
                     {card}
+                    {mobileReason && (
+                      <Dialog>
+                        <DialogTrigger
+                          aria-label={`Why is ${tech.name} unavailable?`}
+                          className="builder-focus-ring absolute inset-0 flex items-start justify-end gap-1 rounded-[4px] p-3 font-mono text-[10px] text-fd-muted-foreground uppercase"
+                        >
+                          <InfoIcon className="size-3.5" aria-hidden="true" />
+                          Why?
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogTitle>{tech.name} is unavailable</DialogTitle>
+                          <DialogDescription>{mobileReason}</DialogDescription>
+                        </DialogContent>
+                      </Dialog>
+                    )}
                   </div>
                 );
               })}
