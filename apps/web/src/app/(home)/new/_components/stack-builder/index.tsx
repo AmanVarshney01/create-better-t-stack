@@ -497,7 +497,9 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
                         <code
                           className={cn(
                             "min-w-0 flex-1",
-                            commandExpanded ? "whitespace-pre-wrap break-words" : "truncate",
+                            commandExpanded
+                              ? "h-40 overflow-y-auto whitespace-pre-wrap break-words"
+                              : "truncate",
                           )}
                         >
                           {commandExpanded ? displayCommand : command}

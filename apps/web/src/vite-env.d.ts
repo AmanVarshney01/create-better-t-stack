@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
 declare module "virtual:curated-tweets" {
-  const tweets: Record<string, import("react-tweet/api").Tweet>;
+  const tweets: import("../scripts/curated-tweets").CuratedTweet[];
   export default tweets;
 }

@@ -1,24 +1,8 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { TwitterComponents } from "react-tweet";
 
 import { track } from "@/lib/analytics";
-
-export const components: TwitterComponents = {
-  AvatarImg: (props) => {
-    if (!props.src) {
-      return <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted" />;
-    }
-    return <img {...props} alt={props.alt || "User avatar"} />;
-  },
-  MediaImg: (props) => {
-    if (!props.src) {
-      return <div className="flex h-32 w-full items-center justify-center bg-muted" />;
-    }
-    return <img {...props} alt={props.alt || "Media content"} />;
-  },
-};
 
 export function Deferred({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
