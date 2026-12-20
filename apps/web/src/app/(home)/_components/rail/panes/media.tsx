@@ -57,6 +57,7 @@ export function VideoCard({
           <iframe
             src={`https://www.youtube.com/embed/${video.embedId}?autoplay=1`}
             title={video.title}
+            referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 h-full w-full"
