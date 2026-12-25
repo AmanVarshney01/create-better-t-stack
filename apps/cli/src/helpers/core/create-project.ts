@@ -27,7 +27,6 @@ import { cliLog } from "../../utils/terminal-output";
 import { setupAddons } from "../addons/addons-setup";
 import { inspectEvlogWorker } from "../addons/evlog-setup";
 import { setupDatabase } from "../core/db-setup";
-import { findPostgresConflict } from "../database-providers/docker-compose-setup";
 import { initializeGit } from "./git";
 import { installDependencies } from "./install-dependencies";
 import { displayPostInstallInstructions } from "./post-installation";
@@ -99,13 +98,6 @@ export async function createProject(
         ),
       ),
     );
-
-    const postgresConflict = await findPostgresConflict(tree);
-    if (postgresConflict) {
-      return Result.err(
-        new ProjectCreationError({ phase: "database-setup", message: postgresConflict }),
-      );
-    }
 
     yield* Result.await(
       writeTree(tree, projectDir).then((result) =>

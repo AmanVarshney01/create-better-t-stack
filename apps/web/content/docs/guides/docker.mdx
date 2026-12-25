@@ -115,7 +115,9 @@ Database services use `postgres:19`, `mysql:9.7` (the current MySQL LTS), and `m
 
 ### Upgrading an existing PostgreSQL volume
 
-New projects use PostgreSQL 19. Changing the Compose image tag alone does not upgrade a PostgreSQL 18 volume. The CLI stops a merge if it cannot verify the image version, the major versions differ, or the Compose project name, PostgreSQL mounts or volume definitions differ. In that case, generate into a separate directory and merge the app changes manually. Keep the volume mapping you verified.
+New projects use PostgreSQL 19. Changing the Compose image tag alone does not upgrade an existing database.
+
+**Before regenerating a project**, use `--directory-conflict increment` to scaffold into a separate directory. The `merge` option replaces conflicting generated files, including `docker-compose.yml`. Compare the files and keep your existing image, volume mappings and `PGDATA` until you migrate. The [official PostgreSQL image](https://hub.docker.com/_/postgres) uses a version-specific data directory starting with PostgreSQL 18.
 
 1. **Pause writes before the final dump.** Stop all applications, workers and scheduled jobs that write to PostgreSQL 18. Let in-flight transactions finish. Keep the database running and writers paused through verification. [A dump captures a snapshot](https://www.postgresql.org/docs/19/backup-dump.html) and will miss later commits.
 2. Back up PostgreSQL 18 with `pg_dump` or `pg_dumpall`. Restore into a **new** PostgreSQL 19 volume. Keep the original volume intact.

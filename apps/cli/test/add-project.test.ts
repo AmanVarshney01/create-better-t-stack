@@ -220,6 +220,36 @@ describe("adding to an existing project", () => {
     });
   });
 
+  test("rejects a linked bts.jsonc before writing any addon files", async () => {
+    const projectDir = await createProject("add-linked-config");
+    const file = join(projectDir, "bts.jsonc");
+    const target = join(SMOKE_DIR, "external-config.jsonc");
+    await fs.move(file, target);
+    await fs.symlink(target, file, "file");
+    const original = await fs.readFile(target);
+    const before = await snapshot(projectDir);
+    const result = await add({ projectDir, addons: ["biome"], install: false });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("bts.jsonc");
+    expect(await snapshot(projectDir)).toEqual(before);
+    expect(await fs.readFile(target)).toEqual(original);
+  });
+
+  test.skipIf(process.platform === "win32")(
+    "preserves group write access when adding evlog",
+    async () => {
+      const projectDir = await createWorkerProject("evlog-file-modes");
+      const files = [
+        join(projectDir, "bts.jsonc"),
+        join(projectDir, "apps/web/src/routes/api/ai/$.ts"),
+      ];
+      for (const file of files) await fs.chmod(file, 0o664);
+      const result = await add({ projectDir, addons: ["evlog"], install: false });
+      expect(result.success).toBe(true);
+      for (const file of files) expect((await fs.stat(file)).mode & 0o777).toBe(0o664);
+    },
+  );
+
   for (const content of ['{"addons": ["biome"]', '{"addons":"biome"}']) {
     test(`rejects corrupt project config ${content} without writing files`, async () => {
       const projectDir = await createProject(`add-corrupt-${content.length}`);

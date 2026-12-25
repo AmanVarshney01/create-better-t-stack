@@ -8,7 +8,9 @@ export async function replaceProjectFile(target: string, content: string) {
   const temp = await fs.mkdtemp(path.join(path.dirname(target), ".bts-"));
   try {
     const staged = path.join(temp, path.basename(target));
-    await fs.writeFile(staged, content, { mode: stat.mode, flag: "wx" });
+    await fs.writeFile(staged, content, { flag: "wx" });
+    // Creation applies the process umask. Restore the original permissions before rename.
+    await fs.chmod(staged, stat.mode & 0o777);
     await fs.rename(staged, target);
   } finally {
     await fs.rm(temp, { recursive: true, force: true });

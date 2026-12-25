@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import path from "node:path";
 
 import fs from "fs-extra";
-import yaml from "yaml";
 
 import { create, DirectoryConflictError } from "../src/index";
 import { SMOKE_DIR } from "./setup";
@@ -129,77 +128,6 @@ describe("Directory conflicts", () => {
     expect(await fs.pathExists(sentinelPath)).toBe(false);
     expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(true);
   });
-
-  for (const serverDeploy of ["none", "docker"] as const) {
-    it(`blocks a PostgreSQL major upgrade before merging Compose with serverDeploy=${serverDeploy}`, async () => {
-      const projectPath = path.join(TEST_ROOT, "postgres-merge");
-      const compose = path.join(
-        projectPath,
-        serverDeploy === "docker" ? "" : "packages/db",
-        "docker-compose.yml",
-      );
-      const merge = () =>
-        create(projectPath, {
-          frontend: ["tanstack-router"],
-          backend: "hono",
-          runtime: "bun",
-          database: "postgres",
-          dbSetup: "docker",
-          orm: "drizzle",
-          api: "orpc",
-          auth: "none",
-          payments: "none",
-          webDeploy: "none",
-          serverDeploy,
-          addons: [],
-          examples: [],
-          packageManager: "bun",
-          git: false,
-          install: false,
-          directoryConflict: "merge",
-        });
-      for (const [image, reason] of [
-        ["postgres:18.3-alpine", "PostgreSQL 18"],
-        ["postgres:${PG_MAJOR:-18}", "Cannot verify"],
-        ["postgres:latest", "Cannot verify"],
-      ] as const) {
-        const existing = yaml.stringify({ services: { postgres: { image } } });
-        await fs.outputFile(compose, existing);
-        const result = await merge();
-        if (result.isOk()) throw new Error("Expected migration warning");
-        expect(result.error.message).toContain(reason);
-        expect(await fs.readFile(compose, "utf8")).toBe(existing);
-        expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(false);
-      }
-      await fs.remove(compose);
-      const fresh = await merge();
-      if (fresh.isErr()) throw fresh.error;
-      const retry = await merge();
-      if (retry.isErr()) throw retry.error;
-
-      const original = await fs.readFile(compose, "utf8");
-      const metadata = await fs.readFile(path.join(projectPath, "bts.jsonc"));
-      for (const change of ["mount", "volume-name", "project"]) {
-        const migrated = yaml.parseDocument(original);
-        const volume = Object.keys(migrated.toJS().volumes)[0];
-        if (change === "mount") {
-          migrated.setIn(["services", "postgres", "volumes"], ["restored:/var/lib/postgresql"]);
-          migrated.setIn(["volumes", "restored"], null);
-        } else if (change === "volume-name") {
-          migrated.setIn(["volumes", volume], { name: "verified-restore", external: true });
-        } else {
-          migrated.set("name", "restored");
-        }
-        const content = migrated.toString();
-        await fs.writeFile(compose, content);
-        const blocked = await merge();
-        if (blocked.isOk()) throw new Error("Expected volume conflict");
-        expect(blocked.error.message).toContain("volume configuration");
-        expect(await fs.readFile(compose, "utf8")).toBe(content);
-        expect(await fs.readFile(path.join(projectPath, "bts.jsonc"))).toEqual(metadata);
-      }
-    });
-  }
 
   it("merges into a non-empty directory while preserving unrelated files", async () => {
     const projectPath = path.join(TEST_ROOT, "merge-project");

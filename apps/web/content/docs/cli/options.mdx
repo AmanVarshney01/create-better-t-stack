@@ -120,7 +120,7 @@ create-better-t-stack --no-render-title
 
 How to handle existing, non-empty target directories:
 
-- `merge`: Keep unrelated files and replace conflicting generated files
+- `merge`: Keep unrelated files and replace conflicting generated files, including [Docker Compose files](/docs/guides/docker#upgrading-an-existing-postgresql-volume)
 - `overwrite`: Permanently clear the directory before scaffolding
 - `increment`: Create a suffixed directory (e.g., `my-app-1`)
 - `error`: Fail instead of prompting

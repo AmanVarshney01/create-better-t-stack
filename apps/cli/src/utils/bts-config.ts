@@ -19,8 +19,11 @@ function parseBtsConfig(content: string): BetterTStackConfig {
 
 export async function readBtsConfig(projectDir: string): Promise<BetterTStackConfig | null> {
   const result = await Result.tryPromise({
-    try: async () =>
-      parseBtsConfig(await fs.readFile(path.join(projectDir, BTS_CONFIG_FILE), "utf8")),
+    try: async () => {
+      const file = path.join(projectDir, BTS_CONFIG_FILE);
+      if (!(await fs.lstat(file)).isFile()) return null;
+      return parseBtsConfig(await fs.readFile(file, "utf8"));
+    },
     catch: () => null,
   });
   return result.isOk() ? result.value : null;
