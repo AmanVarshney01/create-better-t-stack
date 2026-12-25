@@ -1,11 +1,13 @@
 import path from "node:path";
 
+import { assertSafeWritePath } from "@better-t-stack/template-generator/fs-writer";
 import { Result } from "better-result";
 import fs from "fs-extra";
 import { ts } from "ts-morph";
 
 import type { Backend, Frontend, ProjectConfig } from "../../types";
 import { AddonSetupError } from "../../utils/errors";
+import { formatCode } from "../../utils/file-formatter";
 
 type EvlogBackend = Extract<Backend, "hono" | "express" | "fastify" | "elysia">;
 type EvlogWebFrontend = Extract<Frontend, "next" | "nuxt" | "svelte" | "tanstack-start" | "astro">;
@@ -1208,30 +1210,53 @@ export const { handle, handleError } = ${getSvelteEvlogHooksCall(fsDrain, axiom)
   }
 }
 
-export async function findEvlogConflict(config: ProjectConfig): Promise<string | undefined> {
-  if (
-    !config.addons.some((addon) => addon === "evlog" || addon === "axiom") ||
-    !config.frontend.includes("tanstack-start") ||
-    config.webDeploy !== "cloudflare"
-  )
-    return;
+const workerAiRoute = "apps/web/src/routes/api/ai/$.ts";
 
-  for (const { file, content } of getTanstackWorkerFiles(config)) {
-    if ((await workerFileStatus(path.join(config.projectDir, file), content)) === "conflict") {
-      return `Cannot set up evlog without replacing ${file}. Move it aside before retrying, then merge your changes into the generated file.`;
-    }
-  }
+export function usesEvlogWorker(config: ProjectConfig) {
+  return (
+    config.webDeploy === "cloudflare" &&
+    config.frontend.includes("tanstack-start") &&
+    config.addons.some((addon) => addon === "evlog" || addon === "axiom")
+  );
 }
 
-async function workerFileStatus(file: string, content: string) {
+export async function inspectEvlogWorker(config: ProjectConfig) {
+  if (!usesEvlogWorker(config)) return { missing: false };
+
+  let missing = false;
+  for (const { file, content } of getTanstackWorkerFiles(config)) {
+    const status = await workerFileStatus(config.projectDir, file, content);
+    if (status === "conflict") {
+      return {
+        missing,
+        conflict: `Cannot set up evlog without replacing ${file}. Move it aside before retrying, then merge your changes into the generated file.`,
+      };
+    }
+    if (status === "missing") missing = true;
+  }
+  if (config.backend === "self" && config.examples.includes("ai")) {
+    const safe = await Result.tryPromise({
+      try: () =>
+        assertSafeWritePath(config.projectDir, path.join(config.projectDir, workerAiRoute)),
+      catch: (cause) => String(cause),
+    });
+    if (safe.isErr()) return { missing, conflict: safe.error };
+  }
+  return { missing };
+}
+
+async function workerFileStatus(projectDir: string, file: string, content: string) {
+  const target = path.join(projectDir, file);
   const existing = await Result.tryPromise({
     try: async () => {
-      const entry = await fs.lstat(file);
-      return (
-        entry.isFile() &&
-        entry.size === Buffer.byteLength(content) &&
-        (await fs.readFile(file, "utf8")) === content
-      );
+      await assertSafeWritePath(projectDir, target);
+      const entry = await fs.lstat(target);
+      if (!entry.isFile()) return false;
+      const current = await fs.readFile(target, "utf8");
+      if (current === content) return true;
+      // create formats imports after setup. Never rewrite a matching file on retry.
+      const formatted = await formatCode(file, content);
+      return formatted !== null && formatted === (await formatCode(file, current));
     },
     catch: (cause) => cause as NodeJS.ErrnoException,
   });
@@ -1292,11 +1317,15 @@ async function setupTanstackStartEvlog(config: ProjectConfig, serviceName: strin
     for (const { file, content } of getTanstackWorkerFiles(config)) {
       const target = path.join(config.projectDir, file);
       // Resume interrupted adds, but never overwrite a file created after preflight.
-      if ((await workerFileStatus(target, content)) === "unchanged") continue;
+      const status = await workerFileStatus(config.projectDir, file, content);
+      if (status === "unchanged") continue;
+      if (status === "conflict") throw new Error(`Refusing to replace ${file}`);
       await fs.outputFile(target, content, { flag: "wx" });
     }
     if (config.backend === "self" && config.examples.includes("ai")) {
-      await updateFileIfExists(path.join(webDir, "src/routes/api/ai/$.ts"), (content) =>
+      const route = path.join(config.projectDir, workerAiRoute);
+      await assertSafeWritePath(config.projectDir, route);
+      await updateFileIfExists(route, (content) =>
         addAiSdkEvlogTelemetry(
           addNamedImport(content, "@/lib/evlog", ["useLogger"]),
           "useLogger()",

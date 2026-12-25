@@ -38,7 +38,7 @@ import {
 import { renderTitle } from "../../utils/render-title";
 import { checkLocalRequirements } from "../../utils/requirements";
 import { setupAddons } from "../addons/addons-setup";
-import { findEvlogConflict } from "../addons/evlog-setup";
+import { inspectEvlogWorker } from "../addons/evlog-setup";
 import { detectProjectConfig } from "./detect-project-config";
 import { installDependencies } from "./install-dependencies";
 
@@ -401,10 +401,21 @@ async function addHandlerInternal(
   let addonsToAdd: Addons[];
 
   if (input.addons && input.addons.length > 0) {
-    // Filter out 'none' and already installed addons
     addonsToAdd = input.addons.filter(
       (addon) => addon !== "none" && !existingConfig.addons.includes(addon),
     );
+    // create writes bts.jsonc before addon setup, so a failed Worker install can
+    // leave evlog selected without its entry or logger.
+    if (input.addons.includes("evlog") && existingConfig.addons.includes("evlog")) {
+      const worker = await inspectEvlogWorker({
+        ...existingConfig,
+        relativePath: ".",
+        install: false,
+        git: false,
+      });
+      if (worker.conflict) return Result.err(new CLIError({ message: worker.conflict }));
+      if (worker.missing) addonsToAdd.push("evlog");
+    }
 
     if (addonsToAdd.length === 0 && !input.package) {
       if (!isSilent()) {
@@ -468,7 +479,7 @@ async function addHandlerInternal(
   }
 
   // Build config for addon setup
-  const updatedAddons = [...existingConfig.addons, ...addonsToAdd];
+  const updatedAddons = [...new Set([...existingConfig.addons, ...addonsToAdd])];
   const addonsValidationResult = validateAddonsAgainstConfig(updatedAddons, existingConfig);
   if (addonsValidationResult.isErr()) {
     return Result.err(new CLIError({ message: addonsValidationResult.error.message }));
@@ -511,7 +522,7 @@ async function addHandlerInternal(
   };
 
   if (addonsToAdd.length > 0) {
-    const conflict = await findEvlogConflict(config);
+    const { conflict } = await inspectEvlogWorker(config);
     if (conflict) return Result.err(new CLIError({ message: conflict }));
 
     const requirementsResult = await checkLocalRequirements(updatedConfig);

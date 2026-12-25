@@ -129,6 +129,49 @@ describe("Directory conflicts", () => {
     expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(true);
   });
 
+  for (const serverDeploy of ["none", "docker"] as const) {
+    it(`blocks a PostgreSQL major upgrade before merging Compose with serverDeploy=${serverDeploy}`, async () => {
+      const projectPath = path.join(TEST_ROOT, "postgres-merge");
+      const compose = path.join(
+        projectPath,
+        serverDeploy === "docker" ? "" : "packages/db",
+        "docker-compose.yml",
+      );
+      const existing = 'services:\n  postgres:\n    image: "postgres:18.3-alpine"\n';
+      await fs.outputFile(compose, existing);
+      const merge = () =>
+        create(projectPath, {
+          frontend: ["tanstack-router"],
+          backend: "hono",
+          runtime: "bun",
+          database: "postgres",
+          dbSetup: "docker",
+          orm: "drizzle",
+          api: "orpc",
+          auth: "none",
+          payments: "none",
+          webDeploy: "none",
+          serverDeploy,
+          addons: [],
+          examples: [],
+          packageManager: "bun",
+          git: false,
+          install: false,
+          directoryConflict: "merge",
+        });
+      const result = await merge();
+      if (result.isOk()) throw new Error("Expected migration warning");
+      expect(result.error.message).toContain("PostgreSQL 18");
+      expect(await fs.readFile(compose, "utf8")).toBe(existing);
+      expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(false);
+      await fs.remove(compose);
+      const fresh = await merge();
+      if (fresh.isErr()) throw fresh.error;
+      const retry = await merge();
+      if (retry.isErr()) throw retry.error;
+    });
+  }
+
   it("merges into a non-empty directory while preserving unrelated files", async () => {
     const projectPath = path.join(TEST_ROOT, "merge-project");
     const sentinelPath = path.join(projectPath, "keep-me.txt");

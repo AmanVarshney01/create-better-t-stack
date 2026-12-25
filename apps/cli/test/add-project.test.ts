@@ -264,7 +264,7 @@ describe("adding to an existing project", () => {
     expect(await fs.pathExists(join(SMOKE_DIR, "escaped"))).toBe(false);
   });
 
-  async function createWorkerProject(name: string) {
+  async function createWorkerProject(name: string, evlog = false) {
     const projectDir = join(SMOKE_DIR, name);
     const result = await create(projectDir, {
       frontend: ["tanstack-start"],
@@ -275,7 +275,8 @@ describe("adding to an existing project", () => {
       auth: "none",
       api: "none",
       payments: "none",
-      addons: [],
+      addons: evlog ? ["evlog"] : [],
+      directoryConflict: "merge",
       examples: ["ai"],
       dbSetup: "none",
       webDeploy: "cloudflare",
@@ -299,6 +300,54 @@ describe("adding to an existing project", () => {
       expect(await snapshot(projectDir)).toEqual(before);
     });
   }
+
+  for (const dir of ["src", "src/lib", "src/routes/api/ai"]) {
+    test(`rejects a linked Cloudflare ${dir} before adding evlog`, async () => {
+      const projectDir = await createWorkerProject(`worker-link-${basename(dir)}`);
+      const target = join(projectDir, "apps/web", dir);
+      const outside = `${projectDir}-outside`;
+      await fs.ensureDir(target);
+      await fs.move(target, outside);
+      await fs.symlink(outside, target, "dir");
+      const before = await snapshot(outside);
+      const config = await fs.readFile(join(projectDir, "bts.jsonc"));
+      const added = await add({ projectDir, addons: ["evlog"], install: false });
+      expect(added.success).toBe(false);
+      expect(await snapshot(outside)).toEqual(before);
+      expect(await fs.readFile(join(projectDir, "bts.jsonc"))).toEqual(config);
+      expect(await fs.pathExists(join(projectDir, "apps/web/src/server.ts"))).toBe(false);
+    });
+  }
+
+  test("accepts a formatted Worker on merge and refuses later custom edits", async () => {
+    const name = "worker-merge";
+    const projectDir = await createWorkerProject(name, true);
+    const server = join(projectDir, "apps/web/src/server.ts");
+    const formatted = await fs.readFile(server, "utf8");
+    await createWorkerProject(name, true);
+    expect(await fs.readFile(server, "utf8")).toBe(formatted);
+    await fs.appendFile(server, "export const custom = true;\n");
+    const before = await snapshot(projectDir);
+    await expect(createWorkerProject(name, true)).rejects.toThrow("src/server.ts");
+    expect(await snapshot(projectDir)).toEqual(before);
+  });
+
+  test("repairs an incomplete Worker even when create already recorded evlog", async () => {
+    const projectDir = await createWorkerProject("worker-repair", true);
+    for (const file of ["src/server.ts", "src/lib/evlog.ts"]) {
+      const missing = join(projectDir, "apps/web", file);
+      await fs.remove(missing);
+      const result = await add({ projectDir, addons: ["evlog"], install: false });
+      expect(result.success).toBe(true);
+      expect(await fs.pathExists(missing)).toBe(true);
+      expect(parse(await fs.readFile(join(projectDir, "bts.jsonc"), "utf8")).addons).toEqual([
+        "evlog",
+      ]);
+    }
+    const complete = await snapshot(projectDir);
+    expect((await add({ projectDir, addons: ["evlog"], install: false })).success).toBe(true);
+    expect(await snapshot(projectDir)).toEqual(complete);
+  });
 
   test("resumes an interrupted evlog add without duplicating Worker or AI route changes", async () => {
     const projectDir = await createWorkerProject("evlog-retry");

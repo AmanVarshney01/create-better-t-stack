@@ -115,7 +115,7 @@ Database services use `postgres:19`, `mysql:9.7` (the current MySQL LTS), and `m
 
 ### Upgrading an existing PostgreSQL volume
 
-New projects use PostgreSQL 19. If you merge a new scaffold into a project with a PostgreSQL 18 volume, keep the Compose image on `postgres:18` until you migrate the data. Changing the image tag alone does not upgrade a database.
+New projects use PostgreSQL 19. The CLI stops a merge before replacing a generated `postgres:18` Compose service with `postgres:19`. Keep the old image until you migrate the data. Changing the image tag alone does not upgrade a database.
 
 Back up the running PostgreSQL 18 database with `pg_dump` or `pg_dumpall`. Restore the backup into a **new** PostgreSQL 19 volume and verify the data before switching your app over. Keep the original volume until you have verified the migration. See the [PostgreSQL major upgrade guide](https://www.postgresql.org/docs/19/upgrading.html) for the full procedure and the `pg_upgrade` option.
 
