@@ -24,7 +24,7 @@ import {
 type SupabaseSetupResult = Result<void, DatabaseSetupError | UserCancelledError>;
 
 // Keep automatic setup and the printed manual commands on the same stable release.
-export const SUPABASE_CLI_PACKAGE = "supabase@3.6.0";
+export const SUPABASE_CLI_PACKAGE = "supabase@3.8.0";
 const supabaseEnv = { SUPABASE_EXPERIMENTAL_STACK: "0" };
 const statusSchema = z.object({
   DB_URL: z.url().refine((value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol)),
