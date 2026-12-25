@@ -21,7 +21,7 @@
     },
     "apps/cli": {
       "name": "create-better-t-stack",
-      "version": "3.49.7",
+      "version": "3.49.8",
       "bin": {
         "create-better-t-stack": "dist/cli.mjs",
       },
@@ -163,19 +163,19 @@
     },
     "packages/create-bts": {
       "name": "create-bts",
-      "version": "3.49.7",
+      "version": "3.49.8",
       "bin": {
         "create-bts": "cli.js",
       },
       "dependencies": {
-        "create-better-t-stack": "^3.49.7",
+        "create-better-t-stack": "^3.49.8",
       },
     },
     "packages/template-generator": {
       "name": "@better-t-stack/template-generator",
-      "version": "3.49.7",
+      "version": "3.49.8",
       "dependencies": {
-        "@better-t-stack/types": "^3.49.7",
+        "@better-t-stack/types": "^3.49.8",
         "better-result": "^3.0.1",
         "handlebars": "^4.7.10",
         "memfs": "^4.80.1",
@@ -196,7 +196,7 @@
     },
     "packages/types": {
       "name": "@better-t-stack/types",
-      "version": "3.49.7",
+      "version": "3.49.8",
       "dependencies": {
         "zod": "^4.6.7",
       },
