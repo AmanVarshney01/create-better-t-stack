@@ -19,9 +19,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 {{/if}}
 
 {{#if (includes examples "ai")}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{> aiImports}}
 {{/if}}
 
 {{#if (eq auth "better-auth")}}
@@ -183,25 +181,14 @@ fastify.register(fastifyTRPCPlugin, {
 {{/if}}
 
 {{#if (includes examples "ai")}}
-interface AiRequestBody {
-	id?: string;
-	messages: UIMessage[];
-}
-
-fastify.post('{{apiPrefix webDeploy serverDeploy}}/ai', async function (request) {
-	const { messages } = request.body as AiRequestBody;
-	const model = wrapLanguageModel({
-		model: google('gemini-2.5-flash'),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(messages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+fastify.post<{ Body: { messages: UIMessage[] } }>("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request, reply) {
+  const { messages } = request.body;
+  const controller = new AbortController();
+  // The request body can close while the response is still streaming.
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) controller.abort();
+  });
+  {{> aiStream signal="controller.signal"}}
 });
 {{/if}}
 

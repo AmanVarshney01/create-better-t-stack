@@ -6,6 +6,7 @@ import { Result } from "better-result";
 import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 
 import { CLIError } from "./errors";
+import { replaceProjectFile } from "./replace-project-file";
 
 const BTS_CONFIG_FILE = "bts.jsonc";
 
@@ -18,8 +19,11 @@ function parseBtsConfig(content: string): BetterTStackConfig {
 
 export async function readBtsConfig(projectDir: string): Promise<BetterTStackConfig | null> {
   const result = await Result.tryPromise({
-    try: async () =>
-      parseBtsConfig(await fs.readFile(path.join(projectDir, BTS_CONFIG_FILE), "utf8")),
+    try: async () => {
+      const file = path.join(projectDir, BTS_CONFIG_FILE);
+      if (!(await fs.lstat(file)).isFile()) return null;
+      return parseBtsConfig(await fs.readFile(file, "utf8"));
+    },
     catch: () => null,
   });
   return result.isOk() ? result.value : null;
@@ -45,7 +49,7 @@ export async function updateBtsConfig(
           modify(content, [key], value, { formattingOptions: { tabSize: 2 } }),
         );
       }
-      await fs.writeFile(configPath, content, "utf8");
+      await replaceProjectFile(configPath, content);
     },
     catch: (cause) =>
       new CLIError({

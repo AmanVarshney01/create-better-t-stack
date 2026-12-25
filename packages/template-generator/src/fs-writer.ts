@@ -134,7 +134,7 @@ async function copyBinaryFile(templatePath: string, destPath: string): Promise<v
   await fs.copyFile(sourcePath, destPath);
 }
 
-async function assertSafeWritePath(baseDir: string, destinationPath: string): Promise<void> {
+export async function assertSafeWritePath(baseDir: string, destinationPath: string): Promise<void> {
   const resolvedBase = path.resolve(baseDir);
   const resolvedDestination = path.resolve(destinationPath);
   const relativeDestination = path.relative(resolvedBase, resolvedDestination);

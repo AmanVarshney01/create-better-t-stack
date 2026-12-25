@@ -38,6 +38,7 @@ import {
 import { renderTitle } from "../../utils/render-title";
 import { checkLocalRequirements } from "../../utils/requirements";
 import { setupAddons } from "../addons/addons-setup";
+import { inspectEvlogWorker } from "../addons/evlog-setup";
 import { detectProjectConfig } from "./detect-project-config";
 import { installDependencies } from "./install-dependencies";
 
@@ -387,7 +388,7 @@ async function addHandlerInternal(
   if (!existingConfig) {
     return Result.err(
       new CLIError({
-        message: `No Better-T-Stack project found in "${projectDir}". Make sure bts.jsonc exists.`,
+        message: `No Better-T-Stack project found in "${projectDir}". Make sure bts.jsonc is a valid regular file. Symbolic links are unsupported.`,
       }),
     );
   }
@@ -399,11 +400,25 @@ async function addHandlerInternal(
   // Determine which addons to add
   let addonsToAdd: Addons[];
 
+  // create records evlog before setup. Both explicit and interactive add can
+  // resume an incomplete Worker without adding evlog twice to bts.jsonc.
+  let installed = existingConfig.addons;
+  const interactive = !input.addons?.length && !input.package && !isSilent();
+  if (installed.includes("evlog") && (interactive || input.addons?.includes("evlog"))) {
+    const worker = await inspectEvlogWorker({
+      ...existingConfig,
+      relativePath: ".",
+      install: false,
+      git: false,
+    });
+    if (worker.conflict && !interactive)
+      return Result.err(new CLIError({ message: worker.conflict }));
+    if (worker.missing && !worker.conflict)
+      installed = installed.filter((addon) => addon !== "evlog");
+  }
+
   if (input.addons && input.addons.length > 0) {
-    // Filter out 'none' and already installed addons
-    addonsToAdd = input.addons.filter(
-      (addon) => addon !== "none" && !existingConfig.addons.includes(addon),
-    );
+    addonsToAdd = input.addons.filter((addon) => addon !== "none" && !installed.includes(addon));
 
     if (addonsToAdd.length === 0 && !input.package) {
       if (!isSilent()) {
@@ -427,7 +442,7 @@ async function addHandlerInternal(
   } else {
     // Interactive mode - prompt user to select addons
     const promptResult = await Result.tryPromise({
-      try: () => getAddonsToAdd(existingConfig),
+      try: () => getAddonsToAdd({ ...existingConfig, addons: installed }),
       catch: (cause: unknown) => {
         if (UserCancelledError.is(cause)) return cause;
         return new CLIError({
@@ -467,7 +482,7 @@ async function addHandlerInternal(
   }
 
   // Build config for addon setup
-  const updatedAddons = [...existingConfig.addons, ...addonsToAdd];
+  const updatedAddons = [...new Set([...existingConfig.addons, ...addonsToAdd])];
   const addonsValidationResult = validateAddonsAgainstConfig(updatedAddons, existingConfig);
   if (addonsValidationResult.isErr()) {
     return Result.err(new CLIError({ message: addonsValidationResult.error.message }));
@@ -510,6 +525,9 @@ async function addHandlerInternal(
   };
 
   if (addonsToAdd.length > 0) {
+    const { conflict } = await inspectEvlogWorker(config);
+    if (conflict) return Result.err(new CLIError({ message: conflict }));
+
     const requirementsResult = await checkLocalRequirements(updatedConfig);
     if (requirementsResult.isErr()) {
       return Result.err(requirementsResult.error);

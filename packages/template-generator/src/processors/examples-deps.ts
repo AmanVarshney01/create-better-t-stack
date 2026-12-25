@@ -35,6 +35,13 @@ function setupTodoDependencies(vfs: VirtualFileSystem, config: ProjectConfig): v
   }
 }
 
+// AI SDK DevTools writes to the local filesystem, which Workers do not share with the viewer.
+export function usesAiDevTools({ backend, runtime, webDeploy, serverDeploy }: ProjectConfig) {
+  return backend === "self"
+    ? webDeploy !== "cloudflare"
+    : runtime !== "workers" && serverDeploy !== "cloudflare";
+}
+
 function setupAIDependencies(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const { frontend, backend } = config;
 
@@ -57,6 +64,9 @@ function setupAIDependencies(vfs: VirtualFileSystem, config: ProjectConfig): voi
     ["native-bare", "native-uniwind", "native-unistyles"].includes(f),
   );
 
+  const aiDeps: AvailableDependencies[] = ["ai", "@ai-sdk/google"];
+  if (usesAiDevTools(config)) aiDeps.push("@ai-sdk/devtools");
+
   if (backend === "convex" && convexBackendExists) {
     addPackageDependency({
       vfs,
@@ -67,13 +77,13 @@ function setupAIDependencies(vfs: VirtualFileSystem, config: ProjectConfig): voi
     addPackageDependency({
       vfs,
       packagePath: webPkgPath,
-      dependencies: ["ai", "@ai-sdk/google", "@ai-sdk/devtools"],
+      dependencies: aiDeps,
     });
   } else if (serverExists && backend !== "none") {
     addPackageDependency({
       vfs,
       packagePath: serverPkgPath,
-      dependencies: ["ai", "@ai-sdk/google", "@ai-sdk/devtools"],
+      dependencies: aiDeps,
     });
   }
 

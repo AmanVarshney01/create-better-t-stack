@@ -24,8 +24,8 @@ import {
 type SupabaseSetupResult = Result<void, DatabaseSetupError | UserCancelledError>;
 
 // Keep automatic setup and the printed manual commands on the same stable release.
-export const SUPABASE_CLI_PACKAGE = "supabase@3.6.0";
-const supabaseEnv = { SUPABASE_EXPERIMENTAL_STACK: "0" };
+export const SUPABASE_CLI_PACKAGE = "supabase@3.8.0";
+const supabaseEnv = { SUPABASE_EXPERIMENTAL_STACK_ENABLED: "false" };
 const statusSchema = z.object({
   DB_URL: z.url().refine((value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol)),
 });
@@ -106,7 +106,7 @@ async function initializeSupabase(
       );
       await execa(supabaseInitArgs[0], supabaseInitArgs.slice(1), {
         cwd: serverDir,
-        stdio: "inherit",
+        stdio: isSilent() ? "pipe" : "inherit",
         env: supabaseEnv,
         cancelSignal: getInterruptSignal(),
       });
@@ -159,7 +159,7 @@ async function startSupabase(
         });
       }
 
-      if (subprocess.stderr) {
+      if (subprocess.stderr && !isSilent()) {
         subprocess.stderr.pipe(process.stderr);
       }
 
@@ -169,7 +169,9 @@ async function startSupabase(
     },
     catch: (e) => {
       const execaError = e as ExecaError;
-      const isDockerError = execaError?.message?.includes("Docker is not running");
+      const isDockerError = /Docker is not running|failed to connect to the docker API/i.test(
+        execaError.message,
+      );
       const message = isDockerError
         ? "Docker is not running. Please start Docker and try again."
         : `Failed to start Supabase services: ${execaError?.message ?? String(e)}`;

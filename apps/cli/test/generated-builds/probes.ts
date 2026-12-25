@@ -297,6 +297,39 @@ export async function bootAndValidateStartAuthRuntime(
   }
 }
 
+export async function validateAiRuntime(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("ai-runtime")) return;
+
+  // Keep the SDK and DevTools real. Only the provider response is synthetic.
+  const serverDir = path.join(projectDir, "apps/server");
+  const generations = path.join(serverDir, ".devtools/generations.json");
+  for (const mode of ["production", "development"]) {
+    await runCommand(sample.name, serverDir, "bun", [
+      "-e",
+      `import assert from "node:assert/strict";
+    process.env.NODE_ENV = "${mode}";
+    globalThis.fetch = async () => {
+      const content = { role: "model", parts: [{ text: "stream-ok" }] };
+      const chunk = { candidates: [{ content, index: 0, finishReason: "STOP" }] };
+      return new Response("data: " + JSON.stringify(chunk) + "\\n\\n", {
+        headers: { "content-type": "text/event-stream" },
+      });
+    };
+    const { default: app } = await import("./dist/index.mjs");
+    const messages = [{ id: "1", role: "user", parts: [{ type: "text", text: "Hello" }] }];
+    const response = await app.request("/ai", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    assert.equal(response.status, 200);
+    const stream = await response.text();
+    assert.ok(stream.includes("stream-ok") && stream.includes("[DONE]"), stream);`,
+    ]);
+    expect(await fs.pathExists(generations)).toBe(mode === "development");
+  }
+}
+
 export async function bootAndValidateNuxtAuthRuntime(
   sample: SelectedBuildSample,
   projectDir: string,

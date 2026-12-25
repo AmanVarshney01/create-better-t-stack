@@ -13,22 +13,22 @@ type PackageJson = {
 };
 
 export const dependencyVersionMap = {
-  // TS 7 removes the compiler API required by vue-tsc, svelte-check and our tooling.
+  // vue-tsc still loads typescript/lib/tsc, which TypeScript 7 no longer exports.
   typescript: "^6.0.3",
 
-  "better-auth": "1.7.30",
-  "@better-auth/core": "1.7.30",
-  "@better-auth/drizzle-adapter": "1.7.30",
-  "@better-auth/expo": "1.7.30",
+  "better-auth": "1.7.32",
+  "@better-auth/core": "1.7.32",
+  "@better-auth/drizzle-adapter": "1.7.32",
+  "@better-auth/expo": "1.7.32",
 
-  "@clerk/backend": "^3.39.1",
-  "@clerk/express": "^2.1.110",
-  "@clerk/fastify": "^3.1.120",
-  "@clerk/nextjs": "^7.15.1",
-  "@clerk/react": "^6.22.2",
-  "@clerk/react-router": "^3.7.22",
-  "@clerk/tanstack-react-start": "^1.7.33",
-  "@clerk/expo": "^4.18.9",
+  "@clerk/backend": "^3.41.0",
+  "@clerk/express": "^2.1.112",
+  "@clerk/fastify": "^3.1.122",
+  "@clerk/nextjs": "^7.15.3",
+  "@clerk/react": "^6.22.4",
+  "@clerk/react-router": "^3.7.24",
+  "@clerk/tanstack-react-start": "^1.8.1",
+  "@clerk/expo": "^4.18.11",
 
   "drizzle-orm": "1.0.0-rc.6",
   "drizzle-kit": "1.0.0-rc.6",
@@ -44,10 +44,11 @@ export const dependencyVersionMap = {
   postgres: "^4.3.0",
   "@types/pg": "^8.23.1",
   "@types/ws": "^8.18.2",
-  ws: "^8.23.2",
+  ws: "^8.23.4",
 
   mysql2: "^3.27.0",
 
+  // Prisma 8 uses a different schema and CLI. These templates rely on generate, db push and migrate dev.
   "@prisma/client": "^7.10.1",
   prisma: "^7.10.1",
   "@prisma/adapter-d1": "^7.10.1",
@@ -67,31 +68,31 @@ export const dependencyVersionMap = {
 
   "@tauri-apps/cli": "^2.13.1",
 
-  "@biomejs/biome": "^2.6.11",
+  "@biomejs/biome": "^2.6.12",
 
-  oxlint: "^1.98.0",
-  oxfmt: "^0.83.0",
+  oxlint: "^1.99.0",
+  oxfmt: "^0.84.0",
 
   husky: "^9.1.7",
   lefthook: "^2.3.3",
-  "lint-staged": "^17.7.0",
+  "lint-staged": "^17.7.1",
 
   tsx: "^4.23.16",
   "@types/node": "^26.6.12",
 
-  "@types/bun": "^1.4.5",
+  "@types/bun": "^1.5.0",
 
   "@elysiajs/node": "^1.4.5",
 
   "@elysiajs/cors": "^1.4.3",
   "@elysiajs/trpc": "^1.1.0",
-  elysia: "^1.4.32",
+  elysia: "^1.4.34",
   // Peer dep of elysia; Bun isolated linker won't install peers, so Node/tsx fails without it.
   "@sinclair/typebox": "^0.34.52",
 
-  "@hono/node-server": "^2.1.13",
-  "@hono/trpc-server": "^0.4.2",
-  hono: "^5.0.3",
+  "@hono/node-server": "^2.2.0",
+  "@hono/trpc-server": "^0.4.3",
+  hono: "^5.0.5",
 
   cors: "^2.8.6",
   express: "^5.3.0",
@@ -101,70 +102,70 @@ export const dependencyVersionMap = {
   fastify: "^5.12.10",
   "@fastify/cors": "^11.4.3",
 
-  turbo: "^2.11.15",
-  nx: "^24.1.1",
-  "vite-plus": "1.10.0",
-  "@voidzero-dev/vite-plus-core": "8.4.2000",
-  rolldown: "1.5.0",
-  unwasm: "^0.6.3",
+  turbo: "^2.11.17",
+  nx: "^24.2.1",
+  "vite-plus": "1.12.0",
+  "@voidzero-dev/vite-plus-core": "8.4.5000",
+  rolldown: "1.6.0",
+  unwasm: "^0.6.5",
 
-  ai: "^7.1.6",
-  "@ai-sdk/google": "^4.0.140",
-  "@ai-sdk/vue": "^4.0.196",
-  "@ai-sdk/svelte": "^5.0.196",
-  "@ai-sdk/react": "^4.0.202",
-  "@ai-sdk/devtools": "^1.0.100",
-  streamdown: "^2.8.3",
-  shiki: "^4.6.1",
+  ai: "^7.1.20",
+  "@ai-sdk/google": "^4.0.149",
+  "@ai-sdk/vue": "^4.0.210",
+  "@ai-sdk/svelte": "^5.0.210",
+  "@ai-sdk/react": "^4.0.216",
+  "@ai-sdk/devtools": "^1.0.114",
+  streamdown: "^2.8.4",
+  shiki: "^4.8.2",
 
-  "@orpc/server": "^1.17.3",
-  "@orpc/client": "^1.17.3",
-  "@orpc/openapi": "^1.17.3",
-  "@orpc/zod": "^1.17.3",
-  "@orpc/tanstack-query": "^1.17.3",
+  "@orpc/server": "^1.17.4",
+  "@orpc/client": "^1.17.4",
+  "@orpc/openapi": "^1.17.4",
+  "@orpc/zod": "^1.17.4",
+  "@orpc/tanstack-query": "^1.17.4",
 
-  "@trpc/tanstack-react-query": "^11.36.15",
-  "@trpc/server": "^11.36.15",
-  "@trpc/client": "^11.36.15",
+  "@trpc/tanstack-react-query": "^11.37.2",
+  "@trpc/server": "^11.37.2",
+  "@trpc/client": "^11.37.2",
 
-  next: "^16.5.2",
-  nitro: "3.0.261211-rc",
+  next: "^16.5.3",
+  nitro: "3.0.26122300",
 
-  convex: "^1.51.2",
+  convex: "^1.52.0",
   "@convex-dev/react-query": "^0.1.0",
-  "@convex-dev/agent": "^0.7.13",
+  "@convex-dev/agent": "^0.7.14",
   "@convex-dev/polar": "^0.10.0",
   "convex-svelte": "^0.15.1",
   "convex-nuxt": "0.1.5",
   "convex-vue": "^0.1.5",
   "@convex-dev/better-auth": "^0.13.1",
 
-  "@tanstack/svelte-query": "^6.4.10",
-  "@tanstack/svelte-query-devtools": "^6.4.10",
+  "@tanstack/svelte-query": "^6.4.13",
+  "@tanstack/svelte-query-devtools": "^6.4.13",
 
-  "@tanstack/vue-query-devtools": "^6.4.10",
-  "@tanstack/vue-query": "^5.108.7",
+  "@tanstack/vue-query-devtools": "^6.4.13",
+  "@tanstack/vue-query": "^5.108.10",
 
-  "@tanstack/react-query-devtools": "^5.108.7",
-  "@tanstack/react-query": "^5.108.7",
+  "@tanstack/react-query-devtools": "^5.108.10",
+  "@tanstack/react-query": "^5.108.10",
   "@tanstack/react-form": "^1.33.6",
-  "@tanstack/react-router-ssr-query": "^1.167.3",
+  "@tanstack/react-router-ssr-query": "^1.167.4",
   "@tanstack/svelte-form": "^1.33.6",
 
   // Keep this RC set and its exact Query Core dependency aligned (private class types).
-  "@tanstack/solid-query": "6.0.0-rc.6",
+  "@tanstack/solid-query": "6.0.0-rc.7",
   "@tanstack/query-core": "5.107.1",
 
-  wrangler: "^4.173.1",
-  "@cloudflare/vite-plugin": "2.0.3",
+  wrangler: "^4.177.0",
+  "@cloudflare/vite-plugin": "2.2.3",
   // Match the exact peer in @alchemy.run/frontend-frameworks when updating Alchemy.
   "@opennextjs/cloudflare": "1.20.13",
-  "@sveltejs/adapter-node": "^6.0.7",
+  "@sveltejs/adapter-node": "^6.0.8",
   "@sveltejs/adapter-vercel": "^7.0.5",
-  "@cloudflare/workers-types": "^5.20261214.1",
+  "@cloudflare/workers-types": "^5.20261223.1",
   "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
-  "@astrojs/node": "^11.2.1",
-  "@astrojs/vercel": "^12.0.2",
+  "@astrojs/node": "^11.2.2",
+  "@astrojs/vercel": "^12.0.3",
 
   // exact pins: caret ranges on prereleases can resolve to stray npm test tags
   "@vercel/nft": "^1.11.23",
@@ -174,11 +175,11 @@ export const dependencyVersionMap = {
   "@alchemy.run/neon": "2.0.0-beta.88",
   "@alchemy.run/planetscale": "2.0.0-beta.88",
   "@alchemy.run/prisma": "2.0.0-beta.88",
-  effect: "4.2.1",
-  "@effect/platform-node": "4.2.1",
-  "@effect/platform-bun": "4.2.1",
+  effect: "4.2.2",
+  "@effect/platform-node": "4.2.2",
+  "@effect/platform-bun": "4.2.2",
 
-  "babel-preset-expo": "~58.0.30",
+  "babel-preset-expo": "~58.0.32",
   varlock: "1.26.0",
   "@varlock/vite-integration": "1.5.7",
   "@varlock/nextjs-integration": "2.0.1",
@@ -186,16 +187,16 @@ export const dependencyVersionMap = {
   "@varlock/astro-integration": "1.4.7",
   "@varlock/expo-integration": "1.2.2",
   "@varlock/cloudflare-integration": "1.6.5",
-  tsdown: "^0.23.10",
+  tsdown: "^0.23.12",
   zod: "^4.6.7",
 
-  "@polar-sh/better-auth": "^3.0.2",
-  "@polar-sh/checkout": "^0.6.1",
-  "@polar-sh/sdk": "^1.6.0",
+  "@polar-sh/better-auth": "^3.0.3",
+  "@polar-sh/checkout": "^0.6.2",
+  "@polar-sh/sdk": "^1.9.0",
   "@stripe/react-stripe-js": "^8.0.1",
   "@stripe/stripe-js": "^10.5.1",
 
-  evlog: "^2.40.1",
+  evlog: "^2.41.0",
 } as const;
 
 export type AvailableDependencies = keyof typeof dependencyVersionMap;

@@ -111,7 +111,20 @@ Each Dockerfile is a multi-stage build with the monorepo root as build context:
 2. Compose supplies the generated app env files as BuildKit secrets during installation and builds. Varlock validates the app schema, including database configuration needed by Prisma tooling. Public web variables also use build arguments. Fill required configuration before building; validation is not bypassed.
 3. Runtime images retain the built output and the schema/Varlock CLI dependencies needed for startup. Next standalone preloads `varlock/auto-load` with Node. SPA frontends use nginx; SSR frontends and servers use Bun or Node (current LTS) images and run as the image's unprivileged `node` or `bun` user.
 
-Database services use `postgres:18`, `mysql:9.7` (the current MySQL LTS), and `mongo:9`.
+Database services use `postgres:19`, `mysql:9.7` (the current MySQL LTS), and `mongo:9`.
+
+### Upgrading an existing PostgreSQL volume
+
+New projects use PostgreSQL 19. Changing the Compose image tag alone does not upgrade an existing database.
+
+**Before regenerating a project**, use `--directory-conflict increment` to scaffold into a separate directory. The `merge` option replaces conflicting generated files, including `docker-compose.yml`. Compare the files and keep your existing image, volume mappings and `PGDATA` until you migrate. The [official PostgreSQL image](https://hub.docker.com/_/postgres) uses a version-specific data directory starting with PostgreSQL 18.
+
+1. **Pause writes before the final dump.** Stop all applications, workers and scheduled jobs that write to PostgreSQL 18. Let in-flight transactions finish. Keep the database running and writers paused through verification. [A dump captures a snapshot](https://www.postgresql.org/docs/19/backup-dump.html) and will miss later commits.
+2. Back up PostgreSQL 18 with `pg_dump` or `pg_dumpall`. Restore into a **new** PostgreSQL 19 volume. Keep the original volume intact.
+3. Check the restore logs, compare row counts and recent records with the paused source, and confirm that the PostgreSQL 19 service mounts the restored volume.
+4. Switch the application connection to PostgreSQL 19 and verify reads before restarting writers. If verification fails, keep writes paused while you investigate.
+
+See the [PostgreSQL major upgrade guide](https://www.postgresql.org/docs/19/upgrading.html) for the full procedure and the `pg_upgrade` option.
 
 ## Environment Variables
 

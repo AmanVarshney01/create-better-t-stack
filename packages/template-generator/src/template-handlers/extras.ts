@@ -59,15 +59,15 @@ export function processPnpmWorkspaceConfig(vfs: VirtualFileSystem, config: Proje
     workspace.minimumReleaseAgeExclude = [
       ...new Set([
         ...(workspace.minimumReleaseAgeExclude ?? []),
-        "@solidjs/babel-plugin@2.0.4",
-        "@solidjs/compiler@2.0.4",
+        "@solidjs/babel-plugin@2.0.5",
+        "@solidjs/compiler@2.0.5",
         "@solidjs/meta@2.0.0",
         "@solidjs/router@2.0.1",
-        "@solidjs/signals@2.0.5",
+        "@solidjs/signals@2.0.6",
         "@solidjs/vite-plugin@3.0.1",
-        "@solidjs/web@2.0.5",
-        "@tanstack/solid-query@6.0.0-rc.6",
-        "solid-js@2.0.5",
+        "@solidjs/web@2.0.6",
+        "@tanstack/solid-query@6.0.0-rc.7",
+        "solid-js@2.0.6",
       ]),
     ];
   }
