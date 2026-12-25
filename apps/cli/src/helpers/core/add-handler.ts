@@ -400,22 +400,25 @@ async function addHandlerInternal(
   // Determine which addons to add
   let addonsToAdd: Addons[];
 
+  // create records evlog before setup. Both explicit and interactive add can
+  // resume an incomplete Worker without adding evlog twice to bts.jsonc.
+  let installed = existingConfig.addons;
+  const interactive = !input.addons?.length && !input.package && !isSilent();
+  if (installed.includes("evlog") && (interactive || input.addons?.includes("evlog"))) {
+    const worker = await inspectEvlogWorker({
+      ...existingConfig,
+      relativePath: ".",
+      install: false,
+      git: false,
+    });
+    if (worker.conflict && !interactive)
+      return Result.err(new CLIError({ message: worker.conflict }));
+    if (worker.missing && !worker.conflict)
+      installed = installed.filter((addon) => addon !== "evlog");
+  }
+
   if (input.addons && input.addons.length > 0) {
-    addonsToAdd = input.addons.filter(
-      (addon) => addon !== "none" && !existingConfig.addons.includes(addon),
-    );
-    // create writes bts.jsonc before addon setup, so a failed Worker install can
-    // leave evlog selected without its entry or logger.
-    if (input.addons.includes("evlog") && existingConfig.addons.includes("evlog")) {
-      const worker = await inspectEvlogWorker({
-        ...existingConfig,
-        relativePath: ".",
-        install: false,
-        git: false,
-      });
-      if (worker.conflict) return Result.err(new CLIError({ message: worker.conflict }));
-      if (worker.missing) addonsToAdd.push("evlog");
-    }
+    addonsToAdd = input.addons.filter((addon) => addon !== "none" && !installed.includes(addon));
 
     if (addonsToAdd.length === 0 && !input.package) {
       if (!isSilent()) {
@@ -439,7 +442,7 @@ async function addHandlerInternal(
   } else {
     // Interactive mode - prompt user to select addons
     const promptResult = await Result.tryPromise({
-      try: () => getAddonsToAdd(existingConfig),
+      try: () => getAddonsToAdd({ ...existingConfig, addons: installed }),
       catch: (cause: unknown) => {
         if (UserCancelledError.is(cause)) return cause;
         return new CLIError({

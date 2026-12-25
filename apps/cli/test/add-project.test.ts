@@ -349,6 +349,42 @@ describe("adding to an existing project", () => {
     expect(await snapshot(projectDir)).toEqual(complete);
   });
 
+  test("repairs an unpatched AI route without rewriting a custom handler", async () => {
+    const projectDir = await createWorkerProject("worker-telemetry");
+    const route = join(projectDir, "apps/web/src/routes/api/ai/$.ts");
+    const original = await fs.readFile(route);
+    const addEvlog = () => add({ projectDir, addons: ["evlog"], install: false });
+    expect((await addEvlog()).success).toBe(true);
+    const instrumented = await fs.readFile(route);
+    expect(instrumented).not.toEqual(original);
+
+    // Restore only the route, leaving the metadata and both Worker files in place.
+    await fs.writeFile(route, original);
+    expect((await addEvlog()).success).toBe(true);
+    expect(await fs.readFile(route)).toEqual(instrumented);
+    await fs.writeFile(route, "export const custom = true;\n");
+    const before = await snapshot(projectDir);
+    expect((await addEvlog()).success).toBe(true);
+    expect(await snapshot(projectDir)).toEqual(before);
+  });
+
+  test("does not publish a Worker when the AI route cannot be updated", async () => {
+    const projectDir = await createWorkerProject("worker-route-failure");
+    const route = join(projectDir, "apps/web/src/routes/api/ai/$.ts");
+    const original = await fs.readFile(route);
+    await fs.remove(route);
+    await fs.mkdir(route);
+    const addEvlog = () => add({ projectDir, addons: ["evlog"], install: false });
+    expect((await addEvlog()).success).toBe(false);
+    const server = join(projectDir, "apps/web/src/server.ts");
+    expect(await fs.pathExists(server)).toBe(false);
+    await fs.rmdir(route);
+    await fs.writeFile(route, original);
+    expect((await addEvlog()).success).toBe(true);
+    expect(await fs.pathExists(server)).toBe(true);
+    expect(await fs.readFile(route)).not.toEqual(original);
+  });
+
   test("resumes an interrupted evlog add without duplicating Worker or AI route changes", async () => {
     const projectDir = await createWorkerProject("evlog-retry");
     const config = join(projectDir, "bts.jsonc");

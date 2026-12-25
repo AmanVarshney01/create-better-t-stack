@@ -358,6 +358,8 @@ Additional features to include:
 create-better-t-stack --addons pwa biome husky
 ```
 
+For TanStack Start on Cloudflare, keep a copy of any existing `apps/web/src/server.ts` before merging. If the CLI reports a conflict, move the file aside, retry the merge, then bring your custom logic into the generated Worker. This also applies to older Axiom Workers that lack the AI request logger. Keep Axiom selected during creation. For an interrupted Evlog setup, run `create-better-t-stack add --addons evlog` after resolving any conflicting files.
+
 ## Examples
 
 ### `--examples <types...>`

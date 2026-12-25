@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import path from "node:path";
 
 import fs from "fs-extra";
+import yaml from "yaml";
 
 import { create, DirectoryConflictError } from "../src/index";
 import { SMOKE_DIR } from "./setup";
@@ -137,8 +138,6 @@ describe("Directory conflicts", () => {
         serverDeploy === "docker" ? "" : "packages/db",
         "docker-compose.yml",
       );
-      const existing = 'services:\n  postgres:\n    image: "postgres:18.3-alpine"\n';
-      await fs.outputFile(compose, existing);
       const merge = () =>
         create(projectPath, {
           frontend: ["tanstack-router"],
@@ -159,16 +158,46 @@ describe("Directory conflicts", () => {
           install: false,
           directoryConflict: "merge",
         });
-      const result = await merge();
-      if (result.isOk()) throw new Error("Expected migration warning");
-      expect(result.error.message).toContain("PostgreSQL 18");
-      expect(await fs.readFile(compose, "utf8")).toBe(existing);
-      expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(false);
+      for (const [image, reason] of [
+        ["postgres:18.3-alpine", "PostgreSQL 18"],
+        ["postgres:${PG_MAJOR:-18}", "Cannot verify"],
+        ["postgres:latest", "Cannot verify"],
+      ] as const) {
+        const existing = yaml.stringify({ services: { postgres: { image } } });
+        await fs.outputFile(compose, existing);
+        const result = await merge();
+        if (result.isOk()) throw new Error("Expected migration warning");
+        expect(result.error.message).toContain(reason);
+        expect(await fs.readFile(compose, "utf8")).toBe(existing);
+        expect(await fs.pathExists(path.join(projectPath, "package.json"))).toBe(false);
+      }
       await fs.remove(compose);
       const fresh = await merge();
       if (fresh.isErr()) throw fresh.error;
       const retry = await merge();
       if (retry.isErr()) throw retry.error;
+
+      const original = await fs.readFile(compose, "utf8");
+      const metadata = await fs.readFile(path.join(projectPath, "bts.jsonc"));
+      for (const change of ["mount", "volume-name", "project"]) {
+        const migrated = yaml.parseDocument(original);
+        const volume = Object.keys(migrated.toJS().volumes)[0];
+        if (change === "mount") {
+          migrated.setIn(["services", "postgres", "volumes"], ["restored:/var/lib/postgresql"]);
+          migrated.setIn(["volumes", "restored"], null);
+        } else if (change === "volume-name") {
+          migrated.setIn(["volumes", volume], { name: "verified-restore", external: true });
+        } else {
+          migrated.set("name", "restored");
+        }
+        const content = migrated.toString();
+        await fs.writeFile(compose, content);
+        const blocked = await merge();
+        if (blocked.isOk()) throw new Error("Expected volume conflict");
+        expect(blocked.error.message).toContain("volume configuration");
+        expect(await fs.readFile(compose, "utf8")).toBe(content);
+        expect(await fs.readFile(path.join(projectPath, "bts.jsonc"))).toEqual(metadata);
+      }
     });
   }
 

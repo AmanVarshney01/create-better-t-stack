@@ -1,10 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import type { VirtualFile, VirtualFileTree, VirtualNode } from "@better-t-stack/template-generator";
 import { assertSafeWritePath } from "@better-t-stack/template-generator/fs-writer";
 import { Result } from "better-result";
-import { parseDocument } from "yaml";
+import { parse } from "yaml";
 import z from "zod";
 
 import type { Database, ProjectConfig } from "../../types";
@@ -19,14 +20,28 @@ function findComposeFile(node: VirtualNode): VirtualFile | undefined {
   }
 }
 
-function postgresMajor(content: string) {
-  const document = parseDocument(content);
-  if (document.errors.length) throw document.errors[0];
-  const image = z
-    .string()
-    .optional()
-    .parse(document.getIn(["services", "postgres", "image"]));
-  return image?.match(/(?:^|\/)postgres:(\d+)\b/)?.[1];
+const composeSchema = z.object({
+  name: z.string().optional(),
+  volumes: z.unknown().optional(),
+  services: z.object({
+    postgres: z.object({
+      image: z.string().optional(),
+      volumes: z.unknown().optional(),
+    }),
+  }),
+});
+
+function postgresSettings(content: string) {
+  const compose = composeSchema.parse(parse(content, { prettyErrors: false }));
+  const { image, volumes } = compose.services.postgres;
+  // Only literal tags establish a major. Compose can interpolate tags at launch.
+  const major = image?.match(
+    /^(?:docker\.io\/(?:library\/)?)?postgres:(\d+)(?:\.\d+)*(?:-[\w.-]+)?$/,
+  )?.[1];
+  return {
+    major,
+    storage: { project: compose.name, mounts: volumes, volumes: compose.volumes },
+  };
 }
 
 // A Compose merge keeps the named volume. Changing the image cannot upgrade its data.
@@ -39,16 +54,23 @@ export async function findPostgresConflict(tree: VirtualFileTree) {
   const check = await Result.tryPromise({
     try: async () => {
       await assertSafeWritePath(projectDir, target);
-      const current = postgresMajor(await fs.readFile(target, "utf8"));
-      const next = postgresMajor(compose.content);
-      if (current && next && current !== next) {
-        return `Cannot merge ${compose.path} from PostgreSQL ${current} to ${next}. Back up and migrate the database to a new volume, then update the image and retry. See https://www.better-t-stack.dev/docs/guides/docker#upgrading-an-existing-postgresql-volume`;
+      const current = postgresSettings(await fs.readFile(target, "utf8"));
+      const next = postgresSettings(compose.content);
+      if (!current.major || !next.major) {
+        return `Cannot verify the PostgreSQL version in ${compose.path}. Use a literal PostgreSQL image tag matching the data volume before merging.`;
+      }
+      if (current.major !== next.major) {
+        return `Cannot merge ${compose.path} from PostgreSQL ${current.major} to ${next.major}. Back up and migrate the database to a new volume. See https://www.better-t-stack.dev/docs/guides/docker#upgrading-an-existing-postgresql-volume`;
+      }
+      if (!isDeepStrictEqual(current.storage, next.storage)) {
+        return `Cannot merge ${compose.path} because the PostgreSQL volume configuration differs. Generate into a separate directory and merge changes manually, keeping your verified volume.`;
       }
     },
     catch: (cause) => cause as NodeJS.ErrnoException,
   });
   if (check.isOk()) return check.value;
-  if (check.error.code !== "ENOENT") return `Cannot verify ${compose.path}: ${check.error.message}`;
+  if (check.error.code !== "ENOENT")
+    return `Cannot verify the PostgreSQL configuration in ${compose.path}. Check the Compose file before merging.`;
 }
 
 export async function setupDockerCompose(

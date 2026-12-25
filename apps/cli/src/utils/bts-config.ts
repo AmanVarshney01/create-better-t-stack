@@ -6,6 +6,7 @@ import { Result } from "better-result";
 import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 
 import { CLIError } from "./errors";
+import { replaceProjectFile } from "./replace-project-file";
 
 const BTS_CONFIG_FILE = "bts.jsonc";
 
@@ -45,7 +46,7 @@ export async function updateBtsConfig(
           modify(content, [key], value, { formattingOptions: { tabSize: 2 } }),
         );
       }
-      await fs.writeFile(configPath, content, "utf8");
+      await replaceProjectFile(configPath, content);
     },
     catch: (cause) =>
       new CLIError({

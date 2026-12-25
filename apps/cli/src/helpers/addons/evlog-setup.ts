@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { EMBEDDED_TEMPLATES, processTemplateString } from "@better-t-stack/template-generator";
 import { assertSafeWritePath } from "@better-t-stack/template-generator/fs-writer";
 import { Result } from "better-result";
 import fs from "fs-extra";
@@ -8,6 +9,7 @@ import { ts } from "ts-morph";
 import type { Backend, Frontend, ProjectConfig } from "../../types";
 import { AddonSetupError } from "../../utils/errors";
 import { formatCode } from "../../utils/file-formatter";
+import { replaceProjectFile } from "../../utils/replace-project-file";
 
 type EvlogBackend = Extract<Backend, "hono" | "express" | "fastify" | "elysia">;
 type EvlogWebFrontend = Extract<Frontend, "next" | "nuxt" | "svelte" | "tanstack-start" | "astro">;
@@ -1210,6 +1212,7 @@ export const { handle, handleError } = ${getSvelteEvlogHooksCall(fsDrain, axiom)
   }
 }
 
+const workerLogger = "apps/web/src/lib/evlog.ts";
 const workerAiRoute = "apps/web/src/routes/api/ai/$.ts";
 
 export function usesEvlogWorker(config: ProjectConfig) {
@@ -1236,11 +1239,27 @@ export async function inspectEvlogWorker(config: ProjectConfig) {
   }
   if (config.backend === "self" && config.examples.includes("ai")) {
     const safe = await Result.tryPromise({
-      try: () =>
-        assertSafeWritePath(config.projectDir, path.join(config.projectDir, workerAiRoute)),
+      try: async () => {
+        const route = path.join(config.projectDir, workerAiRoute);
+        await assertSafeWritePath(config.projectDir, route);
+        if ((await fs.pathExists(route)) && !(await fs.lstat(route)).isFile()) {
+          throw new Error(`Expected a regular file at ${workerAiRoute}`);
+        }
+      },
       catch: (cause) => String(cause),
     });
     if (safe.isErr()) return { missing, conflict: safe.error };
+
+    // Retry an interrupted installation only for the unmodified scaffold route.
+    // A user-defined handler may intentionally have no telemetry.
+    if (!missing) {
+      const key = "examples/ai/fullstack/tanstack-start/src/routes/api/ai/$.ts.hbs";
+      const template = EMBEDDED_TEMPLATES.get(key);
+      if (template) {
+        const route = processTemplateString(template, config, key);
+        missing = (await workerFileStatus(config.projectDir, workerAiRoute, route)) === "unchanged";
+      }
+    }
   }
   return { missing };
 }
@@ -1270,7 +1289,7 @@ function getTanstackWorkerFiles(config: ProjectConfig) {
   // Create the logger before the Worker that imports it.
   if (config.backend === "self" && config.examples.includes("ai")) {
     files.push({
-      file: "apps/web/src/lib/evlog.ts",
+      file: workerLogger,
       content: `import { createLoggerStorage } from "evlog/toolkit/storage";
 
 export const { storage, useLogger } = createLoggerStorage("Worker request", "${serviceName}");
@@ -1314,23 +1333,27 @@ async function setupTanstackStartEvlog(config: ProjectConfig, serviceName: strin
   const webDir = path.join(config.projectDir, "apps/web");
   const fsDrain = shouldWireEvlogWebFsDrain(config);
   if (config.webDeploy === "cloudflare") {
-    for (const { file, content } of getTanstackWorkerFiles(config)) {
+    // Recheck every destination after the scaffold write. Publish the Worker
+    // last, once its logger exists and the AI route update has succeeded.
+    const { conflict } = await inspectEvlogWorker(config);
+    if (conflict) throw new Error(conflict);
+    const files = getTanstackWorkerFiles(config);
+    for (const { file, content } of files) {
       const target = path.join(config.projectDir, file);
-      // Resume interrupted adds, but never overwrite a file created after preflight.
       const status = await workerFileStatus(config.projectDir, file, content);
-      if (status === "unchanged") continue;
       if (status === "conflict") throw new Error(`Refusing to replace ${file}`);
-      await fs.outputFile(target, content, { flag: "wx" });
-    }
-    if (config.backend === "self" && config.examples.includes("ai")) {
-      const route = path.join(config.projectDir, workerAiRoute);
-      await assertSafeWritePath(config.projectDir, route);
-      await updateFileIfExists(route, (content) =>
-        addAiSdkEvlogTelemetry(
+      if (status === "missing") await fs.outputFile(target, content, { flag: "wx" });
+      if (file === workerLogger) {
+        const route = path.join(config.projectDir, workerAiRoute);
+        await assertSafeWritePath(config.projectDir, route);
+        if (!(await fs.pathExists(route))) continue;
+        const content = await fs.readFile(route, "utf8");
+        const patched = addAiSdkEvlogTelemetry(
           addNamedImport(content, "@/lib/evlog", ["useLogger"]),
           "useLogger()",
-        ),
-      );
+        );
+        if (patched !== content) await replaceProjectFile(route, patched);
+      }
     }
     return;
   }
