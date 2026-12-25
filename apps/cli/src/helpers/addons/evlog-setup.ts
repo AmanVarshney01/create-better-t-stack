@@ -426,8 +426,9 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
   const nextContent = prependMissingImports(content, ['import evlog from "evlog/vite";']);
   if (nextContent.includes("evlog({")) return nextContent;
 
-  const source = ts.createSourceFile("vite.config.ts", nextContent, ts.ScriptTarget.Latest);
+  const source = ts.createSourceFile("vite.config.ts", nextContent, ts.ScriptTarget.Latest, true);
   let insertion: number | undefined;
+  let ssrInsertion: number | undefined;
   function visit(node: ts.Node) {
     if (insertion !== undefined) return;
     if (
@@ -441,6 +442,14 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
       );
       if (kitPlugin) {
         insertion = kitPlugin.getEnd();
+        // Vite's define hook can only apply evlog's service config to bundled modules.
+        // Prisma Compute already bundles all SSR dependencies.
+        if (
+          ts.isObjectLiteralExpression(node.parent) &&
+          !node.parent.properties.some((property) => property.name?.getText(source) === "ssr")
+        ) {
+          ssrInsertion = node.getStart(source);
+        }
         return;
       }
     }
@@ -448,7 +457,9 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
   }
   visit(source);
   if (insertion === undefined) return nextContent;
-  return `${nextContent.slice(0, insertion)},\n    evlog({ service: ${JSON.stringify(serviceName)} })${nextContent.slice(insertion)}`;
+  const withPlugin = `${nextContent.slice(0, insertion)},\n    evlog({ service: ${JSON.stringify(serviceName)} })${nextContent.slice(insertion)}`;
+  if (ssrInsertion === undefined) return withPlugin;
+  return `${withPlugin.slice(0, ssrInsertion)}ssr: { noExternal: ["evlog"] },\n  ${withPlugin.slice(ssrInsertion)}`;
 }
 
 function getSvelteEvlogHooksCall(fsDrain: boolean, axiom = false) {
