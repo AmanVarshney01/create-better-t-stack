@@ -140,14 +140,14 @@ export const dependencyVersionMap = {
   "convex-vue": "^0.1.5",
   "@convex-dev/better-auth": "^0.13.1",
 
-  "@tanstack/svelte-query": "^6.4.12",
-  "@tanstack/svelte-query-devtools": "^6.4.12",
+  "@tanstack/svelte-query": "^6.4.13",
+  "@tanstack/svelte-query-devtools": "^6.4.13",
 
-  "@tanstack/vue-query-devtools": "^6.4.12",
-  "@tanstack/vue-query": "^5.108.9",
+  "@tanstack/vue-query-devtools": "^6.4.13",
+  "@tanstack/vue-query": "^5.108.10",
 
-  "@tanstack/react-query-devtools": "^5.108.9",
-  "@tanstack/react-query": "^5.108.9",
+  "@tanstack/react-query-devtools": "^5.108.10",
+  "@tanstack/react-query": "^5.108.10",
   "@tanstack/react-form": "^1.33.6",
   "@tanstack/react-router-ssr-query": "^1.167.4",
   "@tanstack/svelte-form": "^1.33.6",

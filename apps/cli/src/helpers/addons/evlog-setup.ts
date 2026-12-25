@@ -1208,6 +1208,25 @@ export const { handle, handleError } = ${getSvelteEvlogHooksCall(fsDrain, axiom)
   }
 }
 
+export async function findEvlogConflict(config: ProjectConfig): Promise<string | undefined> {
+  if (
+    !config.addons.some((addon) => addon === "evlog" || addon === "axiom") ||
+    !config.frontend.includes("tanstack-start") ||
+    config.webDeploy !== "cloudflare"
+  )
+    return;
+
+  const files = ["apps/web/src/server.ts"];
+  if (config.backend === "self" && config.examples.includes("ai")) {
+    files.push("apps/web/src/lib/evlog.ts");
+  }
+  for (const file of files) {
+    if (await fs.pathExists(path.join(config.projectDir, file))) {
+      return `Cannot set up evlog without replacing ${file}. Move it aside before retrying, then merge your changes into the generated file.`;
+    }
+  }
+}
+
 function getTanstackWorkersEvlogFile(config: ProjectConfig, serviceName: string) {
   const identify = shouldIdentifyWebAuth(config);
   const axiom = usesAxiom(config);

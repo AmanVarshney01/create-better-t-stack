@@ -83,7 +83,23 @@ return createUIMessageStreamResponse({
 });
 `;
 
+const convexAuthMetro = `{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+// Convex's auth client imports Better Auth cookies. Hermes needs the browser
+// implementation of async_hooks because the default entry imports node:async_hooks.
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === "@better-auth/core/async_hooks" && (platform === "ios" || platform === "android")) {
+    return context.resolveRequest(
+      { ...context, unstable_conditionNames: ["browser"] },
+      moduleName,
+      platform,
+    );
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+{{/if}}`;
+
 export const templatePartials = {
+  convexAuthMetro,
   aiImports,
   aiStream,
   getServerUrl: getServerUrlSource,

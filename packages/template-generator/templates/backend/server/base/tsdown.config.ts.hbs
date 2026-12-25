@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [unwasm({ esmImport: true })],
   {{/if}}
   deps: {
-    alwaysBundle: [/@{{projectName}}\/.*/u],
+    alwaysBundle: (id) => id.startsWith("@{{projectName}}/"),
     {{#if (eq runtime "workers")}}
     neverBundle: ["cloudflare:workers"],
     {{/if}}

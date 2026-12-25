@@ -38,6 +38,7 @@ import {
 import { renderTitle } from "../../utils/render-title";
 import { checkLocalRequirements } from "../../utils/requirements";
 import { setupAddons } from "../addons/addons-setup";
+import { findEvlogConflict } from "../addons/evlog-setup";
 import { detectProjectConfig } from "./detect-project-config";
 import { installDependencies } from "./install-dependencies";
 
@@ -510,6 +511,9 @@ async function addHandlerInternal(
   };
 
   if (addonsToAdd.length > 0) {
+    const conflict = await findEvlogConflict(config);
+    if (conflict) return Result.err(new CLIError({ message: conflict }));
+
     const requirementsResult = await checkLocalRequirements(updatedConfig);
     if (requirementsResult.isErr()) {
       return Result.err(requirementsResult.error);

@@ -142,7 +142,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             }
           }
         } finally {
-          await fs.remove(buildRoot);
+          await Promise.all([fs.remove(scaffoldDir), fs.remove(buildRoot)]);
         }
       },
       sampleTimeoutMs,

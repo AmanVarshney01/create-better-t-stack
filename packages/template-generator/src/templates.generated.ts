@@ -14580,7 +14580,7 @@ export default defineConfig({
   plugins: [unwasm({ esmImport: true })],
   {{/if}}
   deps: {
-    alwaysBundle: [/@{{projectName}}\\/.*/u],
+    alwaysBundle: (id) => id.startsWith("@{{projectName}}/"),
     {{#if (eq runtime "workers")}}
     neverBundle: ["cloudflare:workers"],
     {{/if}}
@@ -27435,6 +27435,7 @@ export function useColorScheme() {
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -27463,7 +27464,7 @@ module.exports = withVarlockMetroConfig(config);
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.1.1",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.108.10",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@ungap/structured-clone": "^1.4.1",
@@ -28822,6 +28823,7 @@ import 'expo-router/entry';
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -30011,6 +30013,7 @@ const { wrapWithReanimatedMetroConfig } = require("react-native-reanimated/metro
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -32053,7 +32056,7 @@ export default defineConfig({
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.108.10",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-start": "^1.170.3",
     "lucide-react": "^1.96.0",

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 
 import { dependencyVersionMap } from "@better-t-stack/template-generator";
 import fs from "fs-extra";
@@ -263,6 +263,37 @@ describe("adding to an existing project", () => {
     expect(await snapshot(projectDir)).toEqual(before);
     expect(await fs.pathExists(join(SMOKE_DIR, "escaped"))).toBe(false);
   });
+
+  for (const file of ["src/server.ts", "src/lib/evlog.ts"]) {
+    test(`preserves a custom Cloudflare ${file} when adding evlog`, async () => {
+      const projectDir = join(SMOKE_DIR, `evlog-${basename(file, ".ts")}`);
+      const result = await create(projectDir, {
+        frontend: ["tanstack-start"],
+        backend: "self",
+        runtime: "none",
+        database: "none",
+        orm: "none",
+        auth: "none",
+        api: "none",
+        payments: "none",
+        addons: [],
+        examples: ["ai"],
+        dbSetup: "none",
+        webDeploy: "cloudflare",
+        serverDeploy: "none",
+        packageManager: "bun",
+        install: false,
+        git: false,
+      });
+      if (result.isErr()) throw result.error;
+      await fs.outputFile(join(projectDir, "apps/web", file), "export const custom = true;");
+      const before = await snapshot(projectDir);
+      const added = await add({ projectDir, addons: ["evlog"], install: false });
+      expect(added.success).toBe(false);
+      expect(added.error).toContain(file);
+      expect(await snapshot(projectDir)).toEqual(before);
+    });
+  }
 
   test("revalidates deployment constraints before adding a desktop addon", async () => {
     const projectDir = join(SMOKE_DIR, "add-prisma-desktop");
