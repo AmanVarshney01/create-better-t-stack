@@ -22,6 +22,7 @@ import {
   bootAndValidateSolidRuntime,
   bootAndValidateStartAuthRuntime,
   bootAndValidateStartCsrf,
+  validateAiRuntime,
   validateBiomeConfig,
   validateCloudflareWebsite,
   validatePwaBuildArtifacts,
@@ -113,6 +114,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
           } finally {
             delete process.env._VARLOCK_ENV_KEY;
           }
+          await validateAiRuntime(sample, projectDir);
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
           await bootAndValidatePrismaWebsite(sample, projectDir);
           await bootAndValidatePrismaServer(sample, projectDir);

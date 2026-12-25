@@ -74,8 +74,8 @@
     "@better-t-stack/types": "workspace:*",
     "@clack/core": "^1.6.0",
     "@clack/prompts": "^1.9.0",
-    "@modelcontextprotocol/server": "2.5.0",
-    "@orpc/server": "^1.17.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@orpc/server": "^1.17.4",
     "better-result": "^3.0.1",
     "consola": "^3.4.2",
     "env-paths": "^4.0.0",
@@ -84,25 +84,25 @@
     "gradient-string": "^3.0.0",
     "handlebars": "^4.7.10",
     "jsonc-parser": "^3.3.1",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "picocolors": "^1.1.1",
     "semver": "^7.8.6",
     "tinyglobby": "^0.2.17",
     "trpc-cli": "^0.17.1",
-    "ts-morph": "^28.0.0",
+    "ts-morph": "^29.1.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
-    "@playwright/test": "1.66.0",
-    "@types/bun": "^1.4.5",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@playwright/test": "1.66.1",
+    "@types/bun": "^1.5.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "publint": "^0.3.25",
-    "tsdown": "^0.23.10",
-    "typescript": "^7.0.2"
+    "tsdown": "^0.23.12",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.12.0"

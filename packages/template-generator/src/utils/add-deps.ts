@@ -13,7 +13,7 @@ type PackageJson = {
 };
 
 export const dependencyVersionMap = {
-  // TS 7 removes the compiler API required by vue-tsc, svelte-check and our tooling.
+  // vue-tsc still loads typescript/lib/tsc, which TypeScript 7 no longer exports.
   typescript: "^6.0.3",
 
   "better-auth": "1.7.32",

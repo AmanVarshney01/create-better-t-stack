@@ -10,6 +10,8 @@ export type PackageManager = NonNullable<CreateInput["packageManager"]>;
 export type SampleCheck =
   /** Run `auth:generate` and keep the generated Better Auth schema in the build. */
   | "auth-generate"
+  /** Send chat requests through the production Hono bundle. */
+  | "ai-runtime"
   /** Boot TanStack Start and exercise sign-up, sessions and protected routes. */
   | "start-auth-runtime"
   /** Boot Nuxt and check server-rendered sessions and private oRPC calls. */
@@ -105,7 +107,7 @@ const buildSamples: BuildSample[] = [
       auth: "better-auth",
       payments: "none",
       addons: ["evlog"],
-      examples: ["todo"],
+      examples: ["todo", "ai"],
     },
   },
   {
@@ -345,8 +347,25 @@ const buildSamples: BuildSample[] = [
       auth: "better-auth",
       payments: "none",
       addons: ["evlog"],
-      examples: ["todo"],
+      examples: ["todo", "ai"],
       webDeploy: "docker",
+    },
+  },
+  {
+    name: "tanstack-start-cloudflare-evlog-ai",
+    config: {
+      ...baseConfig,
+      frontend: ["tanstack-start"],
+      backend: "self",
+      runtime: "none",
+      database: "none",
+      orm: "none",
+      api: "none",
+      auth: "none",
+      payments: "none",
+      addons: ["evlog"],
+      examples: ["ai"],
+      webDeploy: "cloudflare",
     },
   },
   {
@@ -429,7 +448,8 @@ const buildSamples: BuildSample[] = [
     (frontend) =>
       ({
         name: `${frontend}-auth-todo-ai`,
-        checks: frontend === "nuxt" ? ["nuxt-auth-runtime"] : [],
+        checks:
+          frontend === "nuxt" ? ["nuxt-auth-runtime"] : frontend === "next" ? ["ai-runtime"] : [],
         config: {
           ...baseConfig,
           frontend: [frontend],

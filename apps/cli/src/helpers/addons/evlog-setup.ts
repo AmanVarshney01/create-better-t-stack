@@ -180,9 +180,9 @@ function addAiSdkEvlogTelemetry(content: string, loggerExpression: string) {
 
   if (!nextContent.includes("const ai = createAILogger(")) {
     nextContent = nextContent.replace(
-      /^(\s*)const model = wrapLanguageModel\({/m,
+      /^([ \t]*)const model = /m,
       (_match, indent: string) =>
-        `${indent}const ai = createAILogger(${loggerExpression});\n${indent}const model = wrapLanguageModel({`,
+        `${indent}const ai = createAILogger(${loggerExpression});\n${indent}const model = `,
     );
   }
 
@@ -195,9 +195,8 @@ function addAiSdkEvlogTelemetry(content: string, loggerExpression: string) {
 
   if (!nextContent.includes("createEvlogIntegration(ai)")) {
     nextContent = nextContent.replace(
-      /^(\s*)(messages:\s*await convertToModelMessages\([^)]+\),?)/m,
-      (_match, indent: string, messages: string) =>
-        `${indent}${messages.endsWith(",") ? messages : `${messages},`}\n${indent}telemetry: {\n${indent}\tisEnabled: true,\n${indent}\tintegrations: [createEvlogIntegration(ai)],\n${indent}},`,
+      /telemetry:\s*\{\s*integrations,?\s*\}/,
+      "telemetry: { integrations: [createEvlogIntegration(ai), ...integrations] }",
     );
   }
 
@@ -690,11 +689,11 @@ function addSvelteAiEvlogSetup(content: string) {
 
 function addTanstackStartAiEvlogSetup(content: string) {
   const nextContent = prependMissingImports(content, [
-    'import type { RequestLogger } from "evlog";',
+    'import { useLogger } from "evlog";',
     'import { useRequest } from "nitro/context";',
   ]);
 
-  return addAiSdkEvlogTelemetry(nextContent, "useRequest().context.log as RequestLogger");
+  return addAiSdkEvlogTelemetry(nextContent, "useLogger({ context: useRequest().context ?? {} })");
 }
 
 function addBackendAiEvlogSetup(content: string, backend: EvlogBackend) {
@@ -1194,13 +1193,16 @@ export const { handle, handleError } = ${getSvelteEvlogHooksCall(fsDrain, axiom)
 
 function getTanstackWorkersEvlogFile(config: ProjectConfig, serviceName: string) {
   const identify = shouldIdentifyWebAuth(config);
+  const axiom = usesAxiom(config);
+  const ai = config.backend === "self" && config.examples.includes("ai");
   return `import handler from "@tanstack/react-start/server-entry";
 import { initWorkersLogger, withEvlog } from "evlog/workers";
-import { createAxiomDrain } from "evlog/axiom";
+${ai ? 'import { storage } from "./lib/evlog";' : ""}
+${axiom ? 'import { createAxiomDrain } from "evlog/axiom";' : ""}
 ${identify ? `${getAuthImportLine(config, "./services")}\nimport { createAuthMiddleware, type BetterAuthInstance } from "evlog/better-auth";\n` : ""}
 initWorkersLogger({ env: { service: "${serviceName}" } });
 
-export default withEvlog(async (request${identify ? ", _env, _ctx, log" : ""}) => {
+export default withEvlog(async (request${identify || ai ? ", _env, _ctx, log" : ""}) => {
 ${
   identify
     ? `  const identifyUser = createAuthMiddleware(${getAuthExpression(config)} as BetterAuthInstance, {
@@ -1210,22 +1212,32 @@ ${
   await identifyUser(log, request.headers, new URL(request.url).pathname);
 `
     : ""
-}  return handler.fetch(request);
-}, { drain: createAxiomDrain() });
+}  return ${ai ? "storage.run(log, () => handler.fetch(request))" : "handler.fetch(request)"};
+}${axiom ? ", { drain: createAxiomDrain() }" : ""});
 `;
 }
 
 async function setupTanstackStartEvlog(config: ProjectConfig, serviceName: string) {
   const webDir = path.join(config.projectDir, "apps/web");
   const fsDrain = shouldWireEvlogWebFsDrain(config);
-  if (usesAxiom(config) && config.webDeploy === "cloudflare") {
+  if (config.webDeploy === "cloudflare") {
     await writeFileIfChanged(
       path.join(webDir, "src/server.ts"),
       getTanstackWorkersEvlogFile(config, serviceName),
     );
-    if (config.examples.includes("ai")) {
+    if (config.backend === "self" && config.examples.includes("ai")) {
+      await writeFileIfChanged(
+        path.join(webDir, "src/lib/evlog.ts"),
+        `import { createLoggerStorage } from "evlog/toolkit/storage";
+
+export const { storage, useLogger } = createLoggerStorage("Worker request", "${serviceName}");
+`,
+      );
       await updateFileIfExists(path.join(webDir, "src/routes/api/ai/$.ts"), (content) =>
-        addAiSdkEvlogTelemetry(addNamedImport(content, "evlog", ["useLogger"]), "useLogger()"),
+        addAiSdkEvlogTelemetry(
+          addNamedImport(content, "@/lib/evlog", ["useLogger"]),
+          "useLogger()",
+        ),
       );
     }
     return;

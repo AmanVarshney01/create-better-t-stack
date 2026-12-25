@@ -4,6 +4,7 @@ import { generate, EMBEDDED_TEMPLATES } from "@better-t-stack/template-generator
 import { writeTree } from "@better-t-stack/template-generator/fs-writer";
 import { log } from "@clack/prompts";
 import { Result } from "better-result";
+import { execa } from "execa";
 import fs from "fs-extra";
 import pc from "picocolors";
 
@@ -54,11 +55,18 @@ export async function createProject(
 ): Promise<Result<CreateProjectOutcome, ProjectCreationError>> {
   return Result.gen(async function* () {
     const projectDir = options.projectDir;
-    const isConvex = options.backend === "convex";
 
-    yield* Result.await(
+    const formatWithUltracite = yield* Result.await(
       Result.tryPromise({
-        try: () => fs.ensureDir(projectDir),
+        try: async () => {
+          await fs.ensureDir(projectDir);
+          // Ultracite applies project-wide fixes. Never run it over a merged directory.
+          return (
+            options.install &&
+            options.addons.includes("ultracite") &&
+            (await fs.readdir(projectDir)).length === 0
+          );
+        },
         catch: (e) =>
           new ProjectCreationError({
             phase: "directory-setup",
@@ -105,7 +113,7 @@ export async function createProject(
     // Files are on disk from here: Ctrl-C only stops the current step
     beginInterruptibleScope();
     try {
-      return yield* runPostScaffoldSteps(options, cliInput, projectDir, isConvex);
+      return yield* runPostScaffoldSteps(options, cliInput, formatWithUltracite);
     } finally {
       endInterruptibleScope();
     }
@@ -115,10 +123,10 @@ export async function createProject(
 async function* runPostScaffoldSteps(
   options: ProjectConfig,
   cliInput: CreateProjectOptions,
-  projectDir: string,
-  isConvex: boolean,
+  formatWithUltracite: boolean,
 ) {
-  if (!isConvex && options.database !== "none") {
+  const { projectDir } = options;
+  if (options.backend !== "convex" && options.database !== "none") {
     yield* Result.await(
       Result.tryPromise({
         try: () => setupDatabase(options, cliInput),
@@ -165,6 +173,26 @@ async function* runPostScaffoldSteps(
     } else {
       install = installResult.value;
     }
+  }
+
+  if (formatWithUltracite && install === "installed") {
+    await runOptionalStep(
+      () =>
+        Result.tryPromise({
+          try: () =>
+            execa(options.packageManager, ["run", "fix"], {
+              cwd: projectDir,
+              cancelSignal: getInterruptSignal(),
+            }),
+          catch: (cause) =>
+            new ProjectCreationError({
+              phase: "formatting",
+              message: `Ultracite reported remaining issues. Run ${options.packageManager} run check for details.`,
+              cause,
+            }),
+        }),
+      "Ultracite formatting cancelled.",
+    );
   }
 
   await runOptionalStep(

@@ -52,7 +52,10 @@ export function processAddonsDeps(vfs: VirtualFileSystem, config: ProjectConfig)
     if (vfs.exists(webPkgPath) && hasEvlogWebServer) {
       addAddonDependencies({
         packagePath: webPkgPath,
-        dependencies: config.frontend.includes("tanstack-start") ? ["evlog", "nitro"] : ["evlog"],
+        dependencies:
+          config.frontend.includes("tanstack-start") && config.webDeploy !== "cloudflare"
+            ? ["evlog", "nitro"]
+            : ["evlog"],
       });
     }
   }

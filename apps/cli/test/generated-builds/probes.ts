@@ -297,6 +297,36 @@ export async function bootAndValidateStartAuthRuntime(
   }
 }
 
+export async function validateAiRuntime(sample: SelectedBuildSample, projectDir: string) {
+  if (!sample.checks.includes("ai-runtime")) return;
+
+  // Only the external Gemini response is synthetic. Exercise the production
+  // handler and SDK stream without sending CI data or spending API credits.
+  await runCommand(sample.name, path.join(projectDir, "apps/server"), "bun", [
+    "-e",
+    `import assert from "node:assert/strict";
+    process.env.NODE_ENV = "production";
+    globalThis.fetch = async () => {
+      const content = { role: "model", parts: [{ text: "stream-ok" }] };
+      const chunk = { candidates: [{ content, index: 0, finishReason: "STOP" }] };
+      return new Response("data: " + JSON.stringify(chunk) + "\\n\\n", {
+        headers: { "content-type": "text/event-stream" },
+      });
+    };
+    const { default: app } = await import("./dist/index.mjs");
+    const chat = (messages) => app.request("/ai", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    assert.equal((await chat([{}])).status, 400);
+    const response = await chat([{ id: "1", role: "user", parts: [{ type: "text", text: "Hello" }] }]);
+    assert.equal(response.status, 200);
+    const stream = await response.text();
+    assert.ok(stream.includes("stream-ok") && stream.includes("[DONE]"), stream);`,
+  ]);
+}
+
 export async function bootAndValidateNuxtAuthRuntime(
   sample: SelectedBuildSample,
   projectDir: string,
