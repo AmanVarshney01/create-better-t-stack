@@ -39,7 +39,10 @@ function getServerUrl(url: string) {
 {{/if}}`;
 
 const aiImports = `import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { convertToModelMessages, {{#if (eq backend "express")}}pipeUIMessageStreamToResponse{{else}}createUIMessageStreamResponse{{/if}}, safeValidateUIMessages, streamText, toUIMessageStream } from "ai";
+import { convertToModelMessages, {{#if (eq backend "express")}}pipeUIMessageStreamToResponse{{else}}createUIMessageStreamResponse{{/if}}, streamText, toUIMessageStream, type UIMessage } from "ai";
+{{#if (usesAiDevTools this)}}
+import { DevToolsTelemetry } from "@ai-sdk/devtools";
+{{/if}}
 {{#if (eq backend "self")}}
 {{#if (and (includes frontend "nuxt") (eq webDeploy "cloudflare"))}}
 import type { CloudflareEnv } from "../../src/env.server";
@@ -51,33 +54,23 @@ import { ENV } from "../../../env.server";
 {{/if}}
 `;
 
-const aiStream = `const messages = await safeValidateUIMessages({
-  messages: body && typeof body === "object" && "messages" in body ? body.messages : undefined,
-});
-if (!messages.success || messages.data.length === 0) {
-{{#if (eq backend "express")}}
-  res.status(400).json({ error: "Invalid messages" });
-  return;
-{{else}}
-  return Response.json({ error: "Invalid messages" }, { status: 400 });
-{{/if}}
-}
-
-{{#if (and (eq backend "self") (includes frontend "nuxt") (eq webDeploy "cloudflare"))}}
+const aiStream = `{{#if (and (eq backend "self") (includes frontend "nuxt") (eq webDeploy "cloudflare"))}}
 const ENV = (event.context.cloudflare as { env: CloudflareEnv }).env;
 {{/if}}
 const google = createGoogleGenerativeAI({ apiKey: ENV.GOOGLE_GENERATIVE_AI_API_KEY });
 const model = google("gemini-3.5-flash-lite");
-const integrations = process.env.NODE_ENV === "development"
-  ? [(await import("@ai-sdk/devtools")).DevToolsTelemetry()]
-  : [];
+{{#if (usesAiDevTools this)}}
+const integrations = process.env.NODE_ENV === "development" ? [DevToolsTelemetry()] : [];
+{{/if}}
 const result = streamText({
   model,
-  messages: await convertToModelMessages(messages.data),
+  messages: await convertToModelMessages(messages),
 {{#if signal}}
   abortSignal: {{{signal}}},
 {{/if}}
+{{#if (usesAiDevTools this)}}
   telemetry: { integrations },
+{{/if}}
 });
 
 {{#if (eq backend "express")}}

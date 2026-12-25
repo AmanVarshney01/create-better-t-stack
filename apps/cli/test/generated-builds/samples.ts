@@ -10,7 +10,7 @@ export type PackageManager = NonNullable<CreateInput["packageManager"]>;
 export type SampleCheck =
   /** Run `auth:generate` and keep the generated Better Auth schema in the build. */
   | "auth-generate"
-  /** Send chat requests through the production Hono bundle. */
+  /** Check Hono streaming and development-only DevTools capture. */
   | "ai-runtime"
   /** Boot TanStack Start and exercise sign-up, sessions and protected routes. */
   | "start-auth-runtime"

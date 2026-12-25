@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/ai/$")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = await request.json().catch(() => null);
+        const { messages }: { messages: UIMessage[] } = await request.json();
         {{> aiStream signal="request.signal"}}
       },
     },

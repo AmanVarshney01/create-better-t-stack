@@ -136,7 +136,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (context) => {
-		const body = context.body;
+		const { messages } = context.body as { messages: UIMessage[] };
 		{{> aiStream signal="context.request.signal"}}
 	})
 {{/if}}

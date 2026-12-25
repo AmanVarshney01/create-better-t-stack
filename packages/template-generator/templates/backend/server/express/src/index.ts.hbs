@@ -126,7 +126,7 @@ app.use(express.json());
 
 {{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (req, res) => {
-  const body = req.body;
+  const { messages }: { messages: UIMessage[] } = req.body;
   {{> aiStream}}
 });
 {{/if}}

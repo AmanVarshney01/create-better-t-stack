@@ -2,6 +2,6 @@ import type { RequestHandler } from "@sveltejs/kit";
 {{> aiImports}}
 
 export const POST: RequestHandler = async ({ request }) => {
-  const body = await request.json().catch(() => null);
+  const { messages }: { messages: UIMessage[] } = await request.json();
   {{> aiStream signal="request.signal"}}
 };

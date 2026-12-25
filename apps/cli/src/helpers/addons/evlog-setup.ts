@@ -194,10 +194,16 @@ function addAiSdkEvlogTelemetry(content: string, loggerExpression: string) {
   }
 
   if (!nextContent.includes("createEvlogIntegration(ai)")) {
-    nextContent = nextContent.replace(
-      /telemetry:\s*\{\s*integrations,?\s*\}/,
-      "telemetry: { integrations: [createEvlogIntegration(ai), ...integrations] }",
-    );
+    const telemetry = /telemetry:\s*\{\s*integrations,?\s*\}/;
+    nextContent = telemetry.test(nextContent)
+      ? nextContent.replace(
+          telemetry,
+          "telemetry: { integrations: [createEvlogIntegration(ai), ...integrations] }",
+        )
+      : nextContent.replace(
+          /^([ \t]*)model: ai\.wrap\(model\),/m,
+          "$&\n$1telemetry: { integrations: [createEvlogIntegration(ai)] },",
+        );
   }
 
   return nextContent;

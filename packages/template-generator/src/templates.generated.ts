@@ -14725,7 +14725,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (context) => {
-		const body = context.body;
+		const { messages } = context.body as { messages: UIMessage[] };
 		{{> aiStream signal="context.request.signal"}}
 	})
 {{/if}}
@@ -14875,7 +14875,7 @@ app.use(express.json());
 
 {{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (req, res) => {
-  const body = req.body;
+  const { messages }: { messages: UIMessage[] } = req.body;
   {{> aiStream}}
 });
 {{/if}}
@@ -15071,8 +15071,8 @@ fastify.register(fastifyTRPCPlugin, {
 {{/if}}
 
 {{#if (includes examples "ai")}}
-fastify.post("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request) {
-  const body = request.body;
+fastify.post<{ Body: { messages: UIMessage[] } }>("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request) {
+  const { messages } = request.body;
   {{> aiStream signal="request.signal"}}
 });
 {{/if}}
@@ -15233,7 +15233,7 @@ app.use(
 
 {{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const { messages } = await c.req.json<{ messages: UIMessage[] }>();
   {{> aiStream signal="c.req.raw.signal"}}
 });
 {{/if}}
@@ -15303,6 +15303,7 @@ local.db-*
 # Logs
 logs
 .evlog/
+.devtools/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -17477,14 +17478,14 @@ export const generateResponseAsync = internalAction({
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
+  const { messages }: { messages: UIMessage[] } = await req.json();
   {{> aiStream signal="req.signal"}}
 }
 `],
   ["examples/ai/fullstack/nuxt/server/api/ai.post.ts.hbs", `{{> aiImports}}
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
+  const { messages } = await readBody<{ messages: UIMessage[] }>(event);
   {{> aiStream}}
 });
 `],
@@ -17492,7 +17493,7 @@ export default defineEventHandler(async (event) => {
 {{> aiImports}}
 
 export const POST: RequestHandler = async ({ request }) => {
-  const body = await request.json().catch(() => null);
+  const { messages }: { messages: UIMessage[] } = await request.json();
   {{> aiStream signal="request.signal"}}
 };
 `],
@@ -17503,7 +17504,7 @@ export const Route = createFileRoute("/api/ai/$")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = await request.json().catch(() => null);
+        const { messages }: { messages: UIMessage[] } = await request.json();
         {{> aiStream signal="request.signal"}}
       },
     },

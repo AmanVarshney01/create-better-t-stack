@@ -142,7 +142,7 @@ app.use(
 
 {{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const { messages } = await c.req.json<{ messages: UIMessage[] }>();
   {{> aiStream signal="c.req.raw.signal"}}
 });
 {{/if}}

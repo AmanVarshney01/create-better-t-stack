@@ -181,8 +181,8 @@ fastify.register(fastifyTRPCPlugin, {
 {{/if}}
 
 {{#if (includes examples "ai")}}
-fastify.post("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request) {
-  const body = request.body;
+fastify.post<{ Body: { messages: UIMessage[] } }>("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request) {
+  const { messages } = request.body;
   {{> aiStream signal="request.signal"}}
 });
 {{/if}}
