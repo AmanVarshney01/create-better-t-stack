@@ -264,28 +264,33 @@ describe("adding to an existing project", () => {
     expect(await fs.pathExists(join(SMOKE_DIR, "escaped"))).toBe(false);
   });
 
+  async function createWorkerProject(name: string) {
+    const projectDir = join(SMOKE_DIR, name);
+    const result = await create(projectDir, {
+      frontend: ["tanstack-start"],
+      backend: "self",
+      runtime: "none",
+      database: "none",
+      orm: "none",
+      auth: "none",
+      api: "none",
+      payments: "none",
+      addons: [],
+      examples: ["ai"],
+      dbSetup: "none",
+      webDeploy: "cloudflare",
+      serverDeploy: "none",
+      packageManager: "bun",
+      install: false,
+      git: false,
+    });
+    if (result.isErr()) throw result.error;
+    return projectDir;
+  }
+
   for (const file of ["src/server.ts", "src/lib/evlog.ts"]) {
     test(`preserves a custom Cloudflare ${file} when adding evlog`, async () => {
-      const projectDir = join(SMOKE_DIR, `evlog-${basename(file, ".ts")}`);
-      const result = await create(projectDir, {
-        frontend: ["tanstack-start"],
-        backend: "self",
-        runtime: "none",
-        database: "none",
-        orm: "none",
-        auth: "none",
-        api: "none",
-        payments: "none",
-        addons: [],
-        examples: ["ai"],
-        dbSetup: "none",
-        webDeploy: "cloudflare",
-        serverDeploy: "none",
-        packageManager: "bun",
-        install: false,
-        git: false,
-      });
-      if (result.isErr()) throw result.error;
+      const projectDir = await createWorkerProject(`evlog-${basename(file, ".ts")}`);
       await fs.outputFile(join(projectDir, "apps/web", file), "export const custom = true;");
       const before = await snapshot(projectDir);
       const added = await add({ projectDir, addons: ["evlog"], install: false });
@@ -294,6 +299,23 @@ describe("adding to an existing project", () => {
       expect(await snapshot(projectDir)).toEqual(before);
     });
   }
+
+  test("resumes an interrupted evlog add without duplicating Worker or AI route changes", async () => {
+    const projectDir = await createWorkerProject("evlog-retry");
+    const config = join(projectDir, "bts.jsonc");
+    const before = await fs.readFile(config);
+    const addEvlog = () => add({ projectDir, addons: ["evlog"], install: false });
+    expect((await addEvlog()).success).toBe(true);
+    const complete = await snapshot(projectDir);
+
+    // Simulate interruption with just the logger present, then before saving the config.
+    await fs.remove(join(projectDir, "apps/web/src/server.ts"));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await fs.writeFile(config, before);
+      expect((await addEvlog()).success).toBe(true);
+      expect(await snapshot(projectDir)).toEqual(complete);
+    }
+  });
 
   test("revalidates deployment constraints before adding a desktop addon", async () => {
     const projectDir = join(SMOKE_DIR, "add-prisma-desktop");

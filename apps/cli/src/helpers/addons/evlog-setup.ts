@@ -1216,15 +1216,47 @@ export async function findEvlogConflict(config: ProjectConfig): Promise<string |
   )
     return;
 
-  const files = ["apps/web/src/server.ts"];
-  if (config.backend === "self" && config.examples.includes("ai")) {
-    files.push("apps/web/src/lib/evlog.ts");
-  }
-  for (const file of files) {
-    if (await fs.pathExists(path.join(config.projectDir, file))) {
+  for (const { file, content } of getTanstackWorkerFiles(config)) {
+    if ((await workerFileStatus(path.join(config.projectDir, file), content)) === "conflict") {
       return `Cannot set up evlog without replacing ${file}. Move it aside before retrying, then merge your changes into the generated file.`;
     }
   }
+}
+
+async function workerFileStatus(file: string, content: string) {
+  const existing = await Result.tryPromise({
+    try: async () => {
+      const entry = await fs.lstat(file);
+      return (
+        entry.isFile() &&
+        entry.size === Buffer.byteLength(content) &&
+        (await fs.readFile(file, "utf8")) === content
+      );
+    },
+    catch: (cause) => cause as NodeJS.ErrnoException,
+  });
+  if (existing.isErr()) return existing.error.code === "ENOENT" ? "missing" : "conflict";
+  return existing.value ? "unchanged" : "conflict";
+}
+
+function getTanstackWorkerFiles(config: ProjectConfig) {
+  const serviceName = `${config.projectName}-web`;
+  const files = [];
+  // Create the logger before the Worker that imports it.
+  if (config.backend === "self" && config.examples.includes("ai")) {
+    files.push({
+      file: "apps/web/src/lib/evlog.ts",
+      content: `import { createLoggerStorage } from "evlog/toolkit/storage";
+
+export const { storage, useLogger } = createLoggerStorage("Worker request", "${serviceName}");
+`,
+    });
+  }
+  files.push({
+    file: "apps/web/src/server.ts",
+    content: getTanstackWorkersEvlogFile(config, serviceName),
+  });
+  return files;
 }
 
 function getTanstackWorkersEvlogFile(config: ProjectConfig, serviceName: string) {
@@ -1257,18 +1289,13 @@ async function setupTanstackStartEvlog(config: ProjectConfig, serviceName: strin
   const webDir = path.join(config.projectDir, "apps/web");
   const fsDrain = shouldWireEvlogWebFsDrain(config);
   if (config.webDeploy === "cloudflare") {
-    await writeFileIfChanged(
-      path.join(webDir, "src/server.ts"),
-      getTanstackWorkersEvlogFile(config, serviceName),
-    );
+    for (const { file, content } of getTanstackWorkerFiles(config)) {
+      const target = path.join(config.projectDir, file);
+      // Resume interrupted adds, but never overwrite a file created after preflight.
+      if ((await workerFileStatus(target, content)) === "unchanged") continue;
+      await fs.outputFile(target, content, { flag: "wx" });
+    }
     if (config.backend === "self" && config.examples.includes("ai")) {
-      await writeFileIfChanged(
-        path.join(webDir, "src/lib/evlog.ts"),
-        `import { createLoggerStorage } from "evlog/toolkit/storage";
-
-export const { storage, useLogger } = createLoggerStorage("Worker request", "${serviceName}");
-`,
-      );
       await updateFileIfExists(path.join(webDir, "src/routes/api/ai/$.ts"), (content) =>
         addAiSdkEvlogTelemetry(
           addNamedImport(content, "@/lib/evlog", ["useLogger"]),

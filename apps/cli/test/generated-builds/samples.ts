@@ -960,7 +960,7 @@ const buildSamples: BuildSample[] = [
       auth: "clerk",
       payments: "none",
       addons: ["turborepo"],
-      examples: [],
+      examples: ["ai"],
     },
   },
   {
