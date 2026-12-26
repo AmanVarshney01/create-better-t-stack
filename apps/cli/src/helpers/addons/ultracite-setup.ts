@@ -45,7 +45,6 @@ const EDITORS = {
   bob: { label: "IBM Bob" },
   kiro: { label: "Kiro" },
   trae: { label: "Trae" },
-  void: { label: "Void" },
   zed: { label: "Zed" },
   universal: { label: "Universal (.vscode/settings.json)" },
 } as const;
@@ -78,8 +77,13 @@ const DEFAULT_EDITORS: UltraciteEditor[] = ["vscode"];
 const DEFAULT_AGENTS: UltraciteAgent[] = ["universal"];
 const DEFAULT_HOOKS: UltraciteHook[] = [];
 
-function getFrameworksFromFrontend(frontend: string[]): string[] {
-  // Tags mirror ultracite's own package.json detection (react-router -> remix rules)
+function getUltraciteFrameworks({
+  frontend,
+  orm,
+}: Pick<ProjectConfig, "frontend" | "orm">): string[] {
+  // Tags mirror ultracite's own package.json detection (react-router -> remix rules),
+  // except react-native, whose raw text rule reports HeroUI and Expo UI text components, and
+  // turborepo, whose env rule the generated turbo.json turns off with passThroughEnv ["*"]
   const frameworkMap = new Map<string, string[]>([
     ["tanstack-router", ["react", "tanstack"]],
     ["react-router", ["react", "remix"]],
@@ -101,6 +105,8 @@ function getFrameworksFromFrontend(frontend: string[]): string[] {
       frameworks.add(framework);
     }
   }
+
+  if (orm === "drizzle") frameworks.add("drizzle");
 
   return Array.from(frameworks);
 }
@@ -146,18 +152,26 @@ export function buildUltraciteInitArgs({
   ];
 }
 
-// `husky init` (run by ultracite's husky integration) writes a sample "<pm> test" hook line
-async function removeHuskySampleHook(projectDir: string): Promise<void> {
-  const hookPath = path.join(projectDir, ".husky", "pre-commit");
-  if (!(await fs.pathExists(hookPath))) return;
-  const content = await fs.readFile(hookPath, "utf-8");
-  const cleaned = content
-    .split("\n")
-    .filter((line) => !/^(?:npm|pnpm|yarn|bun|deno)(?: run)? test$/.test(line.trim()))
-    .join("\n");
-  if (cleaned !== content) {
-    await fs.writeFile(hookPath, cleaned);
+// Ultracite adds `lefthook install` to the prepare script. It exits with 128 outside a Git
+// repository, and dependencies are installed before `git init`, so the install would fail.
+async function removeLefthookPrepareScript(projectDir: string): Promise<void> {
+  if (await fs.pathExists(path.join(projectDir, ".git"))) return;
+  const packageJsonPath = path.join(projectDir, "package.json");
+  const packageJson = await fs.readJson(packageJsonPath);
+  const prepare: string | undefined = packageJson.scripts?.prepare;
+  if (!prepare) return;
+
+  const remaining = prepare
+    .split("&&")
+    .map((command) => command.trim())
+    .filter((command) => command !== "lefthook install")
+    .join(" && ");
+  if (remaining) {
+    packageJson.scripts.prepare = remaining;
+  } else {
+    delete packageJson.scripts.prepare;
   }
+  await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
 }
 
 export async function setupUltracite(
@@ -168,7 +182,7 @@ export async function setupUltracite(
     return Result.ok(undefined);
   }
 
-  const { packageManager, projectDir, frontend } = config;
+  const { packageManager, projectDir } = config;
 
   cliLog.info("Setting up Ultracite...");
 
@@ -253,7 +267,7 @@ export async function setupUltracite(
     }
   }
 
-  const frameworks = getFrameworksFromFrontend(frontend);
+  const frameworks = getUltraciteFrameworks(config);
   const args = buildUltraciteInitArgs({
     packageManager,
     linter,
@@ -286,10 +300,10 @@ export async function setupUltracite(
     return initResult;
   }
 
-  if (gitHooks.includes("husky")) {
-    // best-effort: a failed sample-hook cleanup must not fail a successful init
+  if (gitHooks.includes("lefthook")) {
+    // best-effort: a failed cleanup must not fail a successful init
     await Result.tryPromise({
-      try: () => removeHuskySampleHook(projectDir),
+      try: () => removeLefthookPrepareScript(projectDir),
       catch: (e) => e,
     });
   }
