@@ -8,8 +8,15 @@ import {
   FolderTree,
   Terminal,
 } from "lucide-react";
-import { startTransition, useState } from "react";
+import { Activity, startTransition, useState } from "react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -39,7 +46,6 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
     copied,
     copyToClipboard,
     getRandomStack,
-    getStackUrl,
     handleTechSelect,
     lastSavedStack,
     loadSavedStack,
@@ -73,7 +79,6 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
       onLoad={loadSavedStack}
       hasSavedStack={!!lastSavedStack}
       onApplyPreset={applyPreset}
-      stackUrl={getStackUrl()}
       stackState={effectiveStack}
       yolo={stack.yolo === "true"}
       onYoloToggle={(yolo) => {
@@ -127,15 +132,20 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
               </button>
             </div>
           </div>
-          {mobileTab === "build" && (
+          <Activity mode={mobileTab === "build" ? "visible" : "hidden"}>
             <div className="mt-2">
               <CategoryNav progress={categoryProgress} idPrefix="section-mobile" />
             </div>
-          )}
+          </Activity>
         </div>
 
-        <div className="hidden h-full flex-1 grid-cols-[16rem_minmax(0,1fr)] overflow-hidden sm:grid md:grid-cols-[19rem_minmax(0,1fr)] lg:grid-cols-[24rem_minmax(0,1fr)]">
-          <aside className="flex min-h-0 flex-col overflow-hidden border-r bg-fd-background">
+        <div
+          className={cn(
+            "min-h-0 flex-1 grid-cols-1 overflow-hidden sm:grid sm:grid-cols-[16rem_minmax(0,1fr)] md:grid-cols-[19rem_minmax(0,1fr)] lg:grid-cols-[24rem_minmax(0,1fr)]",
+            viewMode === "preview" ? "grid" : "hidden",
+          )}
+        >
+          <aside className="hidden min-h-0 flex-col overflow-hidden border-r bg-fd-background sm:flex">
             <ScrollArea className="min-h-0 flex-1">
               <div className="p-2">
                 <div className="overflow-hidden">
@@ -300,7 +310,7 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
           </aside>
 
           <section className="flex min-h-0 flex-col overflow-hidden">
-            <div className="sticky top-0 z-10 flex flex-col gap-2 border-b bg-fd-background px-3 py-2">
+            <div className="sticky top-0 z-10 hidden flex-col gap-2 border-b bg-fd-background px-3 py-2 sm:flex">
               <div className="flex w-fit items-center gap-4">
                 <button
                   type="button"
@@ -368,161 +378,160 @@ export function StackBuilder({ specialSponsors = [] }: StackBuilderProps) {
           </section>
         </div>
 
-        <div className="flex flex-1 flex-col overflow-hidden sm:hidden">
-          {mobileTab === "build" && (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <ScrollArea className="h-full overflow-hidden scroll-smooth">
-                <main className="p-2 pb-6">
-                  <div className="mb-4 space-y-3 rounded-[4px] border p-3">
-                    <label className="flex flex-col">
-                      <span className="mb-1 font-mono text-[11px] text-fd-muted-foreground uppercase tracking-[0.08em]">
-                        Project Name
-                      </span>
-                      <Input
-                        type="text"
-                        value={stack.projectName || ""}
-                        onChange={(event) => {
-                          setStack({ projectName: event.target.value });
-                        }}
-                        aria-invalid={!!projectNameError}
-                        aria-describedby={
-                          projectNameError ? "project-name-error-mobile" : undefined
-                        }
-                        className={cn(
-                          "builder-focus-ring w-full border-fd-border px-2.5 py-1.5 font-mono text-[13px] focus:outline-none",
-                          projectNameError
-                            ? "border-destructive text-destructive"
-                            : "focus:border-primary",
-                        )}
-                        placeholder="my-better-t-app"
-                      />
-                      {projectNameError && (
-                        <p
-                          id="project-name-error-mobile"
-                          className="mt-1 font-mono text-[11px] text-destructive"
-                        >
-                          {projectNameError}
-                        </p>
-                      )}
-                    </label>
-
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em]">
-                          CLI Command
-                        </span>
-                        <div className="flex items-center gap-2">
-                          {isCommandMultiline && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                track("builder_command_expand", { expanded: !commandExpanded });
-                                setCommandExpanded(!commandExpanded);
-                              }}
-                              className="builder-focus-ring flex items-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em] transition-colors duration-150 hover:text-fd-foreground"
-                              title={commandExpanded ? "Collapse command" : "Show full command"}
-                            >
-                              <ChevronDown
-                                className={cn(
-                                  "h-3 w-3 shrink-0 transition-transform",
-                                  commandExpanded && "rotate-180",
-                                )}
-                              />
-                              {commandExpanded ? "Less" : "Flags"}
-                            </button>
-                          )}
-                          <span
-                            className={cn(
-                              "flex items-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.10em]",
-                              copied ? "border-primary text-primary" : "text-fd-muted-foreground",
-                            )}
-                          >
-                            {copied ? (
-                              <Check className="h-3 w-3 shrink-0" />
-                            ) : (
-                              <ClipboardCopy className="h-3 w-3 shrink-0" />
-                            )}
-                            {copied ? "Copied" : "Tap to copy"}
-                          </span>
-                        </div>
-                      </div>
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => copyToClipboard("mobile-command")}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            copyToClipboard("mobile-command");
-                          }
-                        }}
-                        className={cn(
-                          "builder-focus-ring rounded-[4px] border px-2.5 py-2 font-mono text-[11px] text-fd-muted-foreground leading-[1.55] transition-colors duration-150",
-                          copied && "border-primary",
-                        )}
-                        aria-label="Copy command"
-                        aria-disabled={!!projectNameError}
-                        title="Click to copy command"
+        <Activity mode={mobileTab === "build" ? "visible" : "hidden"}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:hidden">
+            <ScrollArea className="h-full overflow-hidden scroll-smooth">
+              <main className="p-2 pb-6">
+                <div className="mb-4 grid grid-cols-1 gap-3 rounded-[4px] border p-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label
+                        htmlFor="project-name-mobile"
+                        className="font-mono text-[11px] text-fd-muted-foreground uppercase tracking-[0.08em]"
                       >
-                        <div className="flex min-w-0 items-start gap-1.5">
-                          <span aria-hidden="true" className="text-primary">
-                            $
-                          </span>
-                          <code
-                            className={cn(
-                              "min-w-0 flex-1",
-                              commandExpanded ? "whitespace-pre-wrap break-words" : "truncate",
-                            )}
-                          >
-                            {commandExpanded ? displayCommand : command}
-                          </code>
-                        </div>
-                      </div>
+                        Project Name
+                      </label>
+                      {desktopBuildNote && (
+                        <Dialog>
+                          <DialogTrigger className="builder-focus-ring -my-2 flex items-center gap-1.5 py-2 font-mono text-[10px] text-amber-600 uppercase tracking-[0.10em] dark:text-amber-400">
+                            <AlertTriangle className="size-3" aria-hidden="true" />
+                            Desktop Build Note
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogTitle>Desktop Build Note</DialogTitle>
+                            <DialogDescription>{desktopBuildNote}</DialogDescription>
+                          </DialogContent>
+                        </Dialog>
+                      )}
                     </div>
-
-                    {desktopBuildNote && (
-                      <div className="rounded-[4px] border px-2.5 py-2">
-                        <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] text-amber-600 uppercase tracking-[0.10em] dark:text-amber-400">
-                          <AlertTriangle className="h-3 w-3" />
-                          Desktop Build Note
-                        </div>
-                        <p className="font-mono text-[11px] text-fd-muted-foreground leading-[1.55]">
-                          {desktopBuildNote}
-                        </p>
-                      </div>
-                    )}
+                    <Input
+                      id="project-name-mobile"
+                      type="text"
+                      value={stack.projectName || ""}
+                      onChange={(event) => {
+                        setStack({ projectName: event.target.value });
+                      }}
+                      aria-invalid={!!projectNameError}
+                      aria-describedby={projectNameError ? "project-name-error-mobile" : undefined}
+                      className={cn(
+                        "builder-focus-ring w-full border-fd-border px-2.5 py-1.5 font-mono text-base focus:outline-none",
+                        projectNameError
+                          ? "border-destructive text-destructive"
+                          : "focus:border-primary",
+                      )}
+                      placeholder="my-better-t-app"
+                    />
                   </div>
 
-                  <TechCategories
-                    mode="mobile"
-                    stack={effectiveStack}
-                    compatibilityNotes={compatibilityAnalysis.notes}
-                    onSelect={handleTechSelect}
-                    showAllCategories
-                  />
-                </main>
-              </ScrollArea>
-
-              <div className="border-t bg-fd-background p-2">
-                <div className="@container p-2">
-                  <SpecialSponsorsPanel sponsors={specialSponsors} compact />
-                  {specialSponsors.length > 0 ? (
-                    <span aria-hidden="true" className="my-3 block h-px w-full bg-fd-border" />
-                  ) : null}
-                  {actionButtons}
+                  {projectNameError && (
+                    <p
+                      id="project-name-error-mobile"
+                      role="alert"
+                      className="col-start-1 row-start-2 flex items-center font-mono text-[11px] text-destructive"
+                    >
+                      {projectNameError}
+                    </p>
+                  )}
+                  <div
+                    className={cn(
+                      "col-start-1 row-start-2 space-y-1",
+                      projectNameError && "invisible",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <span className="font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em]">
+                        CLI Command
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {isCommandMultiline && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              track("builder_command_expand", { expanded: !commandExpanded });
+                              setCommandExpanded(!commandExpanded);
+                            }}
+                            className="builder-focus-ring flex items-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] text-fd-muted-foreground uppercase tracking-[0.10em] transition-colors duration-150 hover:text-fd-foreground"
+                            title={commandExpanded ? "Collapse command" : "Show full command"}
+                          >
+                            <ChevronDown
+                              className={cn(
+                                "h-3 w-3 shrink-0 transition-transform",
+                                commandExpanded && "rotate-180",
+                              )}
+                            />
+                            {commandExpanded ? "Less" : "Flags"}
+                          </button>
+                        )}
+                        <span
+                          className={cn(
+                            "flex min-w-28 items-center justify-center gap-1 rounded-[4px] border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.10em]",
+                            copied ? "border-primary text-primary" : "text-fd-muted-foreground",
+                          )}
+                        >
+                          {copied ? (
+                            <Check className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <ClipboardCopy className="h-3 w-3 shrink-0" />
+                          )}
+                          {copied ? "Copied" : "Tap to copy"}
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => copyToClipboard("mobile-command")}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          copyToClipboard("mobile-command");
+                        }
+                      }}
+                      className={cn(
+                        "builder-focus-ring rounded-[4px] border px-2.5 py-2 font-mono text-[11px] text-fd-muted-foreground leading-[1.55] transition-colors duration-150",
+                        copied && "border-primary",
+                      )}
+                      aria-label="Copy command"
+                      aria-disabled={!!projectNameError}
+                      title="Click to copy command"
+                    >
+                      <div className="flex min-w-0 items-start gap-1.5">
+                        <span aria-hidden="true" className="text-primary">
+                          $
+                        </span>
+                        <code
+                          className={cn(
+                            "min-w-0 flex-1",
+                            commandExpanded
+                              ? "h-40 overflow-y-auto whitespace-pre-wrap break-words"
+                              : "truncate",
+                          )}
+                        >
+                          {commandExpanded ? displayCommand : command}
+                        </code>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
 
-          {mobileTab === "preview" && (
-            <PreviewPanel
-              preview={preview}
-              selectedFilePath={selectedFile}
-              onSelectFile={setSelectedFile}
-            />
-          )}
-        </div>
+                {specialSponsors.length > 0 && (
+                  <div className="mb-5 px-1">
+                    <SpecialSponsorsPanel sponsors={specialSponsors} compact />
+                  </div>
+                )}
+                <TechCategories
+                  mode="mobile"
+                  stack={effectiveStack}
+                  compatibilityNotes={compatibilityAnalysis.notes}
+                  onSelect={handleTechSelect}
+                  showAllCategories
+                />
+              </main>
+            </ScrollArea>
+
+            <div className="@container shrink-0 border-t bg-fd-background p-2">{actionButtons}</div>
+          </div>
+        </Activity>
       </div>
     </TooltipProvider>
   );

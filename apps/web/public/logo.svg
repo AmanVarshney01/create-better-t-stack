@@ -1,26 +1,5 @@
-<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <style>
-    :root {
-      --logo-tile: #ffffff;
-      --logo-border: #d4d4d4;
-      --logo-shadow: #a3a3a3;
-      --logo-ink: #8839ef;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --logo-tile: #191919;
-        --logo-border: #191919;
-        --logo-shadow: #737373;
-        --logo-ink: #cba6f7;
-      }
-    }
-  </style>
-  <rect x="0.5" y="0.5" width="95" height="95" rx="10" fill="var(--logo-tile)" stroke="var(--logo-border)"/>
-  <g transform="translate(22 20)">
-    <path d="M3 10V15H18M48 5H51V15H33V55H21V50" fill="none" stroke="var(--logo-shadow)" stroke-width="2.6"/>
-    <path d="M3 10V15H18M48 5H51V15H33V55H21V50" fill="none" stroke="var(--logo-tile)" stroke-width="0.9"/>
-    <rect width="48" height="10" fill="var(--logo-ink)"/>
-    <rect x="18" y="10" width="12" height="40" fill="var(--logo-ink)"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill-rule="evenodd" role="img" aria-label="Better T Stack">
+<style>@media(prefers-color-scheme:dark){.p0{fill:#FAF9FD}.p1{fill:#CBA6F7}}</style>
+  <path class="p0" fill="#16141C" d="M0 0H26V8H18V26H8V8H0Z"/>
+  <path class="p1" fill="#8A42E5" d="M28 2L32 6V14H24V32H14L10 28H20V10H28ZM2 10H6V14Z"/>
 </svg>

@@ -1,10 +1,10 @@
 "use client";
+import { useLocation } from "@tanstack/react-router";
 import { cva } from "class-variance-authority";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import { Check, ChevronDown, Copy, ExternalLinkIcon, MessageCircleIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { track } from "@/lib/analytics";
@@ -20,7 +20,7 @@ export function LLMCopyButton({
 }: {
   markdownUrl: string;
 }) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const [isLoading, setLoading] = useState(false);
   const [checked, onClick] = useCopyButton(async () => {
     track("docs_copy_markdown", { path: pathname });
@@ -82,7 +82,7 @@ export function ViewOptions({
    */
   githubUrl: string;
 }) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const items = useMemo(() => {
     const origin = globalThis.window?.location.origin;
     const fullMarkdownUrl = origin ? new URL(markdownUrl, origin) : "loading";

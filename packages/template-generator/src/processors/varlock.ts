@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@better-t-stack/types";
+import { type ProjectConfig, usesAlchemyManagedDatabase } from "@better-t-stack/types";
 import { dirname, relative } from "pathe";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
@@ -58,7 +58,8 @@ function schema(keys: Set<string>, config: ProjectConfig, envFile: string, app: 
     "# @defaultRequired=true",
     "# @defaultSensitive=true",
     "# @currentEnv=$NODE_ENV",
-    `# @generateTsTypes(path=./src/${envFile}, exposeEnv=local${readOnlyRuntime ? ", auto=false" : ""})`,
+    // Production servers load the schema at boot from read-only images; postinstall runs codegen.
+    `# @generateTsTypes(path=./src/${envFile}, exposeEnv=local, auto=${readOnlyRuntime ? "false" : "not(forEnv(production))"})`,
     "# ---",
     "",
     "# @public @type=enum(development, production, test)",
@@ -260,10 +261,14 @@ export function processVarlock(
     vfs.writeFile(ignore, `${vfs.readFile(ignore) ?? ""}\n!.env.schema\n/src/${envFile}\n`);
   }
   if (vfs.exists("packages/db/package.json")) {
-    const keys = config.dbSetup === "d1" ? ["NODE_ENV"] : ["NODE_ENV", "DATABASE_*"];
+    // Managed migrations receive credentials from Alchemy. Generation runs before provisioning.
+    const keys =
+      config.dbSetup === "d1" || usesAlchemyManagedDatabase(config)
+        ? ["NODE_ENV"]
+        : ["NODE_ENV", "DATABASE_*"];
     vfs.writeFile(
       "packages/db/.env.schema",
-      `# @import(../../${server}/, pick=[${keys.join(", ")}])\n# @generateTsTypes(path=./src/env.ts, exposeEnv=local)\n# ---\n`,
+      `# @import(../../${server}/, pick=[${keys.join(", ")}])\n# @generateTsTypes(path=./src/env.ts, exposeEnv=local, auto=not(forEnv(production)))\n# ---\n`,
     );
     addPackageDependency({
       vfs,
@@ -311,7 +316,10 @@ export function processVarlock(
     addPackageDependency({
       vfs,
       packagePath: `${server}/package.json`,
-      dependencies: ["better-auth"],
+      // The server bundle keeps declared dependencies external. Mongoose must stay external with
+      // Better Auth's Mongo adapter, or the bundle carries a second MongoDB driver whose ObjectId
+      // fails the adapter's instanceof checks.
+      dependencies: config.orm === "mongoose" ? ["better-auth", "mongoose"] : ["better-auth"],
     });
   }
   if (config.backend !== "none" && config.backend !== "convex") {

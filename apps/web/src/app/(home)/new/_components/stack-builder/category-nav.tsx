@@ -115,7 +115,9 @@ export function CategoryNav({ progress, idPrefix }: CategoryNavProps) {
               className={cn("h-1 w-1 shrink-0", done ? "bg-primary" : "bg-fd-muted-foreground/40")}
             />
             {getCategoryDisplayName(category)}
-            {selected > 1 && <span className="tabular-nums">({selected})</span>}
+            {(category === "addons" || category === "examples") && (
+              <span className="min-w-[4ch] text-center tabular-nums">({selected})</span>
+            )}
           </button>
         );
       })}

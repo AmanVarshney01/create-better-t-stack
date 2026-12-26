@@ -20,3 +20,10 @@ export const desktopWebFrontends = [
   "svelte",
   "astro",
 ] as const satisfies readonly DesktopWebFrontend[];
+
+export function getWebConvexUrlKey(frontend: readonly string[]) {
+  if (frontend.includes("next")) return "NEXT_PUBLIC_CONVEX_URL";
+  if (frontend.includes("nuxt")) return "NUXT_PUBLIC_CONVEX_URL";
+  if (frontend.includes("svelte")) return "PUBLIC_CONVEX_URL";
+  return "VITE_CONVEX_URL";
+}

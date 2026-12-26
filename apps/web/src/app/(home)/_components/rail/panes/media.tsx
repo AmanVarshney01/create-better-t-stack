@@ -1,25 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { TwitterComponents } from "react-tweet";
 
 import { track } from "@/lib/analytics";
-
-export const components: TwitterComponents = {
-  AvatarImg: (props) => {
-    if (!props.src) {
-      return <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted" />;
-    }
-    return <Image {...props} alt={props.alt || "User avatar"} unoptimized />;
-  },
-  MediaImg: (props) => {
-    if (!props.src) {
-      return <div className="flex h-32 w-full items-center justify-center bg-muted" />;
-    }
-    return <Image {...props} alt={props.alt || "Media content"} fill unoptimized />;
-  },
-};
 
 export function Deferred({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -74,6 +57,7 @@ export function VideoCard({
           <iframe
             src={`https://www.youtube.com/embed/${video.embedId}?autoplay=1`}
             title={video.title}
+            referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 h-full w-full"

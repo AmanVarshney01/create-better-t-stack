@@ -1,10 +1,10 @@
-export const dynamic = "force-static";
-
 import { api } from "@better-t-stack/backend/convex/_generated/api";
-import { fetchQuery } from "convex/nextjs";
-import type { Metadata } from "next";
+import { createServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
+import tweets from "virtual:curated-tweets";
 
+import { fetchQuery } from "@/lib/convex";
+import type { Metadata } from "@/lib/metadata";
 import { fetchSponsors } from "@/lib/sponsors";
 
 import Pane from "./_components/rail/pane";
@@ -25,13 +25,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage() {
-  const sponsorsData = await fetchSponsors();
-  const fetchedTweets = await fetchQuery(api.testimonials.getTweets);
-  const fetchedVideos = await fetchQuery(api.testimonials.getVideos);
+export const loadPage = createServerFn().handler(async () => {
+  const [sponsorsData, fetchedVideos] = await Promise.all([
+    fetchSponsors(),
+    fetchQuery(api.testimonials.getVideos).catch((error) => {
+      console.error("Could not load video testimonials:", error);
+      return [];
+    }),
+  ]);
   const videos = fetchedVideos.map((v) => ({ embedId: v.embedId, title: v.title }));
-  const tweets = fetchedTweets.map((t) => ({ tweetId: t.tweetId }));
 
+  return { sponsorsData, videos };
+});
+
+export default function HomePage({ sponsorsData, videos }: Awaited<ReturnType<typeof loadPage>>) {
   // Keyed by pane id, not array position: PANES lives in another file and
   // reordering one list must not silently pair a title with the wrong body.
   const content = new Map<string, { body: ReactNode; count?: number; footer?: ReactNode }>([
@@ -47,7 +54,7 @@ export default async function HomePage() {
     [
       "pane-tweets",
       {
-        body: <TweetsPane tweets={tweets} />,
+        body: <TweetsPane />,
         count: tweets.length,
         footer: <ColophonFooter />,
       },

@@ -294,7 +294,9 @@ function writeExternalDatabaseEnv(writer: AlchemyWriter, plan: AlchemyDeployment
 
   writeObject(
     writer,
-    "export const databaseEnv = Effect.succeed({",
+    plan.web.target === "prisma" && plan.web.topology === "self" && config.database !== "none"
+      ? "export const databaseEnv = Config.all({"
+      : "export const databaseEnv = Effect.succeed({",
     () => {
       if (config.dbSetup === "d1") return;
 

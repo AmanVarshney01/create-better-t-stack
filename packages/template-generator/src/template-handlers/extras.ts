@@ -52,29 +52,22 @@ export function processPnpmWorkspaceConfig(vfs: VirtualFileSystem, config: Proje
     }
     workspace.overrides = {
       ...workspace.overrides,
-      "vite@*": `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["vite-plus"]}`,
+      "vite@*": `npm:@voidzero-dev/vite-plus-core@${dependencyVersionMap["@voidzero-dev/vite-plus-core"]}`,
     };
   }
   if (config.frontend.includes("solid")) {
-    workspace.overrides = {
-      "solid-js": "2.0.0-rc.18",
-      "@solidjs/signals": "2.0.0-rc.18",
-      "@solidjs/compiler": "2.0.0-rc.18",
-      "@solidjs/babel-plugin": "2.0.0-rc.18",
-      ...workspace.overrides,
-    };
     workspace.minimumReleaseAgeExclude = [
       ...new Set([
         ...(workspace.minimumReleaseAgeExclude ?? []),
-        "@solidjs/babel-plugin@2.0.0-rc.18",
-        "@solidjs/compiler@2.0.0-rc.18",
-        "@solidjs/meta@1.0.0-next.2",
-        "@solidjs/router@2.0.0-next.42",
-        "@solidjs/signals@2.0.0-rc.18",
-        "@solidjs/vite-plugin@3.0.0-next.51",
-        "@solidjs/web@2.0.0-rc.18",
-        "@tanstack/solid-query@6.0.0-rc.5",
-        "solid-js@2.0.0-rc.18",
+        "@solidjs/babel-plugin@2.0.5",
+        "@solidjs/compiler@2.0.5",
+        "@solidjs/meta@2.0.0",
+        "@solidjs/router@2.0.1",
+        "@solidjs/signals@2.0.6",
+        "@solidjs/vite-plugin@3.0.1",
+        "@solidjs/web@2.0.6",
+        "@tanstack/solid-query@6.0.0-rc.7",
+        "solid-js@2.0.6",
       ]),
     ];
   }

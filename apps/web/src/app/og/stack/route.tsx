@@ -1,5 +1,4 @@
-import { ImageResponse } from "next/og";
-import type { NextRequest } from "next/server";
+import { CustomFont, ImageResponse } from "cf-workers-og";
 
 import type { StackState } from "@/lib/constant";
 import { OG_SIZE, OgShell, ogColors, ogFonts } from "@/lib/og";
@@ -34,16 +33,16 @@ function commandBase(packageManager: StackState["packageManager"]) {
   return "bun create better-t-stack@latest";
 }
 
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   const stack = await loadStackParams(
-    Promise.resolve(Object.fromEntries(req.nextUrl.searchParams)),
+    Promise.resolve(Object.fromEntries(new URL(req.url).searchParams)),
   );
   const projectName = (stack.projectName || "my-better-t-app").slice(0, 40);
   const techs = getSelectedTechs(stack);
   const visible = techs.slice(0, MAX_CHIPS);
   const overflow = techs.length - visible.length;
 
-  return new ImageResponse(
+  return ImageResponse.create(
     <OgShell
       path={`~/stack/${projectName}`}
       section="stack"
@@ -128,6 +127,11 @@ export async function GET(req: NextRequest) {
         </div>
       </div>
     </OgShell>,
-    { ...OG_SIZE, fonts: await ogFonts() },
+    {
+      ...OG_SIZE,
+      fonts: (await ogFonts()).map(
+        ({ name, data, weight }) => new CustomFont(name, data, { weight }),
+      ),
+    },
   );
 }

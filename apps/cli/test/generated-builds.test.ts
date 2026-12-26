@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import fs from "fs-extra";
@@ -11,21 +12,26 @@ import {
   sampleTimeoutMs,
 } from "./generated-builds/harness";
 import {
-  bootAndValidateAstroWebsite,
+  bootAndValidatePrismaWebsite,
+  bootAndValidatePrismaServer,
   bootAndValidateAxiomRuntime,
   bootAndValidateNuxtAuthRuntime,
   bootAndValidatePrismaWebArtifact,
+  prismaNextEnvKey,
   bootAndValidateSolidDevRuntime,
   bootAndValidateSolidRuntime,
   bootAndValidateStartAuthRuntime,
   bootAndValidateStartCsrf,
+  validateAiRuntime,
   validateBiomeConfig,
+  validateCloudflareWebsite,
   validatePwaBuildArtifacts,
   validateSolidBuildArtifacts,
   writeNuxtSsrAuthProbe,
   writeOrpcInferenceChecks,
   writeStartCsrfProbe,
   writeSvelteHookTypeChecks,
+  prepareManagedDatabase,
   writeSyntheticBuildConfig,
 } from "./generated-builds/probes";
 import { getSelectedBuildSamples } from "./generated-builds/samples";
@@ -46,17 +52,22 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
     it(
       `installs dependencies and builds ${sample.name}`,
       async () => {
-        const projectDir = path.join(SMOKE_DIR, "generated-builds", sample.name);
-        await fs.remove(projectDir);
+        const scaffoldDir = path.join(SMOKE_DIR, "generated-builds", sample.name);
+        const buildRoot = await fs.mkdtemp(path.join(tmpdir(), "bts-build-"));
+        const projectDir = path.join(buildRoot, sample.name);
 
         try {
-          const createResult = await create(projectDir, sample.config);
+          // The CLI only writes inside cwd. Install and build outside the parent
+          // monorepo so its workspace and node_modules can't affect the sample.
+          const createResult = await create(scaffoldDir, sample.config);
           expect(createResult.isOk()).toBe(true);
+          await fs.move(scaffoldDir, projectDir);
           await writeSyntheticBuildConfig(projectDir);
           await writeStartCsrfProbe(sample, projectDir);
 
           const install = getPackageManagerCommand(sample.packageManager, "install");
           await runCommand(sample.name, projectDir, install.command, install.args);
+          await prepareManagedDatabase(sample, projectDir);
           await validateBiomeConfig(sample, projectDir);
           if (await fs.pathExists(path.join(projectDir, "packages/infra/alchemy.run.ts"))) {
             await runCommand(
@@ -96,15 +107,24 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             await restoreSvelteHookTypes?.();
           }
           const build = getPackageManagerCommand(sample.packageManager, "build");
-          await runCommand(sample.name, projectDir, build.command, build.args);
+          const envKey = prismaNextEnvKey(sample);
+          if (envKey) process.env._VARLOCK_ENV_KEY = envKey;
+          try {
+            await runCommand(sample.name, projectDir, build.command, build.args);
+          } finally {
+            delete process.env._VARLOCK_ENV_KEY;
+          }
+          await validateAiRuntime(sample, projectDir);
           await bootAndValidatePrismaWebArtifact(sample, projectDir);
-          await bootAndValidateAstroWebsite(sample, projectDir);
+          await bootAndValidatePrismaWebsite(sample, projectDir);
+          await bootAndValidatePrismaServer(sample, projectDir);
           await bootAndValidateAxiomRuntime(sample, projectDir);
           await bootAndValidateStartAuthRuntime(sample, projectDir);
           await bootAndValidateStartCsrf(sample, projectDir);
           await bootAndValidateNuxtAuthRuntime(sample, projectDir);
           await bootAndValidateSolidDevRuntime(sample, projectDir);
           await bootAndValidateSolidRuntime(sample, projectDir);
+          await validateCloudflareWebsite(sample, projectDir);
           await validateSolidBuildArtifacts(sample, projectDir);
           await validatePwaBuildArtifacts(sample, projectDir);
           if (sample.config.frontend?.some((frontend) => frontend.startsWith("native-"))) {
@@ -122,7 +142,7 @@ describe.skipIf(!shouldRunBuildSamples)("Generated project install/build samples
             }
           }
         } finally {
-          await fs.remove(projectDir);
+          await Promise.all([fs.remove(scaffoldDir), fs.remove(buildRoot)]);
         }
       },
       sampleTimeoutMs,

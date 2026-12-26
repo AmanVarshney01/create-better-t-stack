@@ -145,9 +145,9 @@ export default {
   "type": "module",
   "scripts": {},
   "devDependencies": {
-    "@types/bun": "^1.4.3",
-    "concurrently": "^10.0.6",
-    "electrobun": "^2.0.2",
+    "@types/bun": "^1.5.0",
+    "concurrently": "^10.1.0",
+    "electrobun": "^2.0.8",
     "typescript": "^6.0.3"
   }
 }
@@ -6268,8 +6268,8 @@ const handlePolarCheckout = async () => {
 	const { data, error } = await authClient.checkout({
 		slug: "pro",
 		redirect: false,
-		successUrl: polarReturnUrl,
-		returnUrl: polarReturnUrl,
+		success_url: polarReturnUrl,
+		return_url: polarReturnUrl,
 	});
 
 	if (error || !data?.url) {
@@ -7059,8 +7059,8 @@ export default function Home() {
     const { data, error } = await authClient.checkout({
       slug: "pro",
       redirect: false,
-      successUrl: polarReturnUrl,
-      returnUrl: polarReturnUrl,
+      success_url: polarReturnUrl,
+      return_url: polarReturnUrl,
     });
 
     if (error || !data?.url) {
@@ -7811,8 +7811,8 @@ const handlePolarCheckout = async () => {
   const { data, error } = await authClient.checkout({
     slug: "pro",
     redirect: false,
-    successUrl: polarReturnUrl,
-    returnUrl: polarReturnUrl,
+    success_url: polarReturnUrl,
+    return_url: polarReturnUrl,
   });
 
   if (error || !data?.url) {
@@ -9458,7 +9458,7 @@ import Layout from "../layouts/Layout.astro";
       try {
         const { data: customerState } = await authClient.customer.state();
         const subscriptionInfo = document.getElementById("subscription-info")!;
-        if ((customerState?.activeSubscriptions?.length ?? 0) > 0) {
+        if ((customerState?.active_subscriptions?.length ?? 0) > 0) {
           subscriptionInfo.innerHTML = \`
             <p class="text-white">Plan: <span class="text-green-400">Pro</span></p>
             <button
@@ -9761,7 +9761,7 @@ const handleSignOut = async () => {
 `],
   ["auth/better-auth/web/nuxt/app/pages/dashboard.vue.hbs", `<script setup lang="ts">
 {{#if (eq payments "polar")}}
-import type { CustomerState } from "@polar-sh/sdk/models/components/customerstate";
+import type { models } from "@polar-sh/sdk/2026-10";
 {{/if}}
 
 {{#if (eq api "orpc")}}
@@ -9777,7 +9777,7 @@ definePageMeta({
 const { data: session } = await useAuthSession()
 
 {{#if (eq payments "polar")}}
-const customerState = ref<CustomerState | null>(null)
+const customerState = ref<models.CustomerState | null>(null)
 {{/if}}
 
 {{#if (eq api "orpc")}}
@@ -9800,7 +9800,7 @@ onMounted(async () => {
 })
 
 const hasProSubscription = computed(() => 
-  (customerState.value?.activeSubscriptions?.length ?? 0) > 0
+  (customerState.value?.active_subscriptions?.length ?? 0) > 0
 )
 {{/if}}
 </script>
@@ -9958,7 +9958,7 @@ export const authClient = createAuthClient({
 `],
   ["auth/better-auth/web/react/next/src/app/dashboard/dashboard.tsx.hbs", `"use client";
 {{#if (eq payments "polar")}}
-import type { CustomerState } from "@polar-sh/sdk/models/components/customerstate";
+import type { models } from "@polar-sh/sdk/2026-10";
 {{/if}}
 
 {{#if (eq payments "polar")}}
@@ -9981,7 +9981,7 @@ export default function Dashboard({
 	session
 }: {
 	{{#if (eq payments "polar")}}
-	customerState: CustomerState | null | undefined;
+	customerState: models.CustomerState | null | undefined;
 	{{/if}}
 	session: typeof authClient.$Infer.Session;
 }) {
@@ -9994,7 +9994,7 @@ export default function Dashboard({
 	{{/if}}
 
 	{{#if (eq payments "polar")}}
-	const hasProSubscription = (customerState?.activeSubscriptions?.length ?? 0) > 0;
+	const hasProSubscription = (customerState?.active_subscriptions?.length ?? 0) > 0;
 	{{/if}}
 
 	return (
@@ -10904,7 +10904,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 {{/if}}
 
   {{#if (eq payments "polar")}}
-  const hasProSubscription = (customerState?.activeSubscriptions?.length ?? 0) > 0;
+  const hasProSubscription = (customerState?.active_subscriptions?.length ?? 0) > 0;
   {{/if}}
 
   return (
@@ -11335,7 +11335,7 @@ function RouteComponent() {
 	{{/if}}
 
 	{{#if (eq payments "polar")}}
-	const hasProSubscription = (customerState?.activeSubscriptions?.length ?? 0) > 0;
+	const hasProSubscription = (customerState?.active_subscriptions?.length ?? 0) > 0;
 	{{/if}}
 
 	return (
@@ -11827,7 +11827,7 @@ export const Route = createFileRoute("/_auth/dashboard")({
 });
 
 function RouteComponent() {
-  const { session{{#if (eq payments "polar") }}, customerState{{/if}} } = Route.useRouteContext();
+  const { session{{#if (eq payments "polar") }}, hasProSubscription{{/if}} } = Route.useRouteContext();
 
   {{#if (eq api "trpc") }}
   const trpc = useTRPC();
@@ -11835,10 +11835,6 @@ function RouteComponent() {
   {{/if}}
   {{#if (eq api "orpc") }}
   const privateData = useQuery(orpc.privateData.queryOptions());
-  {{/if}}
-
-  {{#if (eq payments "polar") }}
-  const hasProSubscription = (customerState?.activeSubscriptions?.length ?? 0) > 0;
   {{/if}}
 
   return (
@@ -11902,8 +11898,8 @@ export const Route = createFileRoute("/_auth")({
       });
     }
     {{#if (eq payments "polar") }}
-    const customerState = await getPayment();
-    return { session, customerState };
+    const hasProSubscription = await getPayment();
+    return { session, hasProSubscription };
     {{else}}
     return { session };
     {{/if}}
@@ -11916,7 +11912,8 @@ export const Route = createFileRoute("/_auth")({
     }
     {{#if (eq payments "polar") }}
     const { data: customerState } = await authClient.customer.state();
-    return { session, customerState };
+    const hasProSubscription = (customerState?.active_subscriptions.length ?? 0) > 0;
+    return { session, hasProSubscription };
     {{else}}
     return { session };
     {{/if}}
@@ -12248,7 +12245,7 @@ export default function Dashboard() {
 
 	{{#if (eq payments "polar")}}
 	const hasProSubscription = () =>
-		(customerState()?.activeSubscriptions?.length ?? 0) > 0;
+		(customerState()?.active_subscriptions?.length ?? 0) > 0;
 	{{/if}}
 
 	return (
@@ -12671,8 +12668,8 @@ export const authClient = createAuthClient({
 		<p>API: {privateDataQuery.data?.message}</p>
 		{{/if}}
 		{{#if (eq payments "polar")}}
-		<p>Plan: {(data.customerState?.activeSubscriptions?.length ?? 0) > 0 ? "Pro" : "Free"}</p>
-		{#if (data.customerState?.activeSubscriptions?.length ?? 0) > 0}
+		<p>Plan: {(data.customerState?.active_subscriptions?.length ?? 0) > 0 ? "Pro" : "Free"}</p>
+		{#if (data.customerState?.active_subscriptions?.length ?? 0) > 0}
 			<button onclick={async () => await authClient.customer.portal()}>
 				Manage Subscription
 			</button>
@@ -14511,7 +14508,7 @@ export default defineSchema({
   "license": "ISC",
   "description": "",
   "devDependencies": {
-    "@types/node": "^26.4.1"
+    "@types/node": "^26.6.12"
   },
   "dependencies": {}
 }
@@ -14619,7 +14616,7 @@ export default defineConfig({
   plugins: [unwasm({ esmImport: true })],
   {{/if}}
   deps: {
-    alwaysBundle: [/@{{projectName}}\\/.*/],
+    alwaysBundle: (id) => id.startsWith("@{{projectName}}/"),
     {{#if (eq runtime "workers")}}
     neverBundle: ["cloudflare:workers"],
     {{/if}}
@@ -14633,9 +14630,7 @@ import { node } from "@elysiajs/node";
 import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
 {{#if (includes examples "ai")}}
-import { google } from "@ai-sdk/google";
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{> aiImports}}
 {{/if}}
 {{#if (eq api "trpc")}}
 import { createContext } from "@{{projectName}}/api/context";
@@ -14766,20 +14761,8 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (context) => {
-		const body = (await context.request.json()) as { messages?: UIMessage[] };
-		const uiMessages = body.messages || [];
-		const model = wrapLanguageModel({
-			model: google("gemini-2.5-flash"),
-			middleware: devToolsMiddleware(),
-		});
-		const result = streamText({
-			model,
-			messages: await convertToModelMessages(uiMessages),
-		});
-
-		return createUIMessageStreamResponse({
-			stream: toUIMessageStream({ stream: result.stream }),
-		});
+		const { messages } = context.body as { messages: UIMessage[] };
+		{{> aiStream signal="context.request.signal"}}
 	})
 {{/if}}
 	.get("/", () => "OK")
@@ -14818,9 +14801,7 @@ import { createContext } from "@{{projectName}}/api/context";
 import cors from "cors";
 import express from "express";
 {{#if (includes examples "ai")}}
-import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{> aiImports}}
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "@{{projectName}}/auth";
@@ -14930,19 +14911,8 @@ app.use(express.json());
 
 {{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (req, res) => {
-	const { messages = [] } = (req.body || {}) as { messages: UIMessage[] };
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(messages),
-	});
-	pipeUIMessageStreamToResponse({
-		response: res,
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+  const { messages }: { messages: UIMessage[] } = req.body;
+  {{> aiStream}}
 });
 {{/if}}
 
@@ -14975,9 +14945,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 {{/if}}
 
 {{#if (includes examples "ai")}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{> aiImports}}
 {{/if}}
 
 {{#if (eq auth "better-auth")}}
@@ -15139,25 +15107,14 @@ fastify.register(fastifyTRPCPlugin, {
 {{/if}}
 
 {{#if (includes examples "ai")}}
-interface AiRequestBody {
-	id?: string;
-	messages: UIMessage[];
-}
-
-fastify.post('{{apiPrefix webDeploy serverDeploy}}/ai', async function (request) {
-	const { messages } = request.body as AiRequestBody;
-	const model = wrapLanguageModel({
-		model: google('gemini-2.5-flash'),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(messages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+fastify.post<{ Body: { messages: UIMessage[] } }>("{{apiPrefix webDeploy serverDeploy}}/ai", async function (request, reply) {
+  const { messages } = request.body;
+  const controller = new AbortController();
+  // The request body can close while the response is still streaming.
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) controller.abort();
+  });
+  {{> aiStream signal="controller.signal"}}
 });
 {{/if}}
 
@@ -15198,15 +15155,8 @@ import { auth } from "@{{projectName}}/auth";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-{{#if (and (includes examples "ai") (or (eq runtime "bun") (eq runtime "node")))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
-import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
-{{/if}}
-{{#if (and (includes examples "ai") (eq runtime "workers"))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{#if (includes examples "ai")}}
+{{> aiImports}}
 {{/if}}
 
 const app = new Hono();
@@ -15322,50 +15272,14 @@ app.use(
 );
 {{/if}}
 
-{{#if (and (includes examples "ai") (or (eq runtime "bun") (eq runtime "node")))}}
+{{#if (includes examples "ai")}}
 app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-	const body = await c.req.json();
-	const uiMessages = body.messages || [];
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(uiMessages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+  const { messages } = await c.req.json<{ messages: UIMessage[] }>();
+  {{> aiStream signal="c.req.raw.signal"}}
 });
 {{/if}}
 
-{{#if (and (includes examples "ai") (eq runtime "workers"))}}
-app.post("{{apiPrefix webDeploy serverDeploy}}/ai", async (c) => {
-	const body = await c.req.json();
-	const uiMessages = body.messages || [];
-	const google = createGoogleGenerativeAI({
-		apiKey: ENV.GOOGLE_GENERATIVE_AI_API_KEY,
-	});
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(uiMessages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
-});
-{{/if}}
-
-app.get("/", (c) => {
-	return c.text("OK");
-});
+app.get("/", (c) => c.text("OK"));
 
 {{#if (eq runtime "node")}}
 import { serve } from "@hono/node-server";
@@ -15430,6 +15344,7 @@ local.db-*
 # Logs
 logs
 .evlog/
+.devtools/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -15465,10 +15380,7 @@ temp
   ],
 {{#if (and (includes frontend "solid") (ne packageManager "pnpm"))}}
   "overrides": {
-    "solid-js": "2.0.0-rc.18",
-    "@solidjs/signals": "2.0.0-rc.18",
-    "@solidjs/compiler": "2.0.0-rc.18",
-    "@solidjs/babel-plugin": "2.0.0-rc.18"
+    "solid-js": "^2.0.6"
   },
 {{/if}}
   "scripts": {}
@@ -15482,7 +15394,7 @@ temp
 
 services:
   mongodb:
-    image: mongo:8
+    image: mongo:9
     container_name: {{projectName}}-mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
@@ -15505,7 +15417,7 @@ volumes:
 
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:9.7
     container_name: {{projectName}}-mysql
     environment:
       MYSQL_ROOT_PASSWORD: password
@@ -15529,7 +15441,7 @@ volumes:
 
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     container_name: {{projectName}}-postgres
     environment:
       POSTGRES_DB: {{projectName}}
@@ -16642,7 +16554,7 @@ services:
 {{#if (eq dbSetup "docker")}}
 {{#if (eq database "postgres")}}
   postgres:
-    image: postgres:18
+    image: postgres:19
     container_name: {{projectName}}-postgres
     environment:
       POSTGRES_DB: {{projectName}}
@@ -16661,7 +16573,7 @@ services:
 {{/if}}
 {{#if (eq database "mysql")}}
   mysql:
-    image: mysql:8.4
+    image: mysql:9.7
     container_name: {{projectName}}-mysql
     environment:
       MYSQL_ROOT_PASSWORD: \${MYSQL_ROOT_PASSWORD:-password}
@@ -16681,7 +16593,7 @@ services:
 {{/if}}
 {{#if (eq database "mongodb")}}
   mongodb:
-    image: mongo:8
+    image: mongo:9
     container_name: {{projectName}}-mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
@@ -16717,10 +16629,10 @@ secrets:
   ["deploy/docker/server/Dockerfile.hbs", `{{#if (eq packageManager "bun")}}
 FROM oven/bun:1 AS builder
 {{else}}
-FROM node:24-slim AS builder
+FROM node:26-slim AS builder
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -16739,7 +16651,7 @@ RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=
 {{#if (eq runtime "bun")}}
 FROM oven/bun:1 AS runner
 {{else}}
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 {{/if}}
 WORKDIR /app
 ENV NODE_ENV=production
@@ -16748,18 +16660,24 @@ COPY --from=builder /app /app
 EXPOSE 3000
 
 WORKDIR /app/apps/server
+# Run as the image's unprivileged user
+{{#if (eq runtime "bun")}}
+USER bun
+{{else}}
+USER node
+{{/if}}
 {{#if (eq runtime "bun")}}
 CMD ["bun", "dist/index.mjs"]
 {{else}}
 CMD ["node", "dist/index.mjs"]
 {{/if}}
 `],
-  ["deploy/docker/web/astro/Dockerfile.hbs", `FROM node:24-slim AS base
+  ["deploy/docker/web/astro/Dockerfile.hbs", `FROM node:26-slim AS base
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -16791,14 +16709,16 @@ ENV PORT=3001
 EXPOSE 3001
 
 WORKDIR /app/apps/web
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["node", "dist/server/entry.mjs"]
 `],
-  ["deploy/docker/web/nuxt/Dockerfile.hbs", `FROM node:24-slim AS builder
+  ["deploy/docker/web/nuxt/Dockerfile.hbs", `FROM node:26-slim AS builder
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
@@ -16818,7 +16738,7 @@ RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=
 ENV NODE_ENV=production
 RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=secret,id=server_env,target=/app/apps/server/.env.local cd apps/web && {{packageManager}} run build
 
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
@@ -16830,14 +16750,16 @@ ENV HOST=0.0.0.0
 ENV PORT=3001
 EXPOSE 3001
 
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["node", "server/index.mjs"]
 `],
-  ["deploy/docker/web/react/next/Dockerfile.hbs", `FROM node:24-slim AS builder
+  ["deploy/docker/web/react/next/Dockerfile.hbs", `FROM node:26-slim AS builder
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -16863,16 +16785,20 @@ ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=\${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 {{/if}}
 ENV NODE_ENV=production
+{{#if (and (eq database "sqlite") (eq dbSetup "none") (eq backend "self"))}}
+# next build loads route modules, which open the local SQLite file; .data stays out of the build context
+RUN mkdir -p .data
+{{/if}}
 RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=secret,id=server_env,target=/app/apps/server/.env.local cd apps/web && {{packageManager}} run build && rm -f .next/standalone/.env* .next/standalone/apps/web/.env*
 # standalone output excludes public/; ensure it exists so the runner copy never fails
 RUN mkdir -p apps/web/public
 
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=builder /app/apps/web/.next/standalone ./
-COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
 # auto-load needs the Varlock CLI and its installed dependencies.
 COPY --from=builder /app/node_modules ./node_modules
@@ -16883,14 +16809,16 @@ ENV PORT=3001
 EXPOSE 3001
 
 WORKDIR /app/apps/web
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["node", "--import", "varlock/auto-load", "server.js"]
 `],
-  ["deploy/docker/web/react/react-router/Dockerfile.hbs", `FROM node:24{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
+  ["deploy/docker/web/react/react-router/Dockerfile.hbs", `FROM node:26{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -16918,21 +16846,23 @@ ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
 ENV NODE_ENV=production
 RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=secret,id=server_env,target=/app/apps/server/.env.local cd apps/web && {{packageManager}} run build
 
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 WORKDIR /app
 COPY --from=builder /app .
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV HOST=0.0.0.0
 EXPOSE 3001
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["sh", "-c", "cd apps/web && npm run start"]
 `],
-  ["deploy/docker/web/react/tanstack-router/Dockerfile.hbs", `FROM node:24{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
+  ["deploy/docker/web/react/tanstack-router/Dockerfile.hbs", `FROM node:26{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -16988,13 +16918,13 @@ CMD ["nginx", "-g", "daemon off;"]
   ["deploy/docker/web/react/tanstack-start/Dockerfile.hbs", `{{#if (and (eq packageManager "bun") (eq runtime "bun") (not (includes addons "vite-plus")))}}
 FROM oven/bun:1 AS builder
 {{else}}
-FROM node:24{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
+FROM node:26{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -17028,7 +16958,7 @@ ENV DATABASE_URL=
 {{#if (eq runtime "bun")}}
 FROM oven/bun:1 AS runner
 {{else}}
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 {{/if}}
 WORKDIR /app
 ENV NODE_ENV=production
@@ -17040,13 +16970,19 @@ EXPOSE 3001
 
 # SSR chunks require workspace dependencies at runtime
 WORKDIR /app/apps/web
+# Run as the image's unprivileged user
+{{#if (eq runtime "bun")}}
+USER bun
+{{else}}
+USER node
+{{/if}}
 {{#if (eq runtime "bun")}}
 CMD ["bun", ".output/server/index.mjs"]
 {{else}}
 CMD ["node", ".output/server/index.mjs"]
 {{/if}}
 `],
-  ["deploy/docker/web/solid/Dockerfile.hbs", `FROM node:24{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
+  ["deploy/docker/web/solid/Dockerfile.hbs", `FROM node:26{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS builder
 {{#if (and (eq orm "prisma") (not (includes addons "vite-plus")))}}
 RUN apt-get update -y \\
   && apt-get install -y --no-install-recommends openssl \\
@@ -17056,7 +16992,7 @@ RUN apt-get update -y \\
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -17083,7 +17019,7 @@ RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.local --mount=type=
 ENV DATABASE_URL=
 {{/if}}
 
-FROM node:24-slim AS runner
+FROM node:26-slim AS runner
 {{#if (eq orm "prisma")}}
 RUN apt-get update -y \\
   && apt-get install -y --no-install-recommends openssl \\
@@ -17100,14 +17036,16 @@ ENV HOST=0.0.0.0
 ENV PORT=3001
 EXPOSE 3001
 
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["node", ".output/server/index.mjs"]
 `],
-  ["deploy/docker/web/svelte/Dockerfile.hbs", `FROM node:24{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS base
+  ["deploy/docker/web/svelte/Dockerfile.hbs", `FROM node:26{{#unless (includes addons "vite-plus")}}-slim{{/unless}} AS base
 {{#if (eq packageManager "bun")}}
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 {{/if}}
 {{#if (eq packageManager "pnpm")}}
-RUN npm install -g pnpm@11
+RUN npm install -g pnpm@12
 {{/if}}
 WORKDIR /app
 
@@ -17146,36 +17084,9 @@ ENV PORT=3001
 EXPOSE 3001
 
 WORKDIR /app/apps/web
+# Run as the image's unprivileged user, as the official Node.js images recommend
+USER node
 CMD ["node", "build/index.js"]
-`],
-  ["deploy/prisma/web/react/react-router/prisma.server.ts", `import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-import { createRequestHandler } from "@react-router/express";
-import express from "express";
-
-const app = express();
-const clientDirectory = fileURLToPath(new URL("../client/", import.meta.url));
-
-app.disable("x-powered-by");
-app.use(
-  "/assets",
-  express.static(path.join(clientDirectory, "assets"), {
-    immutable: true,
-    maxAge: "1y",
-  }),
-);
-app.use(express.static(clientDirectory));
-app.use(
-  createRequestHandler({
-    build: () => import("virtual:react-router/server-build"),
-  }),
-);
-
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, "0.0.0.0", () => {
-  console.log(\`React Router server listening on port \${port}\`);
-});
 `],
   ["deploy/vercel/_vercelignore", `# Local env files must never ship in deployments: Vercel project env vars are
 # the source of truth (bun env:vercel:*), and frameworks like Next.js would
@@ -17191,6 +17102,9 @@ local.db-*
 .alchemy/
 `],
   ["deploy/vercel/scripts/sync-vercel-env.ts.hbs", `import { spawnSync } from "node:child_process";
+{{#if (and (eq webDeploy "vercel") (includes frontend "next"))}}
+import { randomBytes } from "node:crypto";
+{{/if}}
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
@@ -17291,6 +17205,12 @@ if (emptyKeys.length > 0) {
 	);
 }
 
+{{#if (and (eq webDeploy "vercel") (includes frontend "next"))}}
+// Varlock freezes the env into Next.js builds on Vercel, encrypted with this key. Vercel snapshots
+// env vars per deployment, so a fresh key on every sync never breaks a running deployment.
+env.set("_VARLOCK_ENV_KEY", randomBytes(32).toString("hex"));
+
+{{/if}}
 {{#if (includes addons "axiom")}}
 for (const key of ["AXIOM_API_KEY", "AXIOM_DATASET", "AXIOM_EDGE_URL"] as const) {
 	const value = process.env[key];
@@ -17424,15 +17344,16 @@ export async function getEnvAsync() {
 }
 
 export const ENV = createEnvProxy(resolveEnvValue);
-{{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
-/// <reference path="../cloudflare-env.d.ts" />
-export type { CloudflareEnv } from "../cloudflare-env.d.ts";
-export { env as ENV } from "cloudflare:workers";
 {{else if (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
+{{#if (includes frontend "svelte")}}
+import { getRequestEvent } from "$app/server";
+{{/if}}
 import type { CloudflareEnv } from "../cloudflare-env.d.ts";
 export type { CloudflareEnv } from "../cloudflare-env.d.ts";
 
+{{#unless (includes frontend "svelte")}}
 const runtimeEnv = typeof process === "undefined" ? {} : process.env;
+{{/unless}}
 
 export const ENV = new Proxy({} as CloudflareEnv, {
 	get(_target, prop) {
@@ -17440,7 +17361,14 @@ export const ENV = new Proxy({} as CloudflareEnv, {
 			return undefined;
 		}
 
+{{#if (includes frontend "svelte")}}
+		// Alchemy supplies bindings on the current SvelteKit request, including in development.
+		const { platform } = getRequestEvent();
+		if (!platform) throw new Error("Cloudflare bindings require Alchemy dev or a deployed Worker");
+		return platform.env[prop as keyof CloudflareEnv];
+{{else}}
 		return runtimeEnv[prop];
+{{/if}}
 	},
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
@@ -17449,9 +17377,15 @@ export const ENV = new Proxy({} as CloudflareEnv, {
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env as ENV } from "cloudflare:workers";
+{{else if (eq serverDeploy "prisma")}}
+import type { EnvSchemaAsStrings } from "./env";
+
+// Alchemy validates the inputs with Varlock and injects them into the standalone Compute bundle.
+export const ENV = process.env as Readonly<EnvSchemaAsStrings>;
 {{else}}
 {{#if (ne backend "self")}}
 import "varlock/auto-load";
+
 {{/if}}
 export { ENV } from "./env{{#if (and (eq backend "self") (includes frontend "svelte"))}}.generated{{/if}}";
 {{/if}}
@@ -17469,7 +17403,9 @@ export const desktopOrigins = [
 ];
 {{/if}}
 `],
-  ["env/services.ts.hbs", `import { ENV{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}, desktopOrigins{{/if}} } from "./env.server";
+  ["env/services.ts.hbs", `{{#unless (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
+import { ENV{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}, desktopOrigins{{/if}} } from "./env.server";
+{{/unless}}
 {{#if (usesRequestScopedCloudflareEnv backend webDeploy frontend)}}
 import type { CloudflareEnv } from "../cloudflare-env.d.ts";
 {{/if}}
@@ -17506,7 +17442,7 @@ import { components } from "./_generated/api";
 
 export const chatAgent = new Agent(components.agent, {
   name: "Chat Agent",
-  languageModel: google("gemini-2.5-flash"),
+  languageModel: google("gemini-3.5-flash-lite"),
   instructions: "You are a helpful AI assistant. Be concise and friendly in your responses.",
 });
 `],
@@ -17578,108 +17514,39 @@ export const generateResponseAsync = internalAction({
   },
 });
 `],
-  ["examples/ai/fullstack/next/src/app/api/ai/route.ts.hbs", `import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+  ["examples/ai/fullstack/next/src/app/api/ai/route.ts.hbs", `{{> aiImports}}
 
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
-	const { messages }: { messages: UIMessage[] } = await req.json();
-
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(messages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+  const { messages }: { messages: UIMessage[] } = await req.json();
+  {{> aiStream signal="req.signal"}}
 }
 `],
-  ["examples/ai/fullstack/nuxt/server/api/ai.post.ts.hbs", `import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+  ["examples/ai/fullstack/nuxt/server/api/ai.post.ts.hbs", `{{> aiImports}}
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const uiMessages = body.messages || [];
-
-  const model = wrapLanguageModel({
-    model: google("gemini-2.5-flash"),
-    middleware: devToolsMiddleware(),
-  });
-
-  const result = streamText({
-    model,
-    messages: await convertToModelMessages(uiMessages),
-  });
-
-  return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
-  });
+  const { messages } = await readBody<{ messages: UIMessage[] }>(event);
+  {{> aiStream}}
 });
 `],
-  ["examples/ai/fullstack/svelte/src/routes/api/ai/+server.ts.hbs", `import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, wrapLanguageModel } from "ai";
-import type { RequestHandler } from "@sveltejs/kit";
+  ["examples/ai/fullstack/svelte/src/routes/api/ai/+server.ts.hbs", `import type { RequestHandler } from "@sveltejs/kit";
+{{> aiImports}}
 
 export const POST: RequestHandler = async ({ request }) => {
-	const { messages }: { messages: UIMessage[] } = await request.json();
-
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model,
-		messages: await convertToModelMessages(messages),
-	});
-
-	return createUIMessageStreamResponse({
-		stream: toUIMessageStream({ stream: result.stream }),
-	});
+  const { messages }: { messages: UIMessage[] } = await request.json();
+  {{> aiStream signal="request.signal"}}
 };
 `],
   ["examples/ai/fullstack/tanstack-start/src/routes/api/ai/$.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
-import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+{{> aiImports}}
 
 export const Route = createFileRoute("/api/ai/$")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        try {
-          const { messages }: { messages: UIMessage[] } = await request.json();
-
-          const model = wrapLanguageModel({
-            model: google("gemini-2.5-flash"),
-            middleware: devToolsMiddleware(),
-          });
-          const result = streamText({
-            model,
-            messages: await convertToModelMessages(messages),
-          });
-
-          return createUIMessageStreamResponse({
-            stream: toUIMessageStream({ stream: result.stream }),
-          });
-        } catch (error) {
-          console.error("AI API error:", error);
-          return new Response(
-            JSON.stringify({ error: "Failed to process AI request" }),
-            {
-              status: 500,
-              headers: { "Content-Type": "application/json" },
-            },
-          );
-        }
+        const { messages }: { messages: UIMessage[] } = await request.json();
+        {{> aiStream signal="request.signal"}}
       },
     },
   },
@@ -22649,15 +22516,18 @@ function RouteComponent() {
 
 		{#each chat.messages as message (message.id)}
 			<div
-				class="p-3 rounded-lg w-fit max-w-[85%] text-sm md:text-base"
-				class:ml-auto={message.role === "user"}
-				class:bg-primary={message.role === "user"}
-				class:bg-secondary={message.role === "assistant"}
+				class={[
+					"p-3 rounded-lg w-fit max-w-[85%] text-sm md:text-base",
+					message.role === "user" && "ml-auto bg-primary",
+					message.role === "assistant" && "bg-secondary",
+				]}
 			>
 				<p
-					class="mb-1 text-sm font-semibold"
-					class:text-indigo-600={message.role === "user"}
-					class:text-neutral-400={message.role === "assistant"}
+					class={[
+						"mb-1 text-sm font-semibold",
+						message.role === "user" && "text-indigo-600",
+						message.role === "assistant" && "text-neutral-400",
+					]}
 				>
 					{message.role === "user" ? "You" : "AI Assistant"}
 				</p>
@@ -26188,7 +26058,7 @@ import { defineConfig } from "astro/config";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 {{else if (eq webDeploy "vercel")}}
 import vercel from "@astrojs/vercel";
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
 {{else}}
 import node from "@astrojs/node";
 {{/if}}
@@ -26203,7 +26073,7 @@ export default defineConfig({
 {{else if (eq webDeploy "vercel")}}
   output: "server",
   adapter: vercel(),
-{{else if (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
   output: "server",
 {{else}}
   output: "server",
@@ -26211,6 +26081,10 @@ export default defineConfig({
 {{/if}}
   vite: {
     plugins: [tailwindcss()],
+{{#if (and (eq webDeploy "prisma") (not (usesPrismaWebsite this)))}}
+    // Compute uploads dist without workspace dependencies.
+    ssr: { noExternal: true },
+{{/if}}
   },
 });
 `],
@@ -26221,23 +26095,23 @@ export default defineConfig({
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "build": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro build",
 
 {{/unless}}
 		"check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}astro check",
-{{#unless (or (eq webDeploy "cloudflare") (eq webDeploy "prisma"))}}
+{{#unless (or (eq webDeploy "cloudflare") (usesPrismaWebsite this))}}
     "preview": "astro preview",
 {{/unless}}
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.3.1"
+    "astro": "^7.5.3"
   },
   "devDependencies": {
-		"@astrojs/check": "^0.9.10",
-    "@tailwindcss/vite": "^4.3.3",
-    "tailwindcss": "^4.3.3"
+		"@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }
 `],
@@ -26430,6 +26304,7 @@ const TITLE_TEXT = \`
   ["frontend/astro/tsconfig.json.hbs", `{
   {{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}
   "references": [{ "path": "../../packages/api" }],
+  "compilerOptions": { "disableSourceOfProjectReferenceRedirect": true },
   {{/if}}
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
@@ -27620,6 +27495,7 @@ export function useColorScheme() {
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -27646,38 +27522,38 @@ module.exports = withVarlockMetroConfig(config);
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit"
   },
   "dependencies": {
-    "@expo/ui": "~58.0.19",
-    "@expo/vector-icons": "^15.0.2",
-    "@tanstack/react-query": "^5.102.8",
+    "@expo/ui": "~58.2.1",
+    "@expo/vector-icons": "^15.1.1",
+    "@tanstack/react-query": "^5.108.10",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
-    "@ungap/structured-clone": "^1.4.0",
+    "@ungap/structured-clone": "^1.4.1",
     {{/if}}
-    "expo": "~58.0.12",
-    "expo-constants": "~58.0.12",
-    "expo-dev-client": "~58.0.13",
-    "expo-crypto": "~58.0.6",
-    "expo-font": "~58.0.8",
-    "expo-linking": "~58.0.13",
-    "expo-network": "~58.0.3",
-    "expo-router": "~58.0.21",
-    "expo-secure-store": "~58.0.2",
-    "expo-splash-screen": "~58.0.9",
-    "expo-status-bar": "~58.0.3",
-    "expo-system-ui": "~58.0.6",
-    "expo-web-browser": "~58.0.6",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.23",
+    "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native": "0.88.0",
+    "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
-    "react-native-safe-area-context": "~5.10.1",
-    "react-native-screens": "~4.30.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
-    "@types/react": "~19.3.0",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   },
   "private": true
@@ -29030,6 +28906,7 @@ import 'expo-router/entry';
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -29056,40 +28933,40 @@ module.exports = withVarlockMetroConfig(config);
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit"
   },
   "dependencies": {
-    "@expo/vector-icons": "^15.0.2",
+    "@expo/vector-icons": "^15.1.1",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
-    "@ungap/structured-clone": "^1.4.0",
+    "@ungap/structured-clone": "^1.4.1",
     {{/if}}
-    "expo": "~58.0.12",
-    "expo-constants": "~58.0.12",
-    "expo-crypto": "~58.0.6",
-    "expo-dev-client": "~58.0.13",
-    "expo-font": "~58.0.8",
-    "expo-linking": "~58.0.13",
-    "expo-network": "~58.0.3",
-    "expo-router": "~58.0.21",
-    "expo-secure-store": "~58.0.2",
-    "expo-splash-screen": "~58.0.9",
-    "expo-status-bar": "~58.0.3",
-    "expo-system-ui": "~58.0.6",
-    "expo-web-browser": "~58.0.6",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native": "0.88.0",
+    "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
-    "react-native-nitro-modules": "0.37.1",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-reanimated": "4.7.1",
-    "react-native-safe-area-context": "~5.10.1",
-    "react-native-screens": "~4.30.0",
-    "react-native-unistyles": "^3.3.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-unistyles": "^3.9.1",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
-    "@babel/core": "^7.29.7",
-    "@types/react": "~19.3.0",
+    "@babel/core": "^7.29.21",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   }
 }
@@ -30238,6 +30115,7 @@ const { wrapWithReanimatedMetroConfig } = require("react-native-reanimated/metro
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
+{{> convexAuthMetro}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
 // Alchemy writes runtime state here; block it to avoid Metro refresh loops.
 const blockList = config.resolver.blockList ?? [];
@@ -30271,46 +30149,45 @@ module.exports = withVarlockMetroConfig(uniwindConfig);
     "check-types": "{{#if (and (eq api "orpc") (ne backend "convex") (ne backend "none"))}}tsc -b ../../packages/api && {{/if}}tsc --noEmit"
   },
   "dependencies": {
-    "@expo/metro-runtime": "~58.0.14",
-    "@expo/vector-icons": "^15.0.2",
-    "@gorhom/bottom-sheet": "^5.2.14",
+    "@expo/metro-runtime": "~58.0.19",
+    "@expo/vector-icons": "^15.1.1",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
-    "@ungap/structured-clone": "^1.4.0",
+    "@ungap/structured-clone": "^1.4.1",
     {{/if}}
-    "expo": "~58.0.12",
-    "expo-constants": "~58.0.12",
-    "expo-dev-client": "~58.0.13",
-    "expo-font": "~58.0.8",
-    "expo-haptics": "~58.0.6",
-    "expo-linking": "~58.0.13",
-    "expo-network": "~58.0.3",
-    "expo-router": "~58.0.21",
-    "expo-secure-store": "~58.0.2",
-    "expo-splash-screen": "~58.0.9",
-    "expo-status-bar": "~58.0.3",
-    "expo-system-ui": "~58.0.6",
-    "expo-web-browser": "~58.0.6",
-    "heroui-native": "^1.0.10",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
+    "heroui-native": "^1.1.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native": "0.88.0",
+    "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-reanimated": "4.7.1",
-    "react-native-safe-area-context": "~5.10.1",
-    "react-native-screens": "~4.30.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0",
-    "tailwind-merge": "^3.6.0",
-    "tailwind-variants": "^3.3.1",
-    "tailwindcss": "^4.3.3",
-    "uniwind": "^1.12.2"
+    "react-native-worklets": "0.13.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwind-variants": "^4.2.1",
+    "tailwindcss": "^4.3.5",
+    "uniwind": "^1.14.1"
   },
   "devDependencies": {
-    "@types/node": "^26.4.1",
-    "@types/react": "~19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   }
 }
@@ -30636,6 +30513,10 @@ export default defineNuxtConfig({
   },
   {{/if}}
   vite: {
+{{#if (and (eq backend "self") (eq database "postgres") (eq orm "drizzle") (ne dbSetup "neon") (ne webDeploy "cloudflare"))}}
+    // Keep pg's CommonJS pool constructor intact in the server bundle.
+    ssr: { external: ["pg"] },
+{{/if}}
     optimizeDeps: {
       include: [
 {{#if (eq packageManager "npm")}}
@@ -30728,15 +30609,15 @@ export default defineNuxtConfig({
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.11.0",
-    "nuxt": "^4.6.2",
-    "vue": "^3.5.44",
-    "vue-router": "^5.3.1"
+    "@nuxt/ui": "^4.13.3",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "tailwindcss": "^4.3.3",
-    "@iconify-json/lucide": "^1.2.129",
-    "vue-tsc": "^3.3.11"
+    "tailwindcss": "^4.3.5",
+    "@iconify-json/lucide": "^1.2.169",
+    "vue-tsc": "^3.4.4"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -30785,11 +30666,16 @@ This block is written and re-added by \`next dev\` — verify at \`node_modules/
   ["frontend/react/next/next.config.ts.hbs", `{{#unless (eq webDeploy "cloudflare")}}
 import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
 
+{{#if (eq webDeploy "docker")}}
+// The Docker image resolves the env at boot through varlock/auto-load
+const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: false });
+{{else if (eq webDeploy "prisma")}}
+// Prisma Compute has no varlock CLI, so the env is frozen (encrypted with _VARLOCK_ENV_KEY) into the build
+const withVarlock = varlockNextConfigPlugin({ freezeIntoBundle: true });
+{{else}}
 const withVarlock = varlockNextConfigPlugin();
-{{/unless}}
-{{#if (eq webDeploy "cloudflare")}}
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 {{/if}}
+{{/unless}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -30803,16 +30689,15 @@ const nextConfig: NextConfig = {
 	{{#if (includes examples "ai")}}
 	transpilePackages: ["shiki"],
 	{{/if}}
-	{{#if (and (eq backend "self") (eq dbSetup "turso"))}}
-	serverExternalPackages: ["libsql", "@libsql/client"],
+	{{#if (and (eq backend "self") (or (eq dbSetup "turso") (eq payments "polar")))}}
+	{{#if (eq payments "polar")}}
+	// @polar-sh/sdk lazily imports optional peers (ioredis, OpenTelemetry) that bundlers cannot resolve
+	{{/if}}
+	serverExternalPackages: [{{#if (eq dbSetup "turso")}}"libsql", "@libsql/client"{{#if (eq payments "polar")}}, {{/if}}{{/if}}{{#if (eq payments "polar")}}"@polar-sh/sdk"{{/if}}],
 	{{/if}}
 };
 
 export default {{#if (eq webDeploy "cloudflare")}}nextConfig{{else}}withVarlock(nextConfig){{/if}};
-
-{{#if (eq webDeploy "cloudflare")}}
-initOpenNextCloudflareForDev();
-{{/if}}
 `],
   ["frontend/react/next/package.json.hbs", `{
   "name": "web",
@@ -30826,21 +30711,21 @@ initOpenNextCloudflareForDev();
   },
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
-    "@swc/helpers": "^0.5.23",
-    "lucide-react": "^1.41.0",
-    "next": "^16.3.4",
+    "@swc/helpers": "^0.5.24",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
     "next-themes": "^0.4.6",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
     "babel-plugin-react-compiler": "^1.0.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^26.4.1",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "tailwindcss": "^4.3.3"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5"
   }
 }
 `],
@@ -31244,25 +31129,25 @@ export function ThemeProvider({
   },
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
-    "@react-router/fs-routes": "^8.3.1",
-    "@react-router/node": "^8.3.1",
-    "@react-router/serve": "^8.3.1",
-    "isbot": "^5.2.2",
-    "lucide-react": "^1.41.0",
+    "@react-router/fs-routes": "^8.5.5",
+    "@react-router/node": "^8.5.5",
+    "@react-router/serve": "^8.5.5",
+    "isbot": "^5.2.8",
+    "lucide-react": "^1.96.0",
     "next-themes": "^0.4.6",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router": "^8.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
     "sonner": "^2.0.8"
   },
   "devDependencies": {
-    "@react-router/dev": "^8.3.1",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^26.4.1",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.2.2"
+    "@react-router/dev": "^8.5.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6"
   }
 }
 `],
@@ -31757,7 +31642,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
 
-export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}({ command }) => ({{/if}}{
+export default defineConfig({{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}({ command }) => ({{/if}}{
   resolve: {
     tsconfigPaths: true,
   },
@@ -31771,21 +31656,10 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
     tailwindcss(),
     reactRouter(),
   ],
-{{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
+{{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
   ssr: {
     // The deployment artifact has no node_modules; bundle all server dependencies.
     noExternal: command === "build" ? true : undefined,
-  },
-{{/if}}
-{{#if (and (eq webDeploy "prisma") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
-  environments: {
-    ssr: {
-      build: {
-        rollupOptions: {
-          input: "./prisma.server.ts",
-        },
-      },
-    },
   },
 {{/if}}
 {{#if (and (eq webDeploy "cloudflare") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}
@@ -31800,7 +31674,7 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
     },
   },
 {{/if}}
-}{{#if (and (or (eq webDeploy "vercel") (eq webDeploy "prisma")) (not (or (includes addons "tauri") (includes addons "electrobun"))))}}){{/if}});
+}{{#if (and (eq webDeploy "vercel") (not (or (includes addons "tauri") (includes addons "electrobun"))))}}){{/if}});
 `],
   ["frontend/react/tanstack-router/index.html.hbs", `<!DOCTYPE html>
 <html lang="en">
@@ -31830,24 +31704,24 @@ export default defineConfig({{#if (and (or (eq webDeploy "vercel") (eq webDeploy
 	},
 	"dependencies": {
         "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
-		"@tailwindcss/vite": "^4.3.3",
-		"@tanstack/react-router": "^1.170.44",
-		"lucide-react": "^1.56.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"@tanstack/react-router": "^1.172.1",
+		"lucide-react": "^1.96.0",
         "next-themes": "^0.4.6",
-		"react": "^19.3.0",
-		"react-dom": "^19.3.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
         "sonner": "^2.0.8"
 	},
 	"devDependencies": {
-		"@tanstack/react-router-devtools": "^1.167.2",
-		"@tanstack/router-plugin": "^1.168.45",
-		"@types/node": "^26.6.5",
-		"@types/react": "^19.3.0",
+		"@tanstack/react-router-devtools": "^1.167.7",
+		"@tanstack/router-plugin": "^1.170.3",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"@vitejs/plugin-react": "^6.1.2",
-		"postcss": "^8.5.30",
-		"tailwindcss": "^4.3.3",
-		"vite": "^8.3.4"
+		"@vitejs/plugin-react": "^6.4.0",
+		"postcss": "^8.5.35",
+		"tailwindcss": "^4.3.5",
+		"vite": "^8.4.6"
 	}
 }
 `],
@@ -32283,26 +32157,26 @@ export default defineConfig({
   },
   "dependencies": {
     "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
-    "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-query": "^5.104.2",
-    "@tanstack/react-router": "^1.170.44",
-    "@tanstack/react-start": "^1.169.1",
-    "lucide-react": "^1.56.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
+    "lucide-react": "^1.96.0",
     "next-themes": "^0.4.6",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@tanstack/react-router-devtools": "^1.167.2",
+    "@tanstack/react-router-devtools": "^1.167.7",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "jsdom": "^30.1.2",
-    "vite": "^8.3.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "vite": "^8.4.6",
     "web-vitals": "^6.2.3"
   }
 }
@@ -32859,7 +32733,7 @@ import { varlockVitePlugin } from "@varlock/vite-integration";
 {{/unless}}
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")) (and (ne webDeploy "cloudflare") (not (and (eq webDeploy "prisma") (eq backend "none"))) (includes addons "axiom")))}}
+{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))) (and (ne webDeploy "cloudflare") (ne webDeploy "prisma") (or (includes addons "axiom") (includes addons "evlog"))))}}
 import { nitro } from "nitro/vite";
 {{/if}}
 import tailwindcss from "@tailwindcss/vite";
@@ -32877,11 +32751,20 @@ export default defineConfig({
   server: {
     port: 3001,
   },
-{{#if (and (eq webDeploy "cloudflare") (eq backend "self"))}}
+{{#if (and (eq backend "self") (or (eq webDeploy "cloudflare") (eq payments "polar")))}}
   build: {
     rollupOptions: {
-      // resolved by workerd at runtime; node builds cannot bundle it
-      external: ["cloudflare:workers"],
+      external: [
+{{#if (eq webDeploy "cloudflare")}}
+        // resolved by workerd at runtime; node builds cannot bundle it
+        "cloudflare:workers",
+{{/if}}
+{{#if (eq payments "polar")}}
+        // optional @polar-sh/sdk peers, only imported by its unused metering outpost
+        /^ioredis$/,
+        /^@opentelemetry\\//,
+{{/if}}
+      ],
     },
   },
 {{/if}}
@@ -32903,12 +32786,12 @@ export default defineConfig({
         },
       },
 {{/if}}),
-{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")) (and (ne webDeploy "cloudflare") (not (and (eq webDeploy "prisma") (eq backend "none"))) (includes addons "axiom")))}}
+{{#if (or (eq webDeploy "docker") (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))) (and (ne webDeploy "cloudflare") (ne webDeploy "prisma") (or (includes addons "axiom") (includes addons "evlog"))))}}
     nitro({{#if (eq webDeploy "docker")}}{ preset: "{{#if (eq runtime "bun")}}bun{{else}}node-server{{/if}}" }{{/if}}),
 {{/if}}
     viteReact(),
   ],
-{{#if (or (eq webDeploy "vercel") (and (eq webDeploy "prisma") (ne backend "none")))}}
+{{#if (or (eq webDeploy "vercel") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))))}}
   // These deployments run the standalone build artifact.
   ssr: {
     noExternal: true,
@@ -33126,18 +33009,18 @@ dist
     "preview": "vite preview"
   },
   "dependencies": {
-    "@solidjs/meta": "1.0.0-next.2",
-    "@solidjs/router": "2.0.0-next.42",
-    "@solidjs/web": "2.0.0-rc.18",
-    "solid-js": "2.0.0-rc.18"
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "^2.0.1",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
   },
   "devDependencies": {
-    "@solidjs/vite-plugin": "3.0.0-next.51",
-    "@tailwindcss/vite": "^4.3.3",
-    "filesystem-routing": "0.4.1",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.2.2"{{#unless (eq webDeploy "cloudflare")}},
-    "nitro": "3.0.260903-beta"{{/unless}}
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "filesystem-routing": "0.5.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6"{{#unless (eq webDeploy "cloudflare")}},
+    "nitro": "3.0.26122300"{{/unless}}
   },
   "engines": {
     "node": ">=24"
@@ -33432,10 +33315,19 @@ export default defineConfig({
   server: {
     port: 3001,
   },
-{{#if (eq webDeploy "cloudflare")}}
+{{#if (or (eq webDeploy "cloudflare") (and (eq payments "polar") (eq backend "self")))}}
   build: {
     rollupOptions: {
-      external: ["cloudflare:workers"],
+      external: [
+{{#if (eq webDeploy "cloudflare")}}
+        "cloudflare:workers",
+{{/if}}
+{{#if (and (eq payments "polar") (eq backend "self"))}}
+        // optional @polar-sh/sdk peers, only imported by its unused metering outpost
+        /^ioredis$/,
+        /^@opentelemetry\\//,
+{{/if}}
+      ],
     },
   },
 {{/if}}
@@ -33505,19 +33397,17 @@ vite.config.ts.timestamp-*
 	},
 	"devDependencies": {
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
-		"@sveltejs/adapter-static": "^4.0.0",
-		{{else if (eq webDeploy "prisma")}}
-		"@sveltejs/adapter-node": "^6.0.0",
-		{{else}}
-		"@sveltejs/adapter-auto": "^8.0.0",
+		"@sveltejs/adapter-static": "^4.0.2",
+		{{else if (eq webDeploy "none")}}
+		"@sveltejs/adapter-auto": "^10.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^3.1.0",
-		"@sveltejs/vite-plugin-svelte": "^7.3.1",
-		"@tailwindcss/vite": "^4.3.3",
-		"svelte": "^5.57.1",
-		"svelte-check": "^4.7.6",
-		"tailwindcss": "^4.3.3",
-		"vite": "^8.2.2"
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
+		"vite": "^8.4.6"
 	},
 	"dependencies": {}
 }
@@ -33544,7 +33434,13 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		// interface PageState {}
+{{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
+    interface Platform {
+      env: import("../cloudflare-env.d.ts").CloudflareEnv;
+    }
+{{else}}
 		// interface Platform {}
+{{/if}}
 	}
 }
 
@@ -33779,13 +33675,11 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 import adapter from "@sveltejs/adapter-static";
-{{else if (eq webDeploy "cloudflare")}}
-import adapter from "@sveltejs/adapter-cloudflare";
-{{else if (or (eq webDeploy "docker") (eq webDeploy "prisma"))}}
+{{else if (or (eq webDeploy "docker") (and (eq webDeploy "prisma") (not (usesPrismaWebsite this))))}}
 import adapter from "@sveltejs/adapter-node";
 {{else if (eq webDeploy "vercel")}}
 import adapter from "@sveltejs/adapter-vercel";
-{{else}}
+{{else if (eq webDeploy "none")}}
 import adapter from "@sveltejs/adapter-auto";
 {{/if}}
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
@@ -33811,18 +33705,14 @@ export default defineConfig({
       adapter: adapter({ pages: "build", assets: "build", fallback: "index.html" }),
 {{else if (eq webDeploy "vercel")}}
       adapter: adapter({ runtime: "nodejs24.x" }),
-{{else}}
+{{else if (and (ne webDeploy "cloudflare") (not (usesPrismaWebsite this)))}}
       adapter: adapter(),
 {{/if}}
     }),
   ],
-{{#if (eq webDeploy "prisma")}}
-  // Prisma Compute uploads only the build artifact, so keep the official
-  // adapter-node output self-contained. The adapter respects noExternal rules
-  // when deciding which production dependencies to externalize.
-  ssr: {
-    noExternal: [/.*/],
-  },
+{{#if (and (eq webDeploy "prisma") (not (usesPrismaWebsite this)))}}
+  // Compute uploads only the adapter-node build directory.
+  ssr: { noExternal: [/.*/] },
 {{/if}}
 });
 `],
@@ -33920,23 +33810,23 @@ export default defineConfig({
     "./postcss.config": "./postcss.config.mjs"
   },
   "dependencies": {
-    "@base-ui/react": "^1.8.0",
+    "@base-ui/react": "^1.10.0",
     "@shadcn/react": "^0.3.1",
-    "shadcn": "^4.21.0",
+    "shadcn": "^4.24.1",
     "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.0",
-    "lucide-react": "^1.41.0",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
     "next-themes": "^0.4.6",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "tailwindcss": "^4.3.3"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5"
   },
   "scripts": {
     "check-types": "tsc --noEmit"
@@ -35725,10 +35615,10 @@ export const syncProducts = action({
   },
 });
 `],
-  ["payments/polar/server/base/src/lib/payments.ts.hbs", `import { Polar } from "@polar-sh/sdk";
+  ["payments/polar/server/base/src/lib/payments.ts.hbs", `import { createPolarCore } from "@polar-sh/sdk/2026-10";
 
 export function createPolarClient(config: { POLAR_ACCESS_TOKEN: string }) {
-  return new Polar({ accessToken: config.POLAR_ACCESS_TOKEN, server: "sandbox" });
+  return createPolarCore({ accessToken: config.POLAR_ACCESS_TOKEN, environment: "sandbox" });
 }
 `],
   ["payments/polar/web/nuxt/app/pages/success.vue.hbs", `<script setup lang="ts">
@@ -35806,7 +35696,8 @@ export const getPayment = createServerFn({ method: "GET" })
                 headers: getRequestHeaders()
             }
         });
-        return customerState;
+        // Return only what the page needs; the full customer state is not serializable
+        return (customerState?.active_subscriptions.length ?? 0) > 0;
     });
 `],
   ["payments/polar/web/react/tanstack-start/src/routes/success.tsx.hbs", `import { createFileRoute, useSearch } from "@tanstack/react-router";
@@ -35882,38 +35773,17 @@ revenuecat.registerRoutes(http);
 
 export default http;
 `],
-  ["payments/revenuecat/native/bare/components/paywall.tsx.hbs", `import { useEffect, useState } from "react";
-import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
-import { Alert, StyleSheet, View } from "react-native";
-import Purchases, { type PurchasesError, type PurchasesPackage } from "react-native-purchases";
+  ["payments/revenuecat/native/bare/components/paywall.tsx.hbs", `import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
+import { StyleSheet, View } from "react-native";
 
 import { NAV_THEME } from "@/lib/constants";
-import { isRevenueCatConfigured, useIsPro } from "@/lib/revenuecat";
+import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
 import { useColorScheme } from "@/lib/use-color-scheme";
 
 export function Paywall() {
   const { colorScheme } = useColorScheme();
   const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
-  const isPro = useIsPro();
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-  }, []);
-
-  // Purchases update the customer info listener, so isPro refreshes on its own
-  const purchase = (pack: PurchasesPackage) =>
-    Purchases.purchasePackage(pack).catch((error: PurchasesError) => {
-      if (!error.userCancelled) Alert.alert("Purchase failed", error.message);
-    });
-
-  const restore = () =>
-    Purchases.restorePurchases().catch((error: PurchasesError) =>
-      Alert.alert("Restore failed", error.message),
-    );
+  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -35935,11 +35805,11 @@ export function Paywall() {
               <Button
                 key={pack.identifier}
                 label={\`\${pack.product.title} · \${pack.product.priceString}\`}
-                onPress={() => purchase(pack)}
+                disabled={isBusy} onPress={() => purchase(pack)}
               />
             ))}
           {isRevenueCatConfigured && !isPro && (
-            <Button label="Restore purchases" variant="outlined" onPress={restore} />
+            <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
           )}
         </Column>
       </Host>
@@ -35957,8 +35827,8 @@ const styles = StyleSheet.create({
 });
 `],
   ["payments/revenuecat/native/base/lib/revenuecat.ts.hbs", `import { useEffect, useState } from "react";
-import { Platform } from "react-native";
-import Purchases, { type CustomerInfo } from "react-native-purchases";
+import { Alert, Platform } from "react-native";
+import Purchases, { type CustomerInfo, type PurchasesError, type PurchasesPackage } from "react-native-purchases";
 {{#if (eq auth "clerk")}}
 import { useAuth } from "@clerk/expo";
 {{/if}}
@@ -35969,8 +35839,8 @@ import { authClient } from "@/lib/auth-client";
 import { ENV } from "../src/env";
 
 const apiKey = Platform.select({
-  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
-  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
+  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim(),
+  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?.trim(),
 });
 
 function configure() {
@@ -35986,11 +35856,16 @@ function configure() {
 
 export const isRevenueCatConfigured = configure();
 
-export function useIsPro() {
+export function usePaywall() {
+  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
 
   useEffect(() => {
     if (!isRevenueCatConfigured) return;
+    Purchases.getOfferings()
+      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
+      .catch(console.warn);
     Purchases.getCustomerInfo().then(setCustomerInfo).catch(console.warn);
     Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
     return () => {
@@ -35998,7 +35873,32 @@ export function useIsPro() {
     };
   }, []);
 
-  return customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+
+  async function purchase(pack: PurchasesPackage) {
+    setIsBusy(true);
+    try {
+      await Purchases.purchasePackage(pack);
+    } catch (error) {
+      const { userCancelled, message } = error as PurchasesError;
+      if (!userCancelled) Alert.alert("Purchase failed", message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function restore() {
+    setIsBusy(true);
+    try {
+      await Purchases.restorePurchases();
+    } catch (error) {
+      Alert.alert("Restore failed", (error as PurchasesError).message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return { isPro, packages, purchase, restore, isBusy };
 }
 {{#if (or (eq auth "better-auth") (eq auth "clerk"))}}
 
@@ -36025,34 +35925,13 @@ export function RevenueCatUserSync() {
 }
 {{/if}}
 `],
-  ["payments/revenuecat/native/unistyles/components/paywall.tsx.hbs", `import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+  ["payments/revenuecat/native/unistyles/components/paywall.tsx.hbs", `import { Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import Purchases, { type PurchasesError, type PurchasesPackage } from "react-native-purchases";
 
-import { isRevenueCatConfigured, useIsPro } from "@/lib/revenuecat";
+import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const isPro = useIsPro();
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-  }, []);
-
-  // Purchases update the customer info listener, so isPro refreshes on its own
-  const purchase = (pack: PurchasesPackage) =>
-    Purchases.purchasePackage(pack).catch((error: PurchasesError) => {
-      if (!error.userCancelled) Alert.alert("Purchase failed", error.message);
-    });
-
-  const restore = () =>
-    Purchases.restorePurchases().catch((error: PurchasesError) =>
-      Alert.alert("Restore failed", error.message),
-    );
+  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={styles.card}>
@@ -36068,13 +35947,13 @@ export function Paywall() {
       {isRevenueCatConfigured && !isPro && (
         <>
           {packages.map((pack) => (
-            <Pressable key={pack.identifier} style={styles.button} onPress={() => purchase(pack)}>
+            <Pressable key={pack.identifier} style={styles.button} disabled={isBusy} onPress={() => purchase(pack)}>
               <Text style={styles.buttonText}>
                 {pack.product.title} · {pack.product.priceString}
               </Text>
             </Pressable>
           ))}
-          <Pressable style={styles.secondary} onPress={restore}>
+          <Pressable style={styles.secondary} disabled={isBusy} onPress={restore}>
             <Text style={styles.secondaryText}>Restore purchases</Text>
           </Pressable>
         </>
@@ -36121,34 +36000,13 @@ const styles = StyleSheet.create((theme) => ({
   },
 }));
 `],
-  ["payments/revenuecat/native/uniwind/components/paywall.tsx.hbs", `import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+  ["payments/revenuecat/native/uniwind/components/paywall.tsx.hbs", `import { View } from "react-native";
 import { Button, Card } from "heroui-native";
-import Purchases, { type PurchasesError, type PurchasesPackage } from "react-native-purchases";
 
-import { isRevenueCatConfigured, useIsPro } from "@/lib/revenuecat";
+import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const isPro = useIsPro();
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-  }, []);
-
-  // Purchases update the customer info listener, so isPro refreshes on its own
-  const purchase = (pack: PurchasesPackage) =>
-    Purchases.purchasePackage(pack).catch((error: PurchasesError) => {
-      if (!error.userCancelled) Alert.alert("Purchase failed", error.message);
-    });
-
-  const restore = () =>
-    Purchases.restorePurchases().catch((error: PurchasesError) =>
-      Alert.alert("Restore failed", error.message),
-    );
+  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <Card variant="secondary" className="mb-4 p-4">
@@ -36164,13 +36022,13 @@ export function Paywall() {
       {isRevenueCatConfigured && !isPro && (
         <View className="mt-4 gap-3">
           {packages.map((pack) => (
-            <Button key={pack.identifier} onPress={() => purchase(pack)}>
+            <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>
               <Button.Label>
                 {pack.product.title} · {pack.product.priceString}
               </Button.Label>
             </Button>
           ))}
-          <Button variant="ghost" onPress={restore}>
+          <Button variant="ghost" isDisabled={isBusy} onPress={restore}>
             <Button.Label>Restore purchases</Button.Label>
           </Button>
         </View>
@@ -36181,4 +36039,4 @@ export function Paywall() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 538;
+export const TEMPLATE_COUNT = 537;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
-import Purchases, { type CustomerInfo } from "react-native-purchases";
+import { Alert, Platform } from "react-native";
+import Purchases, { type CustomerInfo, type PurchasesError, type PurchasesPackage } from "react-native-purchases";
 {{#if (eq auth "clerk")}}
 import { useAuth } from "@clerk/expo";
 {{/if}}
@@ -11,8 +11,8 @@ import { authClient } from "@/lib/auth-client";
 import { ENV } from "../src/env";
 
 const apiKey = Platform.select({
-  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
-  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
+  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim(),
+  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?.trim(),
 });
 
 function configure() {
@@ -28,11 +28,16 @@ function configure() {
 
 export const isRevenueCatConfigured = configure();
 
-export function useIsPro() {
+export function usePaywall() {
+  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
 
   useEffect(() => {
     if (!isRevenueCatConfigured) return;
+    Purchases.getOfferings()
+      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
+      .catch(console.warn);
     Purchases.getCustomerInfo().then(setCustomerInfo).catch(console.warn);
     Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
     return () => {
@@ -40,7 +45,32 @@ export function useIsPro() {
     };
   }, []);
 
-  return customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+
+  async function purchase(pack: PurchasesPackage) {
+    setIsBusy(true);
+    try {
+      await Purchases.purchasePackage(pack);
+    } catch (error) {
+      const { userCancelled, message } = error as PurchasesError;
+      if (!userCancelled) Alert.alert("Purchase failed", message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function restore() {
+    setIsBusy(true);
+    try {
+      await Purchases.restorePurchases();
+    } catch (error) {
+      Alert.alert("Restore failed", (error as PurchasesError).message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return { isPro, packages, purchase, restore, isBusy };
 }
 {{#if (or (eq auth "better-auth") (eq auth "clerk"))}}
 

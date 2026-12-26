@@ -19,19 +19,17 @@
 	},
 	"devDependencies": {
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
-		"@sveltejs/adapter-static": "^4.0.0",
-		{{else if (eq webDeploy "prisma")}}
-		"@sveltejs/adapter-node": "^6.0.0",
-		{{else}}
-		"@sveltejs/adapter-auto": "^8.0.0",
+		"@sveltejs/adapter-static": "^4.0.2",
+		{{else if (eq webDeploy "none")}}
+		"@sveltejs/adapter-auto": "^10.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^3.1.0",
-		"@sveltejs/vite-plugin-svelte": "^7.3.1",
-		"@tailwindcss/vite": "^4.3.3",
-		"svelte": "^5.57.1",
-		"svelte-check": "^4.7.6",
-		"tailwindcss": "^4.3.3",
-		"vite": "^8.2.2"
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
+		"vite": "^8.4.6"
 	},
 	"dependencies": {}
 }

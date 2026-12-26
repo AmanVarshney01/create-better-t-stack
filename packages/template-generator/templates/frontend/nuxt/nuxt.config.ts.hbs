@@ -74,6 +74,10 @@ export default defineNuxtConfig({
   },
   {{/if}}
   vite: {
+{{#if (and (eq backend "self") (eq database "postgres") (eq orm "drizzle") (ne dbSetup "neon") (ne webDeploy "cloudflare"))}}
+    // Keep pg's CommonJS pool constructor intact in the server bundle.
+    ssr: { external: ["pg"] },
+{{/if}}
     optimizeDeps: {
       include: [
 {{#if (eq packageManager "npm")}}

@@ -51,6 +51,12 @@ export function PresetDropdown({ onApplyPreset }: PresetDropdownProps) {
             </div>
           </DropdownMenuItem>
         ))}
+        <DropdownMenuItem
+          render={<a href="/stacks" />}
+          className="p-3 font-mono text-xs text-primary"
+        >
+          Browse all starters →
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

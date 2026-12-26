@@ -1,35 +1,14 @@
-import { useEffect, useState } from "react";
 import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
-import { Alert, StyleSheet, View } from "react-native";
-import Purchases, { type PurchasesError, type PurchasesPackage } from "react-native-purchases";
+import { StyleSheet, View } from "react-native";
 
 import { NAV_THEME } from "@/lib/constants";
-import { isRevenueCatConfigured, useIsPro } from "@/lib/revenuecat";
+import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
 import { useColorScheme } from "@/lib/use-color-scheme";
 
 export function Paywall() {
   const { colorScheme } = useColorScheme();
   const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
-  const isPro = useIsPro();
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-  }, []);
-
-  // Purchases update the customer info listener, so isPro refreshes on its own
-  const purchase = (pack: PurchasesPackage) =>
-    Purchases.purchasePackage(pack).catch((error: PurchasesError) => {
-      if (!error.userCancelled) Alert.alert("Purchase failed", error.message);
-    });
-
-  const restore = () =>
-    Purchases.restorePurchases().catch((error: PurchasesError) =>
-      Alert.alert("Restore failed", error.message),
-    );
+  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -51,11 +30,11 @@ export function Paywall() {
               <Button
                 key={pack.identifier}
                 label={`${pack.product.title} · ${pack.product.priceString}`}
-                onPress={() => purchase(pack)}
+                disabled={isBusy} onPress={() => purchase(pack)}
               />
             ))}
           {isRevenueCatConfigured && !isPro && (
-            <Button label="Restore purchases" variant="outlined" onPress={restore} />
+            <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
           )}
         </Column>
       </Host>

@@ -2,8 +2,6 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 
 import { createHostedMcpServer } from "@/server/mcp";
 
-export const maxDuration = 30;
-
 // Stateless: every request builds a fresh server, so any serverless instance can answer it.
 const handler = createMcpHandler(createHostedMcpServer);
 

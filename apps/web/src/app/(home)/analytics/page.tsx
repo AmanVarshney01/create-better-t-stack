@@ -1,7 +1,8 @@
 import { api } from "@better-t-stack/backend/convex/_generated/api";
-import { preloadQuery } from "convex/nextjs";
-import type { Metadata } from "next";
+import { createServerFn } from "@tanstack/react-start";
 
+import { fetchQuery } from "@/lib/convex";
+import type { Metadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
 
 import { AnalyticsClient } from "./analytics-client";
@@ -33,18 +34,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function Analytics() {
-  const [preloadedStats, preloadedDailyStats, preloadedMonthlyStats] = await Promise.all([
-    preloadQuery(api.analytics.getStats, {}),
-    preloadQuery(api.analytics.getDailyStats, { days: 30 }),
-    preloadQuery(api.analytics.getMonthlyStats, {}),
+export const loadPage = createServerFn().handler(async () => {
+  const [initialStats, initialDailyStats, initialMonthlyStats] = await Promise.all([
+    fetchQuery(api.analytics.getStats, {}),
+    fetchQuery(api.analytics.getDailyStats, { days: 30 }),
+    fetchQuery(api.analytics.getMonthlyStats, {}),
   ]);
 
+  return { initialStats, initialDailyStats, initialMonthlyStats };
+});
+
+export default function Analytics({
+  initialStats,
+  initialDailyStats,
+  initialMonthlyStats,
+}: Awaited<ReturnType<typeof loadPage>>) {
   return (
     <AnalyticsClient
-      preloadedStats={preloadedStats}
-      preloadedDailyStats={preloadedDailyStats}
-      preloadedMonthlyStats={preloadedMonthlyStats}
+      initialStats={initialStats}
+      initialDailyStats={initialDailyStats}
+      initialMonthlyStats={initialMonthlyStats}
     />
   );
 }

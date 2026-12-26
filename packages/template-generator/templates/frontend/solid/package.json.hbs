@@ -10,18 +10,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@solidjs/meta": "1.0.0-next.2",
-    "@solidjs/router": "2.0.0-next.42",
-    "@solidjs/web": "2.0.0-rc.18",
-    "solid-js": "2.0.0-rc.18"
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "^2.0.1",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
   },
   "devDependencies": {
-    "@solidjs/vite-plugin": "3.0.0-next.51",
-    "@tailwindcss/vite": "^4.3.3",
-    "filesystem-routing": "0.4.1",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.2.2"{{#unless (eq webDeploy "cloudflare")}},
-    "nitro": "3.0.260903-beta"{{/unless}}
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "filesystem-routing": "0.5.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6"{{#unless (eq webDeploy "cloudflare")}},
+    "nitro": "3.0.26122300"{{/unless}}
   },
   "engines": {
     "node": ">=24"

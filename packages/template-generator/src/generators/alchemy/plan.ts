@@ -185,17 +185,25 @@ export function assertNever(value: never): never {
 
 export function getPrismaWebsiteFramework(config: ProjectConfig): string | undefined {
   if (config.webDeploy !== "prisma") return;
-  if (config.frontend.includes("astro")) return "Astro";
-  if (config.backend !== "none") return;
+  // Website accepts redacted values, but not Output<Redacted<string>>.
+  // Next's Varlock key and provisioned database and Axiom secrets need Compute.
+  if (
+    (config.backend === "self" && usesAlchemyManagedDatabase(config)) ||
+    (config.addons.includes("axiom") &&
+      config.frontend.some((f) => AXIOM_WEB_FRONTENDS.includes(f)))
+  )
+    return;
+
   for (const frontend of config.frontend) {
     switch (frontend) {
-      case "next":
-        return "Nextjs";
+      case "astro":
+        return "Astro";
       case "nuxt":
         return "Nuxt";
       case "svelte":
-        // Svelte deployments use the adapter-node artifact through Compute's custom build.
-        return;
+        return "SvelteKit";
+      case "react-router":
+        return "ReactRouter";
       case "tanstack-start":
         return "TanStackStart";
       case "tanstack-router":

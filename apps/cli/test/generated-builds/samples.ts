@@ -10,12 +10,18 @@ export type PackageManager = NonNullable<CreateInput["packageManager"]>;
 export type SampleCheck =
   /** Run `auth:generate` and keep the generated Better Auth schema in the build. */
   | "auth-generate"
+  /** Check Hono streaming and development-only DevTools capture. */
+  | "ai-runtime"
   /** Boot TanStack Start and exercise sign-up, sessions and protected routes. */
   | "start-auth-runtime"
   /** Boot Nuxt and check server-rendered sessions and private oRPC calls. */
   | "nuxt-auth-runtime"
-  /** Boot the built Astro site and check its pages and assets. */
-  | "astro-website"
+  /** Boot the standalone server bundle with only the runtime variables Compute supplies. */
+  | "prisma-server"
+  /** Generate before provisioning and verify the stack passes credentials to child processes. */
+  | "managed-database"
+  /** Stage and run the Prisma Website artifact with Alchemy's framework builder. */
+  | "prisma-website"
   /** Boot the built Solid app and check rendering and RPC calls. */
   | "solid-runtime"
   /** Boot the Solid dev server and check it serves the app. */
@@ -101,7 +107,26 @@ const buildSamples: BuildSample[] = [
       auth: "better-auth",
       payments: "none",
       addons: ["evlog"],
+      examples: ["todo", "ai"],
+    },
+  },
+  {
+    name: "next-cloudflare-d1",
+    checks: ["scaffold-types-only"],
+    config: {
+      ...baseConfig,
+      frontend: ["next"],
+      backend: "self",
+      runtime: "none",
+      database: "sqlite",
+      orm: "drizzle",
+      dbSetup: "d1",
+      api: "orpc",
+      auth: "none",
+      payments: "none",
+      addons: [],
       examples: ["todo"],
+      webDeploy: "cloudflare",
     },
   },
   {
@@ -313,6 +338,32 @@ const buildSamples: BuildSample[] = [
       examples: ["todo"],
     },
   },
+  ...(
+    [
+      ["tanstack-start", "vercel"],
+      ["nuxt", "none"],
+      ["svelte", "none"],
+    ] as const
+  ).map(
+    ([frontend, webDeploy]) =>
+      ({
+        name: `${frontend}-self-polar`,
+        config: {
+          ...baseConfig,
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          database: "sqlite",
+          orm: "drizzle",
+          api: "orpc",
+          auth: "better-auth",
+          payments: "polar",
+          addons: ["none"],
+          examples: [],
+          webDeploy,
+        },
+      }) satisfies BuildSample,
+  ),
   {
     name: "expo-orpc-auth-todo",
     config: {
@@ -360,8 +411,25 @@ const buildSamples: BuildSample[] = [
       auth: "better-auth",
       payments: "none",
       addons: ["evlog"],
-      examples: ["todo"],
+      examples: ["todo", "ai"],
       webDeploy: "docker",
+    },
+  },
+  {
+    name: "tanstack-start-cloudflare-evlog-ai",
+    config: {
+      ...baseConfig,
+      frontend: ["tanstack-start"],
+      backend: "self",
+      runtime: "none",
+      database: "none",
+      orm: "none",
+      api: "none",
+      auth: "none",
+      payments: "none",
+      addons: ["evlog"],
+      examples: ["ai"],
+      webDeploy: "cloudflare",
     },
   },
   {
@@ -444,7 +512,8 @@ const buildSamples: BuildSample[] = [
     (frontend) =>
       ({
         name: `${frontend}-auth-todo-ai`,
-        checks: frontend === "nuxt" ? ["nuxt-auth-runtime"] : [],
+        checks:
+          frontend === "nuxt" ? ["nuxt-auth-runtime"] : frontend === "next" ? ["ai-runtime"] : [],
         config: {
           ...baseConfig,
           frontend: [frontend],
@@ -512,8 +581,26 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
-    name: "tanstack-start-prisma-compute-artifact",
-    checks: ["scaffold-types-only"],
+    name: "hono-prisma-server",
+    checks: ["prisma-server"],
+    config: {
+      ...baseConfig,
+      frontend: ["none"],
+      backend: "hono",
+      runtime: "bun",
+      database: "none",
+      orm: "none",
+      api: "orpc",
+      auth: "none",
+      payments: "none",
+      addons: [],
+      examples: [],
+      serverDeploy: "prisma",
+    },
+  },
+  {
+    name: "tanstack-start-prisma-website",
+    checks: ["scaffold-types-only", "prisma-website"],
     packageManagers: ["bun"],
     config: {
       ...baseConfig,
@@ -531,8 +618,27 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
+    name: "next-prisma-compute-artifact",
+    checks: ["scaffold-types-only"],
+    packageManagers: ["bun"],
+    config: {
+      ...baseConfig,
+      frontend: ["next"],
+      backend: "self",
+      runtime: "none",
+      database: "none",
+      orm: "none",
+      webDeploy: "prisma",
+      auth: "none",
+      api: "orpc",
+      payments: "none",
+      addons: [],
+      examples: [],
+    },
+  },
+  {
     name: "astro-prisma-compute-artifact",
-    checks: ["scaffold-types-only", "astro-website"],
+    checks: ["scaffold-types-only", "prisma-website"],
     packageManagers: ["bun"],
     config: {
       ...baseConfig,
@@ -620,7 +726,7 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
-    name: "solid-v2-express-node-mongoose",
+    name: "solid-v2-express-node-mongoose-auth",
     config: {
       ...baseConfig,
       frontend: ["solid"],
@@ -629,7 +735,7 @@ const buildSamples: BuildSample[] = [
       database: "mongodb",
       orm: "mongoose",
       api: "orpc",
-      auth: "none",
+      auth: "better-auth",
       payments: "none",
       addons: ["turborepo"],
       examples: [],
@@ -839,6 +945,7 @@ const buildSamples: BuildSample[] = [
   },
   {
     name: "prisma-react-router-web",
+    checks: ["prisma-website"],
     packageManagers: ["bun", "npm"],
     config: {
       ...baseConfig,
@@ -855,9 +962,40 @@ const buildSamples: BuildSample[] = [
       webDeploy: "prisma",
     },
   },
+  ...(
+    [
+      { name: "prisma-sveltekit-auth", frontend: "svelte", dbSetup: "none" },
+      { name: "prisma-sveltekit-managed", frontend: "svelte", dbSetup: "prisma-postgres" },
+      { name: "prisma-astro-managed", frontend: "astro", dbSetup: "prisma-postgres" },
+      { name: "prisma-nuxt-managed", frontend: "nuxt", dbSetup: "prisma-postgres" },
+    ] as const
+  ).map(
+    ({ name, frontend, dbSetup }) =>
+      ({
+        name,
+        checks: dbSetup === "none" ? ["prisma-website"] : ["managed-database"],
+        config: {
+          ...baseConfig,
+          dbSetup,
+          dbSetupOptions: dbSetup === "prisma-postgres" ? { mode: "alchemy" } : undefined,
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          database: "postgres",
+          orm: "drizzle",
+          api: "orpc",
+          auth: frontend === "svelte" ? "better-auth" : "none",
+          payments: "none",
+          addons: [],
+          examples: ["todo"],
+          webDeploy: "prisma",
+        },
+      }) satisfies BuildSample,
+  ),
   {
     name: "prisma-sveltekit-web",
-    packageManagers: ["pnpm"],
+    checks: ["prisma-website"],
+    packageManagers: ["bun", "pnpm"],
     config: {
       ...baseConfig,
       frontend: ["svelte"],
@@ -886,7 +1024,7 @@ const buildSamples: BuildSample[] = [
       auth: "clerk",
       payments: "none",
       addons: ["turborepo"],
-      examples: [],
+      examples: ["ai"],
     },
   },
   {
@@ -1033,6 +1171,23 @@ const buildSamples: BuildSample[] = [
       addons: ["turborepo"],
       examples: [],
       dbSetup: "d1",
+      serverDeploy: "cloudflare",
+    },
+  },
+  {
+    name: "workers-postgres-js",
+    config: {
+      ...baseConfig,
+      frontend: ["tanstack-router"],
+      backend: "hono",
+      runtime: "workers",
+      database: "postgres",
+      orm: "drizzle",
+      api: "orpc",
+      auth: "better-auth",
+      payments: "none",
+      addons: ["turborepo"],
+      examples: ["todo"],
       serverDeploy: "cloudflare",
     },
   },

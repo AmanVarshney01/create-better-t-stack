@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["apps/web/src/routeTree.gen.ts"],
   "jsPlugins": [
     {
       "name": "anti-slop",

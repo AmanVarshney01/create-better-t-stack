@@ -1,5 +1,4 @@
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
 
 export function AnalyticsSources() {
   return (
@@ -12,7 +11,7 @@ export function AnalyticsSources() {
       </div>
 
       <div className="divide-y">
-        <Link
+        <a
           href="https://github.com/AmanVarshney01/create-better-t-stack/blob/main/apps/cli/src/utils/analytics.ts"
           target="_blank"
           rel="noopener noreferrer"
@@ -27,9 +26,9 @@ export function AnalyticsSources() {
             </span>
           </span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-fd-muted-foreground transition-colors duration-150 group-hover:text-primary" />
-        </Link>
+        </a>
 
-        <Link
+        <a
           href="https://github.com/AmanVarshney01/create-better-t-stack/blob/main/packages/backend/convex/analytics.ts"
           target="_blank"
           rel="noopener noreferrer"
@@ -44,7 +43,7 @@ export function AnalyticsSources() {
             </span>
           </span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-fd-muted-foreground transition-colors duration-150 group-hover:text-primary" />
-        </Link>
+        </a>
       </div>
 
       <p className="mt-4 text-[11px] text-fd-muted-foreground leading-[1.5]">

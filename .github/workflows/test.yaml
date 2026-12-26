@@ -61,8 +61,8 @@ jobs:
           bunx tsc --noEmit -p packages/backend/convex/tsconfig.json
           bun run --filter web check-types
 
-      - name: Test Website Preview Integration
-        run: bun test apps/web/test/preview.test.ts
+      - name: Test Website Integrations
+        run: bun test apps/web/test
 
       - name: Test CLI
         working-directory: apps/cli

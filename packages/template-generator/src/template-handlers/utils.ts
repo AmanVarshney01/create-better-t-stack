@@ -29,7 +29,7 @@ export function processSingleTemplate(
   if (isBinaryFile(templateKey)) {
     processedContent = "[Binary file]";
   } else if (templateKey.endsWith(".hbs")) {
-    processedContent = processTemplateString(content, config);
+    processedContent = processTemplateString(content, config, templateKey);
   } else {
     processedContent = content;
   }
@@ -59,7 +59,7 @@ export function processTemplatesFromPrefix(
     if (isBinaryFile(templatePath)) {
       processedContent = "[Binary file]";
     } else if (templatePath.endsWith(".hbs")) {
-      processedContent = processTemplateString(content, config);
+      processedContent = processTemplateString(content, config, templatePath);
     } else {
       processedContent = content;
     }

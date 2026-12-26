@@ -5,29 +5,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-.react-tweet-theme {
-  --tweet-container-margin: 0 !important;
-  @apply bg-fd-background! border-none! h-auto! border-transparent! w-full!;
-  max-width: 100% !important;
-  min-width: 0 !important;
+#pane-tweets .react-tweet-theme {
+  --tweet-bg-color: var(--color-fd-background);
+  --tweet-bg-color-hover: var(--color-fd-background);
+  --tweet-container-margin: 0;
+  --tweet-border: 1px solid var(--color-fd-border);
+  overflow-wrap: anywhere;
 }
 
-.react-tweet-theme > * {
-  max-width: 100% !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
-.react-tweet-theme img,
-.react-tweet-theme video {
-  max-width: 100% !important;
-  height: auto !important;
-}
-
-.react-tweet-theme * {
-  word-wrap: break-word !important;
-  word-break: break-word !important;
-  overflow-wrap: break-word !important;
+@media (width < 360px) {
+  #pane-tweets .react-tweet-theme a[href^="https://x.com/intent/"] {
+    margin-right: 0.5rem;
+  }
 }
 
 @keyframes fadeInUp {
@@ -69,7 +58,7 @@
 
 @theme inline {
   --font-sans: var(--font-geist);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -150,6 +139,8 @@
 }
 
 :root {
+  --font-geist: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
   --color-fd-primary: #8839ef;
   --color-fd-primary-foreground: #ffffff;
   --background: oklch(1 0 0);
@@ -397,7 +388,7 @@
 }
 
 :root {
-  /* Geist Mono ships without U+2500-259F: next/font/google exposes no symbols2 subset for it. */
+  /* Geist Mono ships without U+2500-259F: the font has no symbols2 subset. */
   --font-ascii:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, "DejaVu Sans Mono", "Liberation Mono",
     Consolas, "Courier New", monospace;

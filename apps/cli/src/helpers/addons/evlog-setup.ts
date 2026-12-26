@@ -1,11 +1,15 @@
 import path from "node:path";
 
+import { EMBEDDED_TEMPLATES, processTemplateString } from "@better-t-stack/template-generator";
+import { assertSafeWritePath } from "@better-t-stack/template-generator/fs-writer";
 import { Result } from "better-result";
 import fs from "fs-extra";
 import { ts } from "ts-morph";
 
 import type { Backend, Frontend, ProjectConfig } from "../../types";
 import { AddonSetupError } from "../../utils/errors";
+import { formatCode } from "../../utils/file-formatter";
+import { replaceProjectFile } from "../../utils/replace-project-file";
 
 type EvlogBackend = Extract<Backend, "hono" | "express" | "fastify" | "elysia">;
 type EvlogWebFrontend = Extract<Frontend, "next" | "nuxt" | "svelte" | "tanstack-start" | "astro">;
@@ -180,9 +184,9 @@ function addAiSdkEvlogTelemetry(content: string, loggerExpression: string) {
 
   if (!nextContent.includes("const ai = createAILogger(")) {
     nextContent = nextContent.replace(
-      /^(\s*)const model = wrapLanguageModel\({/m,
+      /^([ \t]*)const model = /m,
       (_match, indent: string) =>
-        `${indent}const ai = createAILogger(${loggerExpression});\n${indent}const model = wrapLanguageModel({`,
+        `${indent}const ai = createAILogger(${loggerExpression});\n${indent}const model = `,
     );
   }
 
@@ -194,11 +198,16 @@ function addAiSdkEvlogTelemetry(content: string, loggerExpression: string) {
   }
 
   if (!nextContent.includes("createEvlogIntegration(ai)")) {
-    nextContent = nextContent.replace(
-      /^(\s*)(messages:\s*await convertToModelMessages\([^)]+\),?)/m,
-      (_match, indent: string, messages: string) =>
-        `${indent}${messages.endsWith(",") ? messages : `${messages},`}\n${indent}telemetry: {\n${indent}\tisEnabled: true,\n${indent}\tintegrations: [createEvlogIntegration(ai)],\n${indent}},`,
-    );
+    const telemetry = /telemetry:\s*\{\s*integrations,?\s*\}/;
+    nextContent = telemetry.test(nextContent)
+      ? nextContent.replace(
+          telemetry,
+          "telemetry: { integrations: [createEvlogIntegration(ai), ...integrations] }",
+        )
+      : nextContent.replace(
+          /^([ \t]*)model: ai\.wrap\(model\),/m,
+          "$&\n$1telemetry: { integrations: [createEvlogIntegration(ai)] },",
+        );
   }
 
   return nextContent;
@@ -421,8 +430,9 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
   const nextContent = prependMissingImports(content, ['import evlog from "evlog/vite";']);
   if (nextContent.includes("evlog({")) return nextContent;
 
-  const source = ts.createSourceFile("vite.config.ts", nextContent, ts.ScriptTarget.Latest);
+  const source = ts.createSourceFile("vite.config.ts", nextContent, ts.ScriptTarget.Latest, true);
   let insertion: number | undefined;
+  let ssrInsertion: number | undefined;
   function visit(node: ts.Node) {
     if (insertion !== undefined) return;
     if (
@@ -436,6 +446,14 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
       );
       if (kitPlugin) {
         insertion = kitPlugin.getEnd();
+        // Vite's define hook can only apply evlog's service config to bundled modules.
+        // Prisma Compute already bundles all SSR dependencies.
+        if (
+          ts.isObjectLiteralExpression(node.parent) &&
+          !node.parent.properties.some((property) => property.name?.getText(source) === "ssr")
+        ) {
+          ssrInsertion = node.getStart(source);
+        }
         return;
       }
     }
@@ -443,7 +461,9 @@ function addSvelteViteEvlogSetup(content: string, serviceName: string) {
   }
   visit(source);
   if (insertion === undefined) return nextContent;
-  return `${nextContent.slice(0, insertion)},\n    evlog({ service: ${JSON.stringify(serviceName)} })${nextContent.slice(insertion)}`;
+  const withPlugin = `${nextContent.slice(0, insertion)},\n    evlog({ service: ${JSON.stringify(serviceName)} })${nextContent.slice(insertion)}`;
+  if (ssrInsertion === undefined) return withPlugin;
+  return `${withPlugin.slice(0, ssrInsertion)}ssr: { noExternal: ["evlog"] },\n  ${withPlugin.slice(ssrInsertion)}`;
 }
 
 function getSvelteEvlogHooksCall(fsDrain: boolean, axiom = false) {
@@ -690,11 +710,11 @@ function addSvelteAiEvlogSetup(content: string) {
 
 function addTanstackStartAiEvlogSetup(content: string) {
   const nextContent = prependMissingImports(content, [
-    'import type { RequestLogger } from "evlog";',
+    'import { useLogger } from "evlog";',
     'import { useRequest } from "nitro/context";',
   ]);
 
-  return addAiSdkEvlogTelemetry(nextContent, "useRequest().context.log as RequestLogger");
+  return addAiSdkEvlogTelemetry(nextContent, "useLogger({ context: useRequest().context ?? {} })");
 }
 
 function addBackendAiEvlogSetup(content: string, backend: EvlogBackend) {
@@ -1192,15 +1212,109 @@ export const { handle, handleError } = ${getSvelteEvlogHooksCall(fsDrain, axiom)
   }
 }
 
+const workerLogger = "apps/web/src/lib/evlog.ts";
+const workerAiRoute = "apps/web/src/routes/api/ai/$.ts";
+
+export function usesEvlogWorker(config: ProjectConfig) {
+  return (
+    config.webDeploy === "cloudflare" &&
+    config.frontend.includes("tanstack-start") &&
+    config.addons.some((addon) => addon === "evlog" || addon === "axiom")
+  );
+}
+
+export async function inspectEvlogWorker(config: ProjectConfig) {
+  if (!usesEvlogWorker(config)) return { missing: false };
+
+  let missing = false;
+  for (const { file, content } of getTanstackWorkerFiles(config)) {
+    const status = await workerFileStatus(config.projectDir, file, content);
+    if (status === "conflict") {
+      return {
+        missing,
+        conflict: `Cannot set up evlog without replacing ${file}. Move it aside before retrying, then merge your changes into the generated file.`,
+      };
+    }
+    if (status === "missing") missing = true;
+  }
+  if (config.backend === "self" && config.examples.includes("ai")) {
+    const safe = await Result.tryPromise({
+      try: async () => {
+        const route = path.join(config.projectDir, workerAiRoute);
+        await assertSafeWritePath(config.projectDir, route);
+        if ((await fs.pathExists(route)) && !(await fs.lstat(route)).isFile()) {
+          throw new Error(`Expected a regular file at ${workerAiRoute}`);
+        }
+      },
+      catch: (cause) => String(cause),
+    });
+    if (safe.isErr()) return { missing, conflict: safe.error };
+
+    // Retry an interrupted installation only for the unmodified scaffold route.
+    // A user-defined handler may intentionally have no telemetry.
+    if (!missing) {
+      const key = "examples/ai/fullstack/tanstack-start/src/routes/api/ai/$.ts.hbs";
+      const template = EMBEDDED_TEMPLATES.get(key);
+      if (template) {
+        const route = processTemplateString(template, config, key);
+        missing = (await workerFileStatus(config.projectDir, workerAiRoute, route)) === "unchanged";
+      }
+    }
+  }
+  return { missing };
+}
+
+async function workerFileStatus(projectDir: string, file: string, content: string) {
+  const target = path.join(projectDir, file);
+  const existing = await Result.tryPromise({
+    try: async () => {
+      await assertSafeWritePath(projectDir, target);
+      const entry = await fs.lstat(target);
+      if (!entry.isFile()) return false;
+      const current = await fs.readFile(target, "utf8");
+      if (current === content) return true;
+      // create formats imports after setup. Never rewrite a matching file on retry.
+      const formatted = await formatCode(file, content);
+      return formatted !== null && formatted === (await formatCode(file, current));
+    },
+    catch: (cause) => cause as NodeJS.ErrnoException,
+  });
+  if (existing.isErr()) return existing.error.code === "ENOENT" ? "missing" : "conflict";
+  return existing.value ? "unchanged" : "conflict";
+}
+
+function getTanstackWorkerFiles(config: ProjectConfig) {
+  const serviceName = `${config.projectName}-web`;
+  const files = [];
+  // Create the logger before the Worker that imports it.
+  if (config.backend === "self" && config.examples.includes("ai")) {
+    files.push({
+      file: workerLogger,
+      content: `import { createLoggerStorage } from "evlog/toolkit/storage";
+
+export const { storage, useLogger } = createLoggerStorage("Worker request", "${serviceName}");
+`,
+    });
+  }
+  files.push({
+    file: "apps/web/src/server.ts",
+    content: getTanstackWorkersEvlogFile(config, serviceName),
+  });
+  return files;
+}
+
 function getTanstackWorkersEvlogFile(config: ProjectConfig, serviceName: string) {
   const identify = shouldIdentifyWebAuth(config);
+  const axiom = usesAxiom(config);
+  const ai = config.backend === "self" && config.examples.includes("ai");
   return `import handler from "@tanstack/react-start/server-entry";
 import { initWorkersLogger, withEvlog } from "evlog/workers";
-import { createAxiomDrain } from "evlog/axiom";
+${ai ? 'import { storage } from "./lib/evlog";' : ""}
+${axiom ? 'import { createAxiomDrain } from "evlog/axiom";' : ""}
 ${identify ? `${getAuthImportLine(config, "./services")}\nimport { createAuthMiddleware, type BetterAuthInstance } from "evlog/better-auth";\n` : ""}
 initWorkersLogger({ env: { service: "${serviceName}" } });
 
-export default withEvlog(async (request${identify ? ", _env, _ctx, log" : ""}) => {
+export default withEvlog(async (request${identify || ai ? ", _env, _ctx, log" : ""}) => {
 ${
   identify
     ? `  const identifyUser = createAuthMiddleware(${getAuthExpression(config)} as BetterAuthInstance, {
@@ -1210,23 +1324,36 @@ ${
   await identifyUser(log, request.headers, new URL(request.url).pathname);
 `
     : ""
-}  return handler.fetch(request);
-}, { drain: createAxiomDrain() });
+}  return ${ai ? "storage.run(log, () => handler.fetch(request))" : "handler.fetch(request)"};
+}${axiom ? ", { drain: createAxiomDrain() }" : ""});
 `;
 }
 
 async function setupTanstackStartEvlog(config: ProjectConfig, serviceName: string) {
   const webDir = path.join(config.projectDir, "apps/web");
   const fsDrain = shouldWireEvlogWebFsDrain(config);
-  if (usesAxiom(config) && config.webDeploy === "cloudflare") {
-    await writeFileIfChanged(
-      path.join(webDir, "src/server.ts"),
-      getTanstackWorkersEvlogFile(config, serviceName),
-    );
-    if (config.examples.includes("ai")) {
-      await updateFileIfExists(path.join(webDir, "src/routes/api/ai/$.ts"), (content) =>
-        addAiSdkEvlogTelemetry(addNamedImport(content, "evlog", ["useLogger"]), "useLogger()"),
-      );
+  if (config.webDeploy === "cloudflare") {
+    // Recheck every destination after the scaffold write. Publish the Worker
+    // last, once its logger exists and the AI route update has succeeded.
+    const { conflict } = await inspectEvlogWorker(config);
+    if (conflict) throw new Error(conflict);
+    const files = getTanstackWorkerFiles(config);
+    for (const { file, content } of files) {
+      const target = path.join(config.projectDir, file);
+      const status = await workerFileStatus(config.projectDir, file, content);
+      if (status === "conflict") throw new Error(`Refusing to replace ${file}`);
+      if (status === "missing") await fs.outputFile(target, content, { flag: "wx" });
+      if (file === workerLogger) {
+        const route = path.join(config.projectDir, workerAiRoute);
+        await assertSafeWritePath(config.projectDir, route);
+        if (!(await fs.pathExists(route))) continue;
+        const content = await fs.readFile(route, "utf8");
+        const patched = addAiSdkEvlogTelemetry(
+          addNamedImport(content, "@/lib/evlog", ["useLogger"]),
+          "useLogger()",
+        );
+        if (patched !== content) await replaceProjectFile(route, patched);
+      }
     }
     return;
   }

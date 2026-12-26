@@ -26,6 +26,7 @@ import {
   formatPostInstallSpecialSponsorsSection,
 } from "../../utils/sponsors";
 import { cliLog } from "../../utils/terminal-output";
+import { formatDatabaseReferral } from "../database-providers/referrals";
 
 function getDesktopStaticBuildNote(frontend: Frontend[]): string {
   const staticBuildFrontends = new Map<Frontend, string>([
@@ -286,6 +287,10 @@ export async function displayPostInstallInstructions(
   if (revenueCatInstructions) output += `\n${revenueCatInstructions.trim()}\n`;
   // Deploy steps come last so env sync happens after auth/payment keys exist
   if (alchemyDeployInstructions) output += `\n${alchemyDeployInstructions.trim()}\n`;
+  // Prisma Postgres setup already shows the same referral.
+  if (dbSetup !== "prisma-postgres" && (webDeploy === "prisma" || serverDeploy === "prisma")) {
+    output += `${formatDatabaseReferral("prisma-postgres")}\n`;
+  }
 
   if (noOrmWarning) output += `\n${noOrmWarning.trim()}\n`;
   if (bunWebNativeWarning) output += `\n${bunWebNativeWarning.trim()}\n`;
@@ -424,7 +429,9 @@ async function getDatabaseInstructions(
     notes.push(
       `${pc.cyan("INFO:")} Alchemy provisions ${provider}, injects its connection credentials, and applies checked-in migrations during deploy.`,
     );
-    if (dbSetup === "planetscale") {
+    if (dbSetup === "prisma-postgres" || dbSetup === "neon") {
+      notes.push(formatDatabaseReferral(dbSetup));
+    } else if (dbSetup === "planetscale") {
       notes.push(
         `${pc.yellow("NOTE:")} The generated PlanetScale database uses the PS_DEV size, which may incur usage charges.`,
       );
@@ -721,7 +728,7 @@ function getRevenueCatInstructions(backend: Backend, packageManager: string) {
       `${base}\n` +
       `${pc.cyan("•")} Set the webhook secret (min 32 chars) from ${pc.white("packages/backend")}:\n` +
       `${pc.white("   cd packages/backend")}\n` +
-      `${pc.white(`   ${cmd} convex env set REVENUECAT_WEBHOOK_AUTH=$(openssl rand -base64 32)`)}\n` +
+      `${pc.white(`   ${cmd} convex env set REVENUECAT_WEBHOOK_AUTH "$(openssl rand -base64 32)"`)}\n` +
       `${pc.cyan("•")} Add a RevenueCat webhook for ${pc.white("https://<your-convex-site-url>/webhooks/revenuecat")} with the secret as its Authorization header:\n` +
       `${pc.white(`   ${cmd} convex env get REVENUECAT_WEBHOOK_AUTH`)}`
     );

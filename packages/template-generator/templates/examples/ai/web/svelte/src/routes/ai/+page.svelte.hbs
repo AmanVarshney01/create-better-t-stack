@@ -47,15 +47,18 @@
 
 		{#each chat.messages as message (message.id)}
 			<div
-				class="p-3 rounded-lg w-fit max-w-[85%] text-sm md:text-base"
-				class:ml-auto={message.role === "user"}
-				class:bg-primary={message.role === "user"}
-				class:bg-secondary={message.role === "assistant"}
+				class={[
+					"p-3 rounded-lg w-fit max-w-[85%] text-sm md:text-base",
+					message.role === "user" && "ml-auto bg-primary",
+					message.role === "assistant" && "bg-secondary",
+				]}
 			>
 				<p
-					class="mb-1 text-sm font-semibold"
-					class:text-indigo-600={message.role === "user"}
-					class:text-neutral-400={message.role === "assistant"}
+					class={[
+						"mb-1 text-sm font-semibold",
+						message.role === "user" && "text-indigo-600",
+						message.role === "assistant" && "text-neutral-400",
+					]}
 				>
 					{message.role === "user" ? "You" : "AI Assistant"}
 				</p>

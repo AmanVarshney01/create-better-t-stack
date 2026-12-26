@@ -1,9 +1,6 @@
-import { notFound } from "next/navigation";
-import { ImageResponse } from "next/og";
+import { CustomFont, ImageResponse } from "cf-workers-og";
 
 import { OG_SIZE, OgShell, ogColors, ogFonts } from "@/lib/og";
-
-export const revalidate = false;
 
 const PAGES = {
   home: {
@@ -47,13 +44,13 @@ function isPageKey(page: string): page is keyof typeof PAGES {
   return Object.hasOwn(PAGES, page);
 }
 
-export async function GET(_req: Request, { params }: RouteContext<"/og/site/[page]">) {
-  const { page: pageParam } = await params;
+export async function GET(_req: Request, { params }: { params: { page: string } }) {
+  const { page: pageParam } = params;
   const pageKey = pageParam.replace(/\.png$/, "");
-  if (!isPageKey(pageKey)) notFound();
+  if (!isPageKey(pageKey)) return new Response("Not found", { status: 404 });
   const page = PAGES[pageKey];
 
-  return new ImageResponse(
+  return ImageResponse.create(
     <OgShell path={page.path} section={page.section}>
       <div
         style={{
@@ -116,10 +113,11 @@ export async function GET(_req: Request, { params }: RouteContext<"/og/site/[pag
         </div>
       </div>
     </OgShell>,
-    { ...OG_SIZE, fonts: await ogFonts() },
+    {
+      ...OG_SIZE,
+      fonts: (await ogFonts()).map(
+        ({ name, data, weight }) => new CustomFont(name, data, { weight }),
+      ),
+    },
   );
-}
-
-export function generateStaticParams() {
-  return Object.keys(PAGES).map((page) => ({ page: `${page}.png` }));
 }

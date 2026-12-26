@@ -15,7 +15,13 @@ create-better-t-stack --yes
 
 ### `--template <type>`
 
-Use a predefined project template:
+Use a slug from the [starter catalog](/stacks) or one of the presets below. For example, `bun create better-t-stack@latest my-app --template nextjs-expo-monorepo --yes` creates a Next.js and Expo workspace. Catalog starters leave Git and installation off by default. Pass `--git --install` to enable both.
+
+Search the catalog by technology to find combinations such as [Next.js + Elysia](/stacks/nextjs-elysia), [SvelteKit + Hono](/stacks/sveltekit-hono) or [Nuxt + Prisma ORM](/stacks/nuxt-prisma). Each guide includes the full command and a link to customize the stack. For a hosted database you already have, use `--manual-db` and follow the guide to configure the connection.
+
+```bash
+bun create better-t-stack@latest my-app --template nextjs-neon --yes --manual-db
+```
 
 - `none`: No template (default)
 - `mern`: MongoDB, Express, React, Node.js stack
@@ -114,7 +120,7 @@ create-better-t-stack --no-render-title
 
 How to handle existing, non-empty target directories:
 
-- `merge`: Keep unrelated files and replace conflicting generated files
+- `merge`: Keep unrelated files and replace conflicting generated files, including [Docker Compose files](/docs/guides/docker#upgrading-an-existing-postgresql-volume)
 - `overwrite`: Permanently clear the directory before scaffolding
 - `increment`: Create a suffixed directory (e.g., `my-app-1`)
 - `error`: Fail instead of prompting
@@ -321,7 +327,11 @@ create-better-t-stack --payments polar --auth better-auth
 create-better-t-stack --payments revenuecat --frontend native-uniwind
 ```
 
-**Note:** Polar payments requires Better-Auth authentication. RevenueCat payments requires a native frontend and works with any auth option.
+Polar requires Better Auth. RevenueCat requires a native frontend and a backend, and works with any auth option.
+
+For RevenueCat, set the public SDK keys in `apps/native/.env` and match `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` to your entitlement (default `pro`). Use a [Test Store key in Expo Go](https://www.revenuecat.com/docs/getting-started/installation/expo) or a development build for real store purchases. The Expo templates use [RevenueCat SDK 11 for CocoaPods](https://www.revenuecat.com/docs/sdk-guides/react-native-cocoapods-to-spm-migration#expo-apps).
+
+With Convex, set `REVENUECAT_WEBHOOK_AUTH` on the backend and use the same secret as the Authorization header for `https://<your-convex-site-url>/webhooks/revenuecat`. Keep this secret out of the native app.
 
 ## Addons
 
@@ -354,6 +364,8 @@ Additional features to include:
 create-better-t-stack --addons pwa biome husky
 ```
 
+For TanStack Start on Cloudflare, keep a copy of any existing `apps/web/src/server.ts` before merging. If the CLI reports a conflict, move the file aside, retry the merge, then bring your custom logic into the generated Worker. This also applies to older Axiom Workers that lack the AI request logger. Keep Axiom selected during creation. For an interrupted Evlog setup, run `create-better-t-stack add --addons evlog` after resolving any conflicting files.
+
 ## Examples
 
 ### `--examples <types...>`
@@ -379,6 +391,8 @@ Web deployment configuration:
 - `prisma`: Prisma deployment via Alchemy (all generated web frameworks)
 - `docker`: Self-hosted deployment with a Dockerfile and a root `docker-compose.yml`
 - `vercel`: Vercel Services deployment with a root `vercel.json`
+
+With `--web-deploy none`, SvelteKit projects use the automatic adapter, which detects Cloudflare Workers through `WORKERS_CI`. Projects that include Tauri or Electrobun use the static adapter. Use `--web-deploy cloudflare` to generate a Workers deployment with Alchemy. Cloudflare Pages requires a separate deployment setup.
 
 ```bash
 create-better-t-stack --web-deploy docker

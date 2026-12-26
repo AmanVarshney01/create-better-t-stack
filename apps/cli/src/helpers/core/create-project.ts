@@ -4,6 +4,7 @@ import { generate, EMBEDDED_TEMPLATES } from "@better-t-stack/template-generator
 import { writeTree } from "@better-t-stack/template-generator/fs-writer";
 import { log } from "@clack/prompts";
 import { Result } from "better-result";
+import { execa } from "execa";
 import fs from "fs-extra";
 import pc from "picocolors";
 
@@ -24,6 +25,7 @@ import {
 import { runOptionalStep } from "../../utils/optional-step";
 import { cliLog } from "../../utils/terminal-output";
 import { setupAddons } from "../addons/addons-setup";
+import { inspectEvlogWorker } from "../addons/evlog-setup";
 import { setupDatabase } from "../core/db-setup";
 import { initializeGit } from "./git";
 import { installDependencies } from "./install-dependencies";
@@ -54,11 +56,18 @@ export async function createProject(
 ): Promise<Result<CreateProjectOutcome, ProjectCreationError>> {
   return Result.gen(async function* () {
     const projectDir = options.projectDir;
-    const isConvex = options.backend === "convex";
 
-    yield* Result.await(
+    const formatWithUltracite = yield* Result.await(
       Result.tryPromise({
-        try: () => fs.ensureDir(projectDir),
+        try: async () => {
+          await fs.ensureDir(projectDir);
+          // Ultracite applies project-wide fixes. Never run it over a merged directory.
+          return (
+            options.install &&
+            options.addons.includes("ultracite") &&
+            (await fs.readdir(projectDir)).length === 0
+          );
+        },
         catch: (e) =>
           new ProjectCreationError({
             phase: "directory-setup",
@@ -67,6 +76,11 @@ export async function createProject(
           }),
       }),
     );
+
+    const { conflict } = await inspectEvlogWorker(options);
+    if (conflict) {
+      return Result.err(new ProjectCreationError({ phase: "addons-setup", message: conflict }));
+    }
 
     const tree = yield* Result.await(
       generate({
@@ -105,7 +119,7 @@ export async function createProject(
     // Files are on disk from here: Ctrl-C only stops the current step
     beginInterruptibleScope();
     try {
-      return yield* runPostScaffoldSteps(options, cliInput, projectDir, isConvex);
+      return yield* runPostScaffoldSteps(options, cliInput, formatWithUltracite);
     } finally {
       endInterruptibleScope();
     }
@@ -115,10 +129,10 @@ export async function createProject(
 async function* runPostScaffoldSteps(
   options: ProjectConfig,
   cliInput: CreateProjectOptions,
-  projectDir: string,
-  isConvex: boolean,
+  formatWithUltracite: boolean,
 ) {
-  if (!isConvex && options.database !== "none") {
+  const { projectDir } = options;
+  if (options.backend !== "convex" && options.database !== "none") {
     yield* Result.await(
       Result.tryPromise({
         try: () => setupDatabase(options, cliInput),
@@ -165,6 +179,29 @@ async function* runPostScaffoldSteps(
     } else {
       install = installResult.value;
     }
+  }
+
+  if (formatWithUltracite && install === "installed") {
+    await runOptionalStep(
+      () =>
+        Result.tryPromise({
+          try: async () => {
+            const pkg = await fs.readJson(path.join(projectDir, "package.json"));
+            if (!pkg.scripts?.fix) return;
+            await execa(options.packageManager, ["run", "fix"], {
+              cwd: projectDir,
+              cancelSignal: getInterruptSignal(),
+            });
+          },
+          catch: (cause) =>
+            new ProjectCreationError({
+              phase: "formatting",
+              message: `Ultracite reported remaining issues. Run ${options.packageManager} run check for details.`,
+              cause,
+            }),
+        }),
+      "Ultracite formatting cancelled.",
+    );
   }
 
   await runOptionalStep(

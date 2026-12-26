@@ -1,10 +1,6 @@
-import type { MetadataRoute } from "next";
-
 import { SITE_DESCRIPTION } from "@/lib/site";
 
-export const dynamic = "force-static";
-
-export default function manifest(): MetadataRoute.Manifest {
+export default function manifest() {
   return {
     name: "Better T Stack",
     short_name: "Better T Stack",

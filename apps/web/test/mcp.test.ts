@@ -1,8 +1,21 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import {
+  starters,
+  BetterTStackConfigFileSchema,
+  FrontendSchema,
+  SERVER_BACKENDS,
+  DatabaseSetupSchema,
+  isFrontendAllowedWithBackend,
+  type Starter,
+} from "@better-t-stack/types";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
+import cliPackage from "../../cli/package.json";
 import { DELETE, GET, OPTIONS, POST } from "../src/app/mcp/route";
+import { stackStateToConfig } from "../src/lib/stack-schema";
+import { loadStackParams } from "../src/lib/stack-url-state";
+import { starterJson } from "../src/server/starter-content";
 
 const handlers = { DELETE, GET, OPTIONS, POST };
 
@@ -36,24 +49,26 @@ const baseStack = {
   serverDeploy: "none",
 };
 
-type ToolResult = {
-  ok: boolean;
-  data?: {
+type ToolResult<
+  T = {
     files?: string[];
     fileCount?: number;
     command?: string;
     builderUrl?: string;
     content?: string;
-  };
+  },
+> = {
+  ok: boolean;
+  data?: T;
   error?: string;
 };
 type ToolArguments = Parameters<Client["callTool"]>[0]["arguments"];
 
 let client: Client;
 
-async function call(name: string, args: ToolArguments = {}) {
+async function call<T = ToolResult["data"]>(name: string, args: ToolArguments = {}) {
   const result = await client.callTool({ name, arguments: args });
-  return result.structuredContent as ToolResult;
+  return result.structuredContent as ToolResult<T>;
 }
 
 beforeAll(async () => {
@@ -76,9 +91,71 @@ describe("hosted MCP over HTTP", () => {
       "bts_get_stack_guidance",
       "bts_plan_project",
       "bts_preview_file",
+      "bts_search_stacks",
     ]);
     for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
   });
+
+  test("publishes unique starters for each supported frontend pairing", async () => {
+    const response = starterJson(new Request("https://better-t-stack.dev/api/stacks"));
+    const catalog = (await response.json()) as Starter[];
+    expect(new Set(catalog.map((entry) => entry.slug)).size).toBe(catalog.length);
+    expect(new Set(catalog.map((entry) => JSON.stringify(entry.config))).size).toBe(catalog.length);
+    for (const frontend of FrontendSchema.options) {
+      if (frontend === "none") continue;
+      const configs = catalog
+        .map((entry) => entry.config)
+        .filter((config) => config.frontend.length === 1 && config.frontend[0] === frontend);
+      for (const backend of [...SERVER_BACKENDS, "convex"] as const) {
+        expect(configs.some((config) => config.backend === backend)).toBe(
+          isFrontendAllowedWithBackend(frontend, backend),
+        );
+      }
+      expect(new Set(configs.map((config) => config.dbSetup))).toEqual(
+        new Set(DatabaseSetupSchema.options),
+      );
+    }
+  });
+
+  test("finds compatible pairings by name in hosted search and the JSON catalog", async () => {
+    for (const [query, slug] of [
+      ["Next.js + Elysia", "nextjs-elysia"],
+      ["Next.js + Express", "nextjs-express"],
+      ["Next.js + Neon", "nextjs-neon"],
+      ["SvelteKit + Hono", "sveltekit-hono"],
+      ["Nuxt + Prisma", "nuxt-prisma"],
+      ["Expo + Hono", "expo-hono"],
+    ]) {
+      const result = await call<{ slug: string }[]>("bts_search_stacks", { query });
+      expect(result.data?.[0]?.slug).toBe(slug);
+      const url = new URL("https://better-t-stack.dev/api/stacks");
+      url.searchParams.set("q", query);
+      const matches = (await starterJson(new Request(url)).json()) as { slug: string }[];
+      expect(matches[0]?.slug).toBe(slug);
+    }
+    const invalid = await call<{ slug: string }[]>("bts_search_stacks", {
+      query: "Astro + Convex",
+    });
+    expect(invalid.data).toEqual([]);
+  });
+
+  for (const { slug, config } of starters) {
+    test(`plans the ${slug} starter without compatibility changes`, async () => {
+      const plan = await call("bts_plan_project", config);
+      expect(plan.error).toBeUndefined();
+      const guide = (await starterJson(
+        new Request(`https://better-t-stack.dev/api/stacks/${slug}`),
+        slug,
+      ).json()) as { command: string; builderUrl: string; firstChange: { file: string } };
+      expect(plan.data?.command).toBe(guide.command);
+      expect(plan.data?.builderUrl).toBe(guide.builderUrl);
+      expect(plan.data?.files).toContain(guide.firstChange.file);
+      const builder = new URL(guide.builderUrl);
+      const stack = await loadStackParams(Promise.resolve(builder.searchParams));
+      expect(stackStateToConfig(stack)).toMatchObject(config);
+      expect(plan.data?.files).toContain("package.json");
+    });
+  }
 
   test("plans a valid stack with its file tree and create command", async () => {
     const plan = await call("bts_plan_project", baseStack);
@@ -86,13 +163,27 @@ describe("hosted MCP over HTTP", () => {
     expect(plan.data?.files).toContain("package.json");
     expect(plan.data?.fileCount).toBeGreaterThan(10);
     expect(plan.data?.command).toBe("bun create better-t-stack@latest my-app --yes");
-    expect(plan.data?.builderUrl).toStartWith("https://www.better-t-stack.dev/new?");
+    expect(plan.data?.builderUrl).toStartWith("https://better-t-stack.dev/new?");
   });
 
   test("previews a generated file from the same config", async () => {
     const preview = await call("bts_preview_file", { ...baseStack, path: "package.json" });
     expect(preview.ok).toBe(true);
     expect(JSON.parse(preview.data?.content ?? "{}").name).toBe("my-app");
+  });
+
+  test("plans and previews the project metadata", async () => {
+    const plan = await call("bts_plan_project", baseStack);
+    expect(plan.ok).toBe(true);
+    expect(plan.data?.files).toContain("bts.jsonc");
+
+    const preview = await call("bts_preview_file", { ...baseStack, path: "bts.jsonc" });
+    expect(preview.ok).toBe(true);
+    const metadata = BetterTStackConfigFileSchema.parse(
+      Bun.JSONC.parse(preview.data?.content ?? ""),
+    );
+    expect(metadata.version).toBe(cliPackage.version);
+    expect(metadata.frontend).toEqual(["tanstack-router"]);
   });
 
   test("rejects an incompatible stack instead of rewriting it", async () => {

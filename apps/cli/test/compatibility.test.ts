@@ -74,7 +74,7 @@ const invalidStacks = [
   {
     name: "revenuecat-web-only",
     options: { payments: "revenuecat" },
-    error: /RevenueCat payments requires a native frontend/,
+    error: /RevenueCat requires a native frontend/,
   },
   {
     name: "clerk-mixed-nuxt",

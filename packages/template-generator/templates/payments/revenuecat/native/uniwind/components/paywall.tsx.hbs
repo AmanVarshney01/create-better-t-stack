@@ -1,31 +1,10 @@
-import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Button, Card } from "heroui-native";
-import Purchases, { type PurchasesError, type PurchasesPackage } from "react-native-purchases";
 
-import { isRevenueCatConfigured, useIsPro } from "@/lib/revenuecat";
+import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const isPro = useIsPro();
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-  }, []);
-
-  // Purchases update the customer info listener, so isPro refreshes on its own
-  const purchase = (pack: PurchasesPackage) =>
-    Purchases.purchasePackage(pack).catch((error: PurchasesError) => {
-      if (!error.userCancelled) Alert.alert("Purchase failed", error.message);
-    });
-
-  const restore = () =>
-    Purchases.restorePurchases().catch((error: PurchasesError) =>
-      Alert.alert("Restore failed", error.message),
-    );
+  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <Card variant="secondary" className="mb-4 p-4">
@@ -41,13 +20,13 @@ export function Paywall() {
       {isRevenueCatConfigured && !isPro && (
         <View className="mt-4 gap-3">
           {packages.map((pack) => (
-            <Button key={pack.identifier} onPress={() => purchase(pack)}>
+            <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>
               <Button.Label>
                 {pack.product.title} · {pack.product.priceString}
               </Button.Label>
             </Button>
           ))}
-          <Button variant="ghost" onPress={restore}>
+          <Button variant="ghost" isDisabled={isBusy} onPress={restore}>
             <Button.Label>Restore purchases</Button.Label>
           </Button>
         </View>

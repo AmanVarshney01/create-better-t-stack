@@ -38,7 +38,12 @@ export const addPackageDependency = async (opts: {
   for (const pkgName of devDependencies) {
     const version = dependencyVersionMap[pkgName];
     if (version) {
-      pkgJson.devDependencies[pkgName] = version;
+      if (pkgJson.dependencies[pkgName]) {
+        pkgJson.dependencies[pkgName] = version;
+        delete pkgJson.devDependencies[pkgName];
+      } else {
+        pkgJson.devDependencies[pkgName] = version;
+      }
     } else {
       console.warn(`Warning: Dev dependency ${pkgName} not found in version map.`);
     }

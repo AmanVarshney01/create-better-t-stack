@@ -1,9 +1,6 @@
-export const dynamic = "force-static";
-
 import { Info } from "lucide-react";
-import type { Metadata } from "next";
-import Link from "next/link";
 
+import type { Metadata } from "@/lib/metadata";
 import { NPM_PACKAGE_URL, REPOSITORY_URL, SITE_URL } from "@/lib/site";
 
 import { TrustPage, TrustSection, trustPageLinkClass } from "../_components/trust-page";
@@ -51,17 +48,17 @@ export default function AboutPage() {
         </p>
         <p>
           Start with the{" "}
-          <Link href="/docs" className={trustPageLinkClass}>
+          <a href="/docs" className={trustPageLinkClass}>
             documentation
-          </Link>
+          </a>
           , configure a project in the{" "}
-          <Link href="/new" className={trustPageLinkClass}>
+          <a href="/new" className={trustPageLinkClass}>
             browser builder
-          </Link>
+          </a>
           , or inspect the published package on{" "}
-          <Link href={NPM_PACKAGE_URL} className={trustPageLinkClass}>
+          <a href={NPM_PACKAGE_URL} className={trustPageLinkClass}>
             npm
-          </Link>
+          </a>
           .
         </p>
       </TrustSection>
@@ -75,9 +72,9 @@ export default function AboutPage() {
         </p>
         <p>
           Review the{" "}
-          <Link href={REPOSITORY_URL} className={trustPageLinkClass}>
+          <a href={REPOSITORY_URL} className={trustPageLinkClass}>
             source repository
-          </Link>{" "}
+          </a>{" "}
           to understand exactly what is generated and how project analytics work.
         </p>
       </TrustSection>

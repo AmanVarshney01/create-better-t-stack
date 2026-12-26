@@ -109,11 +109,11 @@ export function processFlags(options: CLIInput, projectName?: string) {
     config.frontend = processArrayOption(options.frontend);
   }
 
-  if (options.addons && options.addons.length > 0) {
+  if (options.addons) {
     config.addons = processArrayOption(options.addons);
   }
 
-  if (options.examples && options.examples.length > 0) {
+  if (options.examples) {
     config.examples = processArrayOption(options.examples);
   }
 

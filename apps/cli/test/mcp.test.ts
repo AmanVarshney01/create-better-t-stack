@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import path from "node:path";
 
+import type { Starter } from "@better-t-stack/types";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import fs from "fs-extra";
@@ -81,6 +82,27 @@ describe("MCP server", () => {
     cleanups = [];
   });
 
+  it("plans a search result without adding default addons", async () => {
+    const { client, cleanup } = await connectInMemoryClient();
+    cleanups.push(cleanup);
+    const result = await client.callTool({
+      name: "bts_search_stacks",
+      arguments: { query: "Next.js Better Auth" },
+    });
+    const {
+      data: [match],
+    } = result.structuredContent as { data: Starter[] };
+    expect(match?.config).toMatchObject({ frontend: ["next"], auth: "better-auth", addons: [] });
+    const plan = await client.callTool({
+      name: "bts_plan_project",
+      arguments: { ...match!.config, projectName: path.join(SMOKE_DIR, "search-result") },
+    });
+    expect(plan.structuredContent).toMatchObject({
+      ok: true,
+      data: { projectConfig: { ...match!.config, projectName: "search-result" } },
+    });
+  });
+
   it("registers the expected MCP tools", async () => {
     const { client, cleanup } = await connectInMemoryClient();
     cleanups.push(cleanup);
@@ -95,6 +117,7 @@ describe("MCP server", () => {
       "bts_get_stack_guidance",
       "bts_plan_addons",
       "bts_plan_project",
+      "bts_search_stacks",
     ]);
   });
 

@@ -1,14 +1,18 @@
-export const dynamic = "force-static";
-
-import type { MetadataRoute } from "next";
+import { starters } from "@better-t-stack/types";
 
 import { SITE_URL } from "@/lib/site";
 import { source } from "@/lib/source";
+import { shouldIndexStarter } from "@/lib/starter-stack";
 
 const staticPages = [
   { path: "/", priority: 1 },
   { path: "/new", priority: 0.9 },
   { path: "/docs", priority: 0.9 },
+  { path: "/stacks", priority: 0.9 },
+  { path: "/agents", priority: 0.9 },
+  ...starters
+    .filter(shouldIndexStarter)
+    .map(({ slug }) => ({ path: `/stacks/${slug}`, priority: 0.8 })),
   { path: "/stack", priority: 0.7 },
   { path: "/showcase", priority: 0.6 },
   { path: "/analytics", priority: 0.5 },
@@ -18,14 +22,12 @@ const staticPages = [
   { path: "/privacy", priority: 0.4 },
 ] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+export default function sitemap() {
   const docsPages = source
     .getPages()
     .filter((page) => page.url !== "/docs")
     .map((page) => ({
       url: `${SITE_URL}${page.url}`,
-      lastModified,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     }));
@@ -33,7 +35,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...staticPages.map(({ path, priority }) => ({
       url: new URL(path, SITE_URL).toString(),
-      lastModified,
       changeFrequency: "weekly" as const,
       priority,
     })),

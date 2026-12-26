@@ -1,5 +1,5 @@
-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
-  <rect width="16" height="16" rx="2" fill="#191919"/>
-  <path d="M12 4h1v2h-1zM9 5h3v1H9zM4 5h2v1H4zM9 6h1v8H9zM7 13h2v1H7z" fill="#737373"/>
-  <path d="M3 3h9v2H3zM6 5h3v8H6z" fill="#CBA6F7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill-rule="evenodd" role="img" aria-label="Better T Stack">
+<style>@media(prefers-color-scheme:dark){.p0{fill:#FAF9FD}.p1{fill:#CBA6F7}}</style>
+  <path class="p0" fill="#16141C" d="M0 0H26V8H18V26H8V8H0Z"/>
+  <path class="p1" fill="#8A42E5" d="M28 2L32 6V14H24V32H14L10 28H20V10H28ZM2 10H6V14Z"/>
 </svg>

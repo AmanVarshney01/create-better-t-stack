@@ -1,5 +1,4 @@
 import { useTheme } from "next-themes";
-import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 
@@ -16,7 +15,7 @@ export function TechIcon({
 
   if (!icon) return null;
 
-  if (!icon.startsWith("https://")) {
+  if (!icon.startsWith("https://") && !icon.startsWith("/")) {
     return <span className={cn("inline-flex items-center text-lg", className)}>{icon}</span>;
   }
 
@@ -37,14 +36,13 @@ export function TechIcon({
   }
 
   return (
-    <Image
+    <img
       suppressHydrationWarning
       src={iconSrc}
       alt={`${name} icon`}
       width={20}
       height={20}
       className={cn("inline-block", className)}
-      unoptimized
     />
   );
 }

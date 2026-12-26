@@ -433,7 +433,7 @@ export function validatePaymentsCompatibility(
   if (payments === "revenuecat") {
     if (!supportsPaymentsFrontend(payments, frontends)) {
       return validationErr(
-        "RevenueCat payments requires a native frontend (native-bare, native-uniwind, or native-unistyles). Please select a native frontend or choose a different payments provider.",
+        "RevenueCat requires a native frontend (native-bare, native-uniwind, or native-unistyles). Please select a native frontend or choose a different payments provider.",
       );
     }
   }
