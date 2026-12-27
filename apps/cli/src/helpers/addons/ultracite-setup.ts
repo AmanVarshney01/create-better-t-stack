@@ -152,22 +152,25 @@ export function buildUltraciteInitArgs({
   ];
 }
 
-// Ultracite adds `lefthook install` to the prepare script. It exits with 128 outside a Git
+async function runsLefthookOnPrepare(projectDir: string): Promise<boolean> {
+  const packageJson = await fs.readJson(path.join(projectDir, "package.json"));
+  return /\blefthook\s+install\b/.test(packageJson.scripts?.prepare ?? "");
+}
+
+// Ultracite appends `lefthook install` to the prepare script. It exits with 128 outside a Git
 // repository, and dependencies are installed before `git init`, so the install would fail.
-async function removeLefthookPrepareScript(projectDir: string): Promise<void> {
+async function removeAppendedLefthookInstall(projectDir: string): Promise<void> {
   if (await fs.pathExists(path.join(projectDir, ".git"))) return;
   const packageJsonPath = path.join(projectDir, "package.json");
   const packageJson = await fs.readJson(packageJsonPath);
-  const prepare: string | undefined = packageJson.scripts?.prepare;
-  if (!prepare) return;
+  const prepare: string = packageJson.scripts?.prepare ?? "";
 
-  const remaining = prepare
-    .split("&&")
-    .map((command) => command.trim())
-    .filter((command) => command !== "lefthook install")
-    .join(" && ");
-  if (remaining) {
-    packageJson.scripts.prepare = remaining;
+  // Only cut the end, so the rest of the script stays exactly as written
+  const original = prepare.replace(/(?:^| && )lefthook install$/, "");
+  if (original === prepare) return;
+
+  if (original) {
+    packageJson.scripts.prepare = original;
   } else {
     delete packageJson.scripts.prepare;
   }
@@ -283,7 +286,11 @@ export async function setupUltracite(
 
   const initResult = await Result.tryPromise({
     try: async () => {
+      // Ultracite leaves a prepare script that already runs Lefthook alone, and so should we
+      const appendsLefthookInstall =
+        gitHooks.includes("lefthook") && !(await runsLefthookOnPrepare(projectDir));
       await $({ cwd: projectDir, env: { CI: "true" } })`${args}`;
+      return { appendsLefthookInstall };
     },
     catch: (e) => {
       s.stop(pc.red("Failed to run Ultracite init command"));
@@ -300,10 +307,10 @@ export async function setupUltracite(
     return initResult;
   }
 
-  if (gitHooks.includes("lefthook")) {
+  if (initResult.value.appendsLefthookInstall) {
     // best-effort: a failed cleanup must not fail a successful init
     await Result.tryPromise({
-      try: () => removeLefthookPrepareScript(projectDir),
+      try: () => removeAppendedLefthookInstall(projectDir),
       catch: (e) => e,
     });
   }
