@@ -55,7 +55,8 @@ export async function setupAddons(config: ProjectConfig): Promise<void> {
 
   if (hasUltracite) {
     const gitHooks: string[] = [];
-    if (hasHusky) gitHooks.push("husky");
+    // The generated .husky/pre-commit runs lint-staged, so Ultracite has to set it up too
+    if (hasHusky) gitHooks.push("husky", "lint-staged");
     if (hasLefthook) gitHooks.push("lefthook");
     await runSetup(() => setupUltracite(config, gitHooks));
   } else {
