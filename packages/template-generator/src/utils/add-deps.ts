@@ -175,7 +175,6 @@ export const dependencyVersionMap = {
   "@alchemy.run/neon": "2.0.0-beta.88",
   "@alchemy.run/planetscale": "2.0.0-beta.88",
   "@alchemy.run/prisma": "2.0.0-beta.88",
-  // Follow Alchemy's 4.2.x peers so npm can share one Effect version across workspaces.
   effect: "~4.2.3",
   "@effect/platform-node": "~4.2.3",
   "@effect/platform-bun": "~4.2.3",
