@@ -175,9 +175,9 @@ export const dependencyVersionMap = {
   "@alchemy.run/neon": "2.0.0-beta.88",
   "@alchemy.run/planetscale": "2.0.0-beta.88",
   "@alchemy.run/prisma": "2.0.0-beta.88",
-  effect: "4.2.2",
-  "@effect/platform-node": "4.2.2",
-  "@effect/platform-bun": "4.2.2",
+  effect: "~4.2.3",
+  "@effect/platform-node": "~4.2.3",
+  "@effect/platform-bun": "~4.2.3",
 
   "babel-preset-expo": "~58.0.32",
   varlock: "1.26.0",
