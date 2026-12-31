@@ -50,15 +50,15 @@ export async function addEnvVariablesToFile(
     }
   }
 
+  // Remove empty line at the end if it exists
+  if (newLines.length > 0 && newLines[newLines.length - 1] === "") {
+    newLines.pop();
+  }
+
   for (const [key, value] of keysToAdd) {
     if (!foundKeys.has(key)) {
       newLines.push(`${key}=${value}`);
     }
-  }
-
-  // Remove empty line at the end if it exists
-  if (newLines.length > 0 && newLines[newLines.length - 1] === "") {
-    newLines.pop();
   }
 
   const hasChanges = foundKeys.size > 0 || keysToAdd.size > foundKeys.size;
