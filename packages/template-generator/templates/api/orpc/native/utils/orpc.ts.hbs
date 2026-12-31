@@ -19,11 +19,6 @@ export const queryClient = new QueryClient({
 	}),
 });
 
-async function expoFetch(url: string, init: RequestInit) {
-	const { fetch } = await import("expo/fetch");
-	return fetch(url, init);
-}
-
 export const link = new RPCLink({
 	origin: ENV.EXPO_PUBLIC_SERVER_URL,
 {{#if (eq backend "self")}}
@@ -37,7 +32,7 @@ export const link = new RPCLink({
 {{/if}}
 {{#if (eq auth "better-auth")}}
 	fetch(url, init) {
-		return expoFetch(url, {
+		return fetch(url, {
 			...init,
 			// Better Auth Expo forwards the session cookie manually on native.
 			credentials: Platform.OS === "web" ? "include" : "omit",
@@ -47,21 +42,14 @@ export const link = new RPCLink({
 		if (Platform.OS === "web") {
 			return {};
 		}
-		const headers = new Map<string, string>();
-		const cookies = await authClient.getCookie();
-		if (cookies) {
-			headers.set("Cookie", cookies);
-		}
-		return Object.fromEntries(headers);
+		const cookie = await authClient.getCookie();
+		return cookie ? { Cookie: cookie } : {};
 	},
 {{else if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
 		return token ? { Authorization: `Bearer ${token}` } : {};
 	},
-	fetch: expoFetch,
-{{else}}
-	fetch: expoFetch,
 {{/if}}
 });
 

@@ -98,11 +98,11 @@ export const rpcHandler = new RPCHandler(appRouter, {
 });
 
 app.use("/*", async (c, next) => {
-	const context = await createContext({ context: c });
+	const context = () => createContext({ context: c });
 
 	const rpcResult = await rpcHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: context,
+		context,
 	});
 
 	if (rpcResult.matched) {
@@ -111,7 +111,7 @@ app.use("/*", async (c, next) => {
 
 	const apiResult = await apiHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: context,
+		context,
 	});
 
 	if (apiResult.matched) {

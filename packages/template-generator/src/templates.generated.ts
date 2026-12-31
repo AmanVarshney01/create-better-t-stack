@@ -942,15 +942,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handleRequest(req: NextRequest) {
+	const context = await createContext(req);
 	const rpcResult = await rpcHandler.handle(req, {
 		prefix: "/api/rpc",
-		context: await createContext(req),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(req, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext(req),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -1271,15 +1272,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handle({ request }: { request: Request }) {
+	const context = await createContext({ req: request });
 	const rpcResult = await rpcHandler.handle(request, {
 		prefix: "/api/rpc",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(request, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -1319,11 +1321,6 @@ export const queryClient = new QueryClient({
 	}),
 });
 
-async function expoFetch(url: string, init: RequestInit) {
-	const { fetch } = await import("expo/fetch");
-	return fetch(url, init);
-}
-
 export const link = new RPCLink({
 	origin: ENV.EXPO_PUBLIC_SERVER_URL,
 {{#if (eq backend "self")}}
@@ -1337,7 +1334,7 @@ export const link = new RPCLink({
 {{/if}}
 {{#if (eq auth "better-auth")}}
 	fetch(url, init) {
-		return expoFetch(url, {
+		return fetch(url, {
 			...init,
 			// Better Auth Expo forwards the session cookie manually on native.
 			credentials: Platform.OS === "web" ? "include" : "omit",
@@ -1347,21 +1344,14 @@ export const link = new RPCLink({
 		if (Platform.OS === "web") {
 			return {};
 		}
-		const headers = new Map<string, string>();
-		const cookies = await authClient.getCookie();
-		if (cookies) {
-			headers.set("Cookie", cookies);
-		}
-		return Object.fromEntries(headers);
+		const cookie = await authClient.getCookie();
+		return cookie ? { Cookie: cookie } : {};
 	},
 {{else if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
 		return token ? { Authorization: \`Bearer \${token}\` } : {};
 	},
-	fetch: expoFetch,
-{{else}}
-	fetch: expoFetch,
 {{/if}}
 });
 
@@ -1866,7 +1856,7 @@ export const link = new RPCLink({
 		}
 
 		const { headers } = await import("next/headers")
-		return Object.fromEntries(await headers())
+		return headers()
 	},
 {{/if}}
 {{/if}}
@@ -14816,13 +14806,13 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 app.use(async (req, res, next) => {
 	const rpcResult = await rpcHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (rpcResult.matched) return;
 
 	const apiResult = await apiHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (apiResult.matched) return;
 
@@ -14861,6 +14851,7 @@ import { appRouter, type AppRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
 import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fastify";
+import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14890,7 +14881,9 @@ const baseCorsConfig = {
 };
 
 {{#if (eq api "orpc")}}
+const requestLimit = new RequestLimitHandlerPlugin({ maxBodySize: 1024 * 1024 });
 const rpcHandler = new RPCHandler(appRouter, {
+	plugins: [requestLimit],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14899,7 +14892,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [apiReference],
+	plugins: [requestLimit, apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14907,14 +14900,10 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	],
 });
 
-const fastify = Fastify({
-	logger: true,
-});
-{{else}}
-const fastify = Fastify({
-	logger: true,
-});
 {{/if}}
+const fastify = Fastify({
+	logger: true,
+});
 
 fastify.register(fastifyCors, baseCorsConfig);
 {{#if (eq auth "clerk")}}
@@ -14951,7 +14940,7 @@ fastify.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", async (request
 {{/if}}
 {{#if (eq api "orpc")}}
 fastify.register(async (rpcApp) => {
-	// Fully utilize oRPC features by letting oRPC parse the request body.
+	rpcApp.removeAllContentTypeParsers();
 	rpcApp.addContentTypeParser("*", (_, _payload, done) => {
 		done(null, undefined);
 	});
@@ -15148,11 +15137,11 @@ export const rpcHandler = new RPCHandler(appRouter, {
 });
 
 app.use("/*", async (c, next) => {
-	const context = await createContext({ context: c });
+	const context = () => createContext({ context: c });
 
 	const rpcResult = await rpcHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: context,
+		context,
 	});
 
 	if (rpcResult.matched) {
@@ -15161,7 +15150,7 @@ app.use("/*", async (c, next) => {
 
 	const apiResult = await apiHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: context,
+		context,
 	});
 
 	if (apiResult.matched) {

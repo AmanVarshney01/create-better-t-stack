@@ -12,6 +12,7 @@ import { appRouter, type AppRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
 import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fastify";
+import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -41,7 +42,9 @@ const baseCorsConfig = {
 };
 
 {{#if (eq api "orpc")}}
+const requestLimit = new RequestLimitHandlerPlugin({ maxBodySize: 1024 * 1024 });
 const rpcHandler = new RPCHandler(appRouter, {
+	plugins: [requestLimit],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -50,7 +53,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [apiReference],
+	plugins: [requestLimit, apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -58,14 +61,10 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	],
 });
 
-const fastify = Fastify({
-	logger: true,
-});
-{{else}}
-const fastify = Fastify({
-	logger: true,
-});
 {{/if}}
+const fastify = Fastify({
+	logger: true,
+});
 
 fastify.register(fastifyCors, baseCorsConfig);
 {{#if (eq auth "clerk")}}
@@ -102,7 +101,7 @@ fastify.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", async (request
 {{/if}}
 {{#if (eq api "orpc")}}
 fastify.register(async (rpcApp) => {
-	// Fully utilize oRPC features by letting oRPC parse the request body.
+	rpcApp.removeAllContentTypeParsers();
 	rpcApp.addContentTypeParser("*", (_, _payload, done) => {
 		done(null, undefined);
 	});
