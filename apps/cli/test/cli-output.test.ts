@@ -22,9 +22,12 @@ test("schema stdout exposes usable CLI and input contracts as JSON", async () =>
   expect(schema.schemas.createInput).toMatchObject({ type: "object" });
   expect(schema.schemas.addInput).toMatchObject({ type: "object" });
   expect(schema.cli.commands).toEqual(
-    expect.arrayContaining(
-      ["create-json", "add-json", "schema"].map((name) => expect.objectContaining({ name })),
-    ),
+    expect.arrayContaining([
+      ...["create-json", "add-json", "schema"].map((name) => expect.objectContaining({ name })),
+      ...["sponsors", "docs", "builder"].map((name) =>
+        expect.objectContaining({ name, options: [] }),
+      ),
+    ]),
   );
 });
 

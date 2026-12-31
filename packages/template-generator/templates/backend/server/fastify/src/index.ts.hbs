@@ -10,8 +10,7 @@ import { appRouter, type AppRouter } from "@{{projectName}}/api/routers/index";
 
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fastify";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
@@ -51,11 +50,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -123,7 +118,7 @@ fastify.register(async (rpcApp) => {
 		}
 	});
 
-	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference/*", async (request, reply) => {
+	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference*", async (request, reply) => {
 		const { matched } = await apiHandler.handle(request, reply, {
 			context: await createContext({{#if (eq auth "clerk")}}request{{else}}request.headers{{/if}}),
 			prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",

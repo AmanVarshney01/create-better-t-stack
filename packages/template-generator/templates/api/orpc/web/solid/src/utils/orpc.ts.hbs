@@ -19,33 +19,20 @@ declare global {
 	var $client: AppRouterClient | undefined;
 }
 
-const link = new RPCLink({
-	url: () => {
-    if (import.meta.env.SSR) {
-      throw new Error("RPCLink is not available on the server.");
-    }
-
-		return `${window.location.origin}/rpc`;
-	},
-{{#if (eq auth "better-auth")}}
-	fetch(url, options) {
-		return fetch(url, {
-			...options,
-			credentials: "include",
-		});
-	},
-{{/if}}
-});
 {{else}}
 {{> getServerUrl}}
+{{/if}}
 
 const link = new RPCLink({
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: `${getServerUrl(ENV.VITE_SERVER_URL)}/rpc`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: `${ENV.VITE_SERVER_URL.replace(/\/$/, "")}/rpc`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
 	headers: () => getRequestEvent()?.request.headers ?? {},
+{{/unless}}
+	url: "/rpc",
 {{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {
@@ -55,7 +42,6 @@ const link = new RPCLink({
 	},
 {{/if}}
 });
-{{/if}}
 
 export const client: AppRouterClient = {{#if (eq backend "self")}}globalThis.$client ?? {{/if}}createORPCClient(link);
 

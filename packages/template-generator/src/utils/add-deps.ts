@@ -118,11 +118,11 @@ export const dependencyVersionMap = {
   streamdown: "^2.8.4",
   shiki: "^4.8.2",
 
-  "@orpc/server": "^1.17.4",
-  "@orpc/client": "^1.17.4",
-  "@orpc/openapi": "^1.17.4",
-  "@orpc/zod": "^1.17.4",
-  "@orpc/tanstack-query": "^1.17.4",
+  "@orpc/server": "^2.0.1",
+  "@orpc/client": "^2.0.1",
+  "@orpc/openapi": "^2.0.1",
+  "@orpc/zod": "^2.0.1",
+  "@orpc/tanstack-query": "^2.0.1",
 
   "@trpc/tanstack-react-query": "^11.37.2",
   "@trpc/server": "^11.37.2",

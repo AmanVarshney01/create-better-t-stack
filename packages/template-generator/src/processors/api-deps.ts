@@ -108,7 +108,7 @@ function addSelfBackendWebDeps(
     addPackageDependency({
       vfs,
       packagePath: webPath,
-      dependencies: ["@orpc/server", "@orpc/client", "@orpc/openapi", "@orpc/zod"],
+      dependencies: ["@orpc/server", "@orpc/client", "@orpc/openapi"],
     });
   }
 }
