@@ -4,9 +4,33 @@ import { resetOgFontsCache } from "../src/lib/og";
 import server from "../src/server";
 
 const SITE = "https://better-t-stack.dev";
+const FONT_URL = "https://fonts.gstatic.com/s/geistmono/og-test.ttf";
+const FONT_CSS = `@font-face { font-family: "Geist Mono"; src: url(${FONT_URL}) format('truetype'); }`;
 
 function request(path: string) {
   return server.fetch(new Request(`${SITE}${path}`));
+}
+
+// Serve the Google Fonts CSS and a bundled ASCII font fixture so the tests never depend on the
+// live Google Fonts service being reachable.
+async function mockFontFetch(available: boolean, onRequest?: (url: string) => void) {
+  const font = await Bun.file(
+    new URL("./fixtures/og-test-font.ttf", import.meta.url),
+  ).arrayBuffer();
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    if (
+      url.startsWith("https://fonts.googleapis.com/") ||
+      url.startsWith("https://fonts.gstatic.com/")
+    ) {
+      onRequest?.(url);
+      if (!available) return new Response("unavailable", { status: 503 });
+      return url.startsWith("https://fonts.googleapis.com/")
+        ? new Response(FONT_CSS, { status: 200 })
+        : new Response(font, { status: 200 });
+    }
+    return originalFetch(input, init);
+  }) as typeof fetch;
 }
 
 class MemoryCache {
@@ -55,6 +79,7 @@ describe("og edge cache deploy version", () => {
     });
     const cache = new MemoryCache();
     installCaches(cache);
+    await mockFontFetch(true);
 
     const response = await request("/og/site/home.png");
     expect(response.status).toBe(200);
@@ -67,14 +92,9 @@ describe("og font fallback", () => {
   test("does not cache a response rendered without the fonts and retries on the next request", async () => {
     resetOgFontsCache();
     let fontRequests = 0;
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : input.toString();
-      if (url.includes("fonts.googleapis.com") || url.includes("fonts.gstatic.com")) {
-        fontRequests += 1;
-        return new Response("unavailable", { status: 503 });
-      }
-      return originalFetch(input, init);
-    }) as typeof fetch;
+    await mockFontFetch(false, () => {
+      fontRequests += 1;
+    });
     const cache = new MemoryCache();
     installCaches(cache);
 
@@ -84,7 +104,7 @@ describe("og font fallback", () => {
     expect(cache.entries.size).toBe(0);
     expect(fontRequests).toBeGreaterThan(0);
 
-    globalThis.fetch = originalFetch;
+    await mockFontFetch(true);
     const second = await request("/og/site/home.png");
     expect(second.status).toBe(200);
     expect(second.headers.get("cache-control")).toContain("immutable");
