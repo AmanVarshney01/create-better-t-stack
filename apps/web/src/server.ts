@@ -1,9 +1,54 @@
 import start from "@tanstack/react-start/server-entry";
 
-import { GET as agentContent } from "@/app/agent-content/[slug]/route";
-import { GET as llms } from "@/app/llms.txt/route";
 import manifest from "@/app/manifest";
 import { markdownNotFound, markdownPath, withAcceptVary } from "@/proxy";
+
+declare global {
+  interface CacheStorage {
+    /** Cloudflare Workers Cache API entry point for the default cache. */
+    readonly default?: Cache;
+  }
+  /** Build-time deploy id injected by vite.config.ts; absent under bun test. */
+  var __OG_CACHE_VERSION__: string | undefined;
+}
+
+// A per-build cache key keeps edge-cached OG images from outliving a deploy.
+function ogCacheVersion(): string {
+  return globalThis.__OG_CACHE_VERSION__ ?? "";
+}
+
+async function edgeCache(request: Request, generate: () => Promise<Response>): Promise<Response> {
+  const cache = globalThis.caches?.default;
+  if (request.method !== "GET" || !cache) {
+    return generate();
+  }
+
+  const keyUrl = new URL(request.url);
+  const version = ogCacheVersion();
+  if (version) keyUrl.searchParams.set("__og_v", version);
+  const key = new Request(keyUrl.toString(), { method: "GET" });
+  let cached: Response | undefined;
+  try {
+    cached = await cache.match(key);
+  } catch {
+    // The Cache API lookup can reject on a storage failure; treat it as a miss and generate the response.
+  }
+  if (cached) {
+    return cached;
+  }
+
+  const response = await generate();
+  const noStore =
+    response.headers.get("cache-control")?.toLowerCase().includes("no-store") ?? false;
+  if (response.ok && !noStore) {
+    try {
+      await cache.put(key, response.clone());
+    } catch {
+      // The Cache API rejects responses it cannot store; serve the response uncached.
+    }
+  }
+  return response;
+}
 
 async function sitemapResponse() {
   const { default: sitemap } = await import("@/app/sitemap");
@@ -29,7 +74,9 @@ function readRoute(request: Request, pathname: string) {
     );
   }
   if (pathname === "/api/search") return import("@/app/api/search/route").then(({ GET }) => GET());
-  if (pathname === "/llms.txt") return llms();
+  if (pathname === "/llms.txt") {
+    return import("@/app/llms.txt/route").then(({ GET }) => GET());
+  }
   if (pathname === "/llms-full.txt") {
     return import("@/app/llms-full.txt/route").then(({ GET }) => GET());
   }
@@ -38,7 +85,7 @@ function readRoute(request: Request, pathname: string) {
   }
   if (pathname === "/sitemap.xml") return sitemapResponse();
   if (pathname === "/og/stack") {
-    return import("@/app/og/stack/route").then(({ GET }) => GET(request));
+    return edgeCache(request, () => import("@/app/og/stack/route").then(({ GET }) => GET(request)));
   }
 
   const doc = /^\/docs\/(.+)\.mdx$/.exec(pathname)?.[1];
@@ -51,11 +98,15 @@ function readRoute(request: Request, pathname: string) {
 
   const [, area, name, ...rest] = pathname.split("/");
   if (area === "agent-content" && name && !rest.length) {
-    return agentContent(request, { params: { slug: name } });
+    return import("@/app/agent-content/[slug]/route").then(({ GET }) =>
+      GET(request, { params: { slug: name } }),
+    );
   }
   if (area === "og" && name === "docs" && rest.length) {
-    return import("@/app/og/docs/[...slug]/route").then(({ GET }) =>
-      GET(request, { params: { slug: rest } }),
+    return edgeCache(request, () =>
+      import("@/app/og/docs/[...slug]/route").then(({ GET }) =>
+        GET(request, { params: { slug: rest } }),
+      ),
     );
   }
   if (area === "og" && name === "site" && rest.length === 1) {
@@ -65,8 +116,8 @@ function readRoute(request: Request, pathname: string) {
     } catch {
       return new Response("Not found", { status: 404 });
     }
-    return import("@/app/og/site/[page]/route").then(({ GET }) =>
-      GET(request, { params: { page } }),
+    return edgeCache(request, () =>
+      import("@/app/og/site/[page]/route").then(({ GET }) => GET(request, { params: { page } })),
     );
   }
 }
