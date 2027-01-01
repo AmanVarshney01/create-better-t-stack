@@ -103,4 +103,17 @@ describe("og edge caching", () => {
     expect(response.status).toBe(404);
     expect(cache.entries.has(`${SITE}/og/site/unknown.png`)).toBe(false);
   });
+
+  test("generates the og response when the cache lookup fails", async () => {
+    const cache = new MemoryCache();
+    cache.match = async () => {
+      throw new Error("cache lookup failed");
+    };
+    installCaches(cache);
+
+    const response = await request("/og/site/home.png");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(cache.entries.has(`${SITE}/og/site/home.png`)).toBe(true);
+  });
 });

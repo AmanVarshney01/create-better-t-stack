@@ -17,7 +17,12 @@ async function edgeCache(request: Request, generate: () => Promise<Response>): P
   }
 
   const key = new Request(request.url, { method: "GET" });
-  const cached = await cache.match(key);
+  let cached: Response | undefined;
+  try {
+    cached = await cache.match(key);
+  } catch {
+    // The Cache API lookup can reject on a storage failure; treat it as a miss and generate the response.
+  }
   if (cached) {
     return cached;
   }
