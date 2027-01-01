@@ -2,13 +2,6 @@
 
 import type { SelectRootProps } from "@base-ui/react/select";
 import { useControlled } from "@base-ui/utils/useControlled";
-import {
-  transformerNotationDiff,
-  transformerNotationErrorLevel,
-  transformerNotationFocus,
-  transformerNotationHighlight,
-  transformerNotationWordHighlight,
-} from "@shikijs/transformers";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -83,7 +76,7 @@ import {
   SiVuedotjs,
   SiWebassembly,
 } from "react-icons/si";
-import { type BundledLanguage, type CodeOptionsMultipleThemes, codeToHtml } from "shiki";
+import type { BundledLanguage, CodeOptionsMultipleThemes } from "shiki";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -248,35 +241,45 @@ const codeBlockClassName = cn(
   "[&_.line]:relative",
 );
 
-const highlight = (
+const highlight = async (
   html: string,
   language?: BundledLanguage,
   themes?: CodeOptionsMultipleThemes["themes"],
-) =>
-  codeToHtml(html, {
+) => {
+  if (import.meta.env.SSR) {
+    return "";
+  }
+
+  const [{ codeToHtml }, transformers] = await Promise.all([
+    import("shiki"),
+    import("@shikijs/transformers"),
+  ]);
+
+  return codeToHtml(html, {
     lang: language ?? "typescript",
     themes: themes ?? {
       light: "github-light",
       dark: "github-dark-default",
     },
     transformers: [
-      transformerNotationDiff({
+      transformers.transformerNotationDiff({
         matchAlgorithm: "v3",
       }),
-      transformerNotationHighlight({
+      transformers.transformerNotationHighlight({
         matchAlgorithm: "v3",
       }),
-      transformerNotationWordHighlight({
+      transformers.transformerNotationWordHighlight({
         matchAlgorithm: "v3",
       }),
-      transformerNotationFocus({
+      transformers.transformerNotationFocus({
         matchAlgorithm: "v3",
       }),
-      transformerNotationErrorLevel({
+      transformers.transformerNotationErrorLevel({
         matchAlgorithm: "v3",
       }),
     ],
   });
+};
 
 type CodeBlockData = {
   language: string;
