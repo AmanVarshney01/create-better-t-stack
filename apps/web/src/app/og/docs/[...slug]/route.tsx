@@ -1,12 +1,13 @@
 import { CustomFont, ImageResponse } from "cf-workers-og";
 
-import { OG_SIZE, OgShell, ogColors, ogFonts } from "@/lib/og";
+import { OG_SIZE, OgShell, ogColors, ogFonts, ogResponseHeaders } from "@/lib/og";
 import { source } from "@/lib/source";
 
 export async function GET(_req: Request, { params }: { params: { slug: string[] } }) {
   const { slug } = params;
   const page = source.getPage(slug.slice(0, -1));
   if (!page) return new Response("Not found", { status: 404 });
+  const fonts = await ogFonts();
 
   return ImageResponse.create(
     <OgShell path={`~/docs/${page.slugs.join("/")}`} section="docs">
@@ -51,9 +52,8 @@ export async function GET(_req: Request, { params }: { params: { slug: string[] 
     </OgShell>,
     {
       ...OG_SIZE,
-      fonts: (await ogFonts()).map(
-        ({ name, data, weight }) => new CustomFont(name, data, { weight }),
-      ),
+      fonts: fonts.map(({ name, data, weight }) => new CustomFont(name, data, { weight })),
+      headers: ogResponseHeaders(fonts),
     },
   );
 }

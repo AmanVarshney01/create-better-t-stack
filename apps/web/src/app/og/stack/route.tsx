@@ -1,7 +1,7 @@
 import { CustomFont, ImageResponse } from "cf-workers-og";
 
 import type { StackState } from "@/lib/constant";
-import { OG_SIZE, OgShell, ogColors, ogFonts } from "@/lib/og";
+import { OG_SIZE, OgShell, ogColors, ogFonts, ogResponseHeaders } from "@/lib/og";
 import { loadStackParams } from "@/lib/stack-url-state";
 import { getSelectedTechs } from "@/lib/stack-utils";
 
@@ -41,6 +41,7 @@ export async function GET(req: Request) {
   const techs = getSelectedTechs(stack);
   const visible = techs.slice(0, MAX_CHIPS);
   const overflow = techs.length - visible.length;
+  const fonts = await ogFonts();
 
   return ImageResponse.create(
     <OgShell
@@ -129,9 +130,8 @@ export async function GET(req: Request) {
     </OgShell>,
     {
       ...OG_SIZE,
-      fonts: (await ogFonts()).map(
-        ({ name, data, weight }) => new CustomFont(name, data, { weight }),
-      ),
+      fonts: fonts.map(({ name, data, weight }) => new CustomFont(name, data, { weight })),
+      headers: ogResponseHeaders(fonts),
     },
   );
 }

@@ -8,6 +8,13 @@ declare global {
     /** Cloudflare Workers Cache API entry point for the default cache. */
     readonly default?: Cache;
   }
+  /** Build-time deploy id injected by vite.config.ts; absent under bun test. */
+  var __OG_CACHE_VERSION__: string | undefined;
+}
+
+// A per-build cache key keeps edge-cached OG images from outliving a deploy.
+function ogCacheVersion(): string {
+  return globalThis.__OG_CACHE_VERSION__ ?? "";
 }
 
 async function edgeCache(request: Request, generate: () => Promise<Response>): Promise<Response> {
@@ -16,7 +23,10 @@ async function edgeCache(request: Request, generate: () => Promise<Response>): P
     return generate();
   }
 
-  const key = new Request(request.url, { method: "GET" });
+  const keyUrl = new URL(request.url);
+  const version = ogCacheVersion();
+  if (version) keyUrl.searchParams.set("__og_v", version);
+  const key = new Request(keyUrl.toString(), { method: "GET" });
   let cached: Response | undefined;
   try {
     cached = await cache.match(key);
@@ -28,7 +38,9 @@ async function edgeCache(request: Request, generate: () => Promise<Response>): P
   }
 
   const response = await generate();
-  if (response.ok) {
+  const noStore =
+    response.headers.get("cache-control")?.toLowerCase().includes("no-store") ?? false;
+  if (response.ok && !noStore) {
     try {
       await cache.put(key, response.clone());
     } catch {

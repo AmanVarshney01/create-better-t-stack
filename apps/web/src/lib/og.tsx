@@ -45,7 +45,7 @@ let fontsPromise: Promise<FontSpec[]> | undefined;
 /**
  * Geist Mono for the OG images so they read as the same system as the site.
  * Resolves to [] if the fetch fails, letting Satori fall back rather than
- * failing the build.
+ * failing the build. A degraded fetch is not memoized, so a later request retries.
  */
 export function ogFonts(): Promise<FontSpec[]> {
   fontsPromise ??= Promise.all([
@@ -55,9 +55,20 @@ export function ogFonts(): Promise<FontSpec[]> {
     const fonts: FontSpec[] = [];
     if (regular) fonts.push({ name: "Geist Mono", data: regular, weight: 400, style: "normal" });
     if (medium) fonts.push({ name: "Geist Mono", data: medium, weight: 500, style: "normal" });
+    if (fonts.length < 2) fontsPromise = undefined;
     return fonts;
   });
   return fontsPromise;
+}
+
+/** Response headers for an OG image; a response rendered without the full fonts must not be cached. */
+export function ogResponseHeaders(fonts: FontSpec[]): Record<string, string> | undefined {
+  return fonts.length < 2 ? { "Cache-Control": "no-store" } : undefined;
+}
+
+/** Clears the memoized font fetch; tests use it to exercise the degraded path. */
+export function resetOgFontsCache() {
+  fontsPromise = undefined;
 }
 
 export const OG_FONT_FAMILY = "Geist Mono, ui-monospace, monospace";

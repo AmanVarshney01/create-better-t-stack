@@ -1,6 +1,6 @@
 import { CustomFont, ImageResponse } from "cf-workers-og";
 
-import { OG_SIZE, OgShell, ogColors, ogFonts } from "@/lib/og";
+import { OG_SIZE, OgShell, ogColors, ogFonts, ogResponseHeaders } from "@/lib/og";
 
 const PAGES = {
   home: {
@@ -49,6 +49,7 @@ export async function GET(_req: Request, { params }: { params: { page: string } 
   const pageKey = pageParam.replace(/\.png$/, "");
   if (!isPageKey(pageKey)) return new Response("Not found", { status: 404 });
   const page = PAGES[pageKey];
+  const fonts = await ogFonts();
 
   return ImageResponse.create(
     <OgShell path={page.path} section={page.section}>
@@ -115,9 +116,8 @@ export async function GET(_req: Request, { params }: { params: { page: string } 
     </OgShell>,
     {
       ...OG_SIZE,
-      fonts: (await ogFonts()).map(
-        ({ name, data, weight }) => new CustomFont(name, data, { weight }),
-      ),
+      fonts: fonts.map(({ name, data, weight }) => new CustomFont(name, data, { weight })),
+      headers: ogResponseHeaders(fonts),
     },
   );
 }
