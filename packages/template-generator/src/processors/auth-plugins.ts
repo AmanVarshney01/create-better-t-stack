@@ -17,6 +17,18 @@ export function processAuthPlugins(vfs: VirtualFileSystem, config: ProjectConfig
   const pluginsToAdd: string[] = [];
   const importsToAdd: { named: string; module: string }[] = [];
 
+  // Expo Plugin
+  const hasNative = config.frontend.some((f) =>
+    ["native-bare", "native-uniwind", "native-unistyles"].includes(f),
+  );
+  if (hasNative) {
+    pluginsToAdd.push("expo()");
+    importsToAdd.push({
+      named: "expo",
+      module: "@better-auth/expo",
+    });
+  }
+
   // TanStack Start Cookies
   if (config.backend === "self" && config.frontend.includes("tanstack-start")) {
     pluginsToAdd.push("tanstackStartCookies()");
@@ -32,18 +44,6 @@ export function processAuthPlugins(vfs: VirtualFileSystem, config: ProjectConfig
     importsToAdd.push({
       named: "nextCookies",
       module: "better-auth/next-js",
-    });
-  }
-
-  // Expo Plugin
-  const hasNative = config.frontend.some((f) =>
-    ["native-bare", "native-uniwind", "native-unistyles"].includes(f),
-  );
-  if (hasNative) {
-    pluginsToAdd.push("expo()");
-    importsToAdd.push({
-      named: "expo",
-      module: "@better-auth/expo",
     });
   }
 

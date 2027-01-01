@@ -24,21 +24,14 @@ export function createQueryClient() {
 
 {{/unless}}
 export const link = new RPCLink({
-	{{#if (eq backend "self")}}
-	url: () => {
-		if (typeof window === "undefined") {
-			throw new Error("This link is not allowed on the server side.");
-		}
-
-		return `${window.location.origin}/rpc`;
-	},
-	{{else}}
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: `${getServerUrl(ENV.PUBLIC_SERVER_URL)}/rpc`,
+	origin: getServerUrl(ENV.PUBLIC_SERVER_URL),
 {{else}}
-	url: `${ENV.PUBLIC_SERVER_URL.replace(/\/$/, "")}/rpc`,
+	origin: ENV.PUBLIC_SERVER_URL,
 {{/if}}
-	{{/if}}
+{{/unless}}
+	url: "/rpc",
 	{{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {

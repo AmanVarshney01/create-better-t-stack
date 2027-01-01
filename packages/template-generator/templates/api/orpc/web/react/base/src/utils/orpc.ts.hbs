@@ -75,8 +75,8 @@ const getORPCClient = createIsomorphicFn()
 		}),
 	)
 	.client((): RouterClient<typeof appRouter> => {
-			const link = new RPCLink({
-			url: `${window.location.origin}/api/rpc`,
+		const link = new RPCLink({
+			url: "/api/rpc",
 {{#if (eq auth "better-auth")}}
 			fetch(url, options) {
 				return fetch(url, {
@@ -94,10 +94,11 @@ export const client: RouterClient<typeof appRouter> = getORPCClient();
 {{else if (includes frontend "tanstack-start")}}
 const link = new RPCLink({
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: `${getServerUrl(ENV.VITE_SERVER_URL)}/rpc`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: `${ENV.VITE_SERVER_URL.replace(/\/$/, "")}/rpc`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{#if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
@@ -118,19 +119,22 @@ export const client: AppRouterClient = createORPCClient(link);
 {{else}}
 export const link = new RPCLink({
 {{#if (and (eq backend "self") (includes frontend "next"))}}
-	url: `${typeof window !== "undefined" ? window.location.origin : "http://localhost:3001"}/api/rpc`,
+	origin: typeof window === "undefined" ? "http://localhost:3001" : undefined,
+	url: "/api/rpc",
 {{else if (includes frontend "next")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: `${getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!)}/rpc`,
+	origin: getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!),
 {{else}}
-	url: `${process.env.NEXT_PUBLIC_SERVER_URL!.replace(/\/$/, "")}/rpc`,
+	origin: process.env.NEXT_PUBLIC_SERVER_URL!,
 {{/if}}
+	url: "/rpc",
 {{else}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: `${getServerUrl(ENV.VITE_SERVER_URL)}/rpc`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: `${ENV.VITE_SERVER_URL.replace(/\/$/, "")}/rpc`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{/if}}
 {{#if (eq auth "clerk")}}
 	headers: async () => {
@@ -165,7 +169,7 @@ export const link = new RPCLink({
 		}
 
 		const { headers } = await import("next/headers")
-		return Object.fromEntries(await headers())
+		return headers()
 	},
 {{/if}}
 {{/if}}

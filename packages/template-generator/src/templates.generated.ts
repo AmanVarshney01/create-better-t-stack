@@ -874,8 +874,7 @@ export type Context = Awaited<ReturnType<typeof createContext>>;
 `],
   ["api/orpc/fullstack/astro/src/pages/rpc/[...rest].ts.hbs", `import type { APIRoute } from "astro";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -890,11 +889,7 @@ const handler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-  plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-    }),
-  ],
+  plugins: [apiReference],
   interceptors: [
     onError((error) => {
       console.error(error);
@@ -925,8 +920,7 @@ export const ALL: APIRoute = async ({ request }) => {
   ["api/orpc/fullstack/next/src/app/api/rpc/[[...rest]]/route.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { NextRequest } from "next/server";
@@ -939,11 +933,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -952,15 +942,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handleRequest(req: NextRequest) {
+	const context = await createContext(req);
 	const rpcResult = await rpcHandler.handle(req, {
 		prefix: "/api/rpc",
-		context: await createContext(req),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(req, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext(req),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -979,7 +970,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 export default defineNuxtPlugin(() => {
   const rpcLink = new RPCLink({
-    url: \`\${window.location.origin}/rpc\`,
+    url: "/rpc",
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {
         return fetch(url, {
@@ -1040,10 +1031,9 @@ export default defineNuxtPlugin(() => {
 `],
   ["api/orpc/fullstack/nuxt/server/routes/rpc/[...].ts.hbs", `import { RPCHandler } from "@orpc/server/fetch";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { BatchHandlerPlugin } from "@orpc/server/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { createContext } from "@{{projectName}}/api/context";
 {{#if (eq webDeploy "cloudflare")}}
@@ -1060,11 +1050,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-  plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-    }),
-  ],
+  plugins: [apiReference],
   interceptors: [
     onError((error) => {
       console.error(error);
@@ -1102,10 +1088,9 @@ export default defineEventHandler(async (event) => {
   ["api/orpc/fullstack/solid/src/routes/rpc/[...rest].ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import type { APIHandler } from "filesystem-routing/api";
 
 const rpcHandler = new RPCHandler(appRouter, {
@@ -1117,11 +1102,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1213,8 +1194,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 import { ENV } from "../../../env.server";
 {{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { RequestHandler } from "@sveltejs/kit";
@@ -1228,11 +1208,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1273,8 +1249,7 @@ export const DELETE = handle;
   ["api/orpc/fullstack/tanstack-start/src/routes/api/rpc/$.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createFileRoute } from "@tanstack/react-router";
@@ -1288,11 +1263,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1301,15 +1272,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handle({ request }: { request: Request }) {
+	const context = await createContext({ req: request });
 	const rpcResult = await rpcHandler.handle(request, {
 		prefix: "/api/rpc",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(request, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -1349,31 +1321,20 @@ export const queryClient = new QueryClient({
 	}),
 });
 
-async function expoFetch(request: Request, init?: RequestInit) {
-	const { fetch } = await import("expo/fetch");
-
-	return fetch(request.url, {
-		body: await request.blob(),
-		headers: request.headers,
-		method: request.method,
-		signal: request.signal,
-		...init,
-	});
-}
-
 export const link = new RPCLink({
+	origin: ENV.EXPO_PUBLIC_SERVER_URL,
 {{#if (eq backend "self")}}
 {{#if (or (includes frontend "next") (includes frontend "tanstack-start"))}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}/api/rpc\`,
+	url: "/api/rpc",
 {{else}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}/rpc\`,
+	url: "/rpc",
 {{/if}}
 {{else}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}{{apiPrefix webDeploy serverDeploy}}/rpc\`,
+	url: "{{apiPrefix webDeploy serverDeploy}}/rpc",
 {{/if}}
 {{#if (eq auth "better-auth")}}
-	fetch(request, init) {
-		return expoFetch(request, {
+	fetch(url, init) {
+		return fetch(url, {
 			...init,
 			// Better Auth Expo forwards the session cookie manually on native.
 			credentials: Platform.OS === "web" ? "include" : "omit",
@@ -1383,21 +1344,14 @@ export const link = new RPCLink({
 		if (Platform.OS === "web") {
 			return {};
 		}
-		const headers = new Map<string, string>();
-		const cookies = await authClient.getCookie();
-		if (cookies) {
-			headers.set("Cookie", cookies);
-		}
-		return Object.fromEntries(headers);
+		const cookie = await authClient.getCookie();
+		return cookie ? { Cookie: cookie } : {};
 	},
 {{else if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
 		return token ? { Authorization: \`Bearer \${token}\` } : {};
 	},
-	fetch: expoFetch,
-{{else}}
-	fetch: expoFetch,
 {{/if}}
 });
 
@@ -1508,6 +1462,26 @@ const requireAuth = o.middleware(async ({ context, next }) => {
 export const protectedProcedure = publicProcedure.use(requireAuth);
 {{/if}}
 `],
+  ["api/orpc/server/src/openapi.ts.hbs", `import { OpenAPIGenerator } from "@orpc/openapi";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
+import { ZodToJsonSchemaConverter } from "@orpc/zod";
+import { appRouter } from "./routers/index";
+
+const generator = new OpenAPIGenerator({
+  converters: [new ZodToJsonSchemaConverter()],
+});
+
+export const apiReference = new OpenAPIReferenceHandlerPlugin({
+  provider: "scalar",
+  spec: ({ prefix }) =>
+    generator.generate(appRouter, {
+      base: {
+        info: { title: "{{projectName}}", version: "1.0.0" },
+        servers: [{ url: prefix ?? "/" }],
+      },
+    }),
+});
+`],
   ["api/orpc/server/src/routers/index.ts.hbs", `{{#if (eq api "orpc")}}
 import { {{#if (or (eq auth "better-auth") (eq auth "clerk"))}}protectedProcedure, {{/if}}publicProcedure } from "../index";
 import type { RouterClient } from "@orpc/server";
@@ -1589,8 +1563,7 @@ import { RPCLink } from "@orpc/client/fetch";
 
 {{#if (eq backend "self")}}
 export const link = new RPCLink({
-  // Lazy: this module is imported during SSR where window does not exist
-  url: () => \`\${window.location.origin}/rpc\`,
+  url: "/rpc",
 });
 {{else}}
 import { ENV } from "../env{{#if (eq webDeploy "cloudflare")}}.public{{/if}}";
@@ -1599,10 +1572,11 @@ import { ENV } from "../env{{#if (eq webDeploy "cloudflare")}}.public{{/if}}";
 
 export const link = new RPCLink({
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-  url: \`\${getServerUrl(ENV.PUBLIC_SERVER_URL)}/rpc\`,
+  origin: getServerUrl(ENV.PUBLIC_SERVER_URL),
 {{else}}
-  url: \`\${ENV.PUBLIC_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+  origin: ENV.PUBLIC_SERVER_URL,
 {{/if}}
+  url: "/rpc",
 {{#if (eq auth "better-auth")}}
   fetch(url, options) {
     return fetch(url, {
@@ -1625,15 +1599,17 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 {{> getServerUrlSpaces}}
 
 export default defineNuxtPlugin(() => {
-  const requestURL = useRequestURL();
   const config = useRuntimeConfig();
   const serverUrl =
     (import.meta.server && config.serverUrl) || config.public.serverUrl;
-  const resolvedServerUrl = {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}getServerUrl(serverUrl){{else}}serverUrl.replace(/\\/$/, ""){{/if}};
-  const rpcUrl = new URL(\`\${resolvedServerUrl}/rpc\`, requestURL.origin).href;
 
   const rpcLink = new RPCLink({
-    url: rpcUrl,
+    {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
+    origin: getServerUrl(serverUrl),
+    {{else}}
+    origin: new URL(serverUrl, useRequestURL().origin).href,
+    {{/if}}
+    url: "/rpc",
     headers: import.meta.server ? useRequestHeaders(["cookie"]) : {},
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {
@@ -1786,8 +1762,8 @@ const getORPCClient = createIsomorphicFn()
 		}),
 	)
 	.client((): RouterClient<typeof appRouter> => {
-			const link = new RPCLink({
-			url: \`\${window.location.origin}/api/rpc\`,
+		const link = new RPCLink({
+			url: "/api/rpc",
 {{#if (eq auth "better-auth")}}
 			fetch(url, options) {
 				return fetch(url, {
@@ -1805,10 +1781,11 @@ export const client: RouterClient<typeof appRouter> = getORPCClient();
 {{else if (includes frontend "tanstack-start")}}
 const link = new RPCLink({
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{#if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
@@ -1829,19 +1806,22 @@ export const client: AppRouterClient = createORPCClient(link);
 {{else}}
 export const link = new RPCLink({
 {{#if (and (eq backend "self") (includes frontend "next"))}}
-	url: \`\${typeof window !== "undefined" ? window.location.origin : "http://localhost:3001"}/api/rpc\`,
+	origin: typeof window === "undefined" ? "http://localhost:3001" : undefined,
+	url: "/api/rpc",
 {{else if (includes frontend "next")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!)}/rpc\`,
+	origin: getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!),
 {{else}}
-	url: \`\${process.env.NEXT_PUBLIC_SERVER_URL!.replace(/\\/$/, "")}/rpc\`,
+	origin: process.env.NEXT_PUBLIC_SERVER_URL!,
 {{/if}}
+	url: "/rpc",
 {{else}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{/if}}
 {{#if (eq auth "clerk")}}
 	headers: async () => {
@@ -1876,7 +1856,7 @@ export const link = new RPCLink({
 		}
 
 		const { headers } = await import("next/headers")
-		return Object.fromEntries(await headers())
+		return headers()
 	},
 {{/if}}
 {{/if}}
@@ -1908,33 +1888,20 @@ declare global {
 	var $client: AppRouterClient | undefined;
 }
 
-const link = new RPCLink({
-	url: () => {
-    if (import.meta.env.SSR) {
-      throw new Error("RPCLink is not available on the server.");
-    }
-
-		return \`\${window.location.origin}/rpc\`;
-	},
-{{#if (eq auth "better-auth")}}
-	fetch(url, options) {
-		return fetch(url, {
-			...options,
-			credentials: "include",
-		});
-	},
-{{/if}}
-});
 {{else}}
 {{> getServerUrl}}
+{{/if}}
 
 const link = new RPCLink({
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
 	headers: () => getRequestEvent()?.request.headers ?? {},
+{{/unless}}
+	url: "/rpc",
 {{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {
@@ -1944,7 +1911,6 @@ const link = new RPCLink({
 	},
 {{/if}}
 });
-{{/if}}
 
 export const client: AppRouterClient = {{#if (eq backend "self")}}globalThis.$client ?? {{/if}}createORPCClient(link);
 
@@ -1986,21 +1952,14 @@ export function createQueryClient() {
 
 {{/unless}}
 export const link = new RPCLink({
-	{{#if (eq backend "self")}}
-	url: () => {
-		if (typeof window === "undefined") {
-			throw new Error("This link is not allowed on the server side.");
-		}
-
-		return \`\${window.location.origin}/rpc\`;
-	},
-	{{else}}
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.PUBLIC_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.PUBLIC_SERVER_URL),
 {{else}}
-	url: \`\${ENV.PUBLIC_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.PUBLIC_SERVER_URL,
 {{/if}}
-	{{/if}}
+{{/unless}}
+	url: "/rpc",
 	{{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {
@@ -14603,8 +14562,7 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14623,11 +14581,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14755,8 +14709,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/node";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/node";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14842,11 +14795,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14857,13 +14806,13 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 app.use(async (req, res, next) => {
 	const rpcResult = await rpcHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (rpcResult.matched) return;
 
 	const apiResult = await apiHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (apiResult.matched) return;
 
@@ -14900,9 +14849,9 @@ import { appRouter, type AppRouter } from "@{{projectName}}/api/routers/index";
 
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fastify";
+import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14932,7 +14881,9 @@ const baseCorsConfig = {
 };
 
 {{#if (eq api "orpc")}}
+const requestLimit = new RequestLimitHandlerPlugin({ maxBodySize: 1024 * 1024 });
 const rpcHandler = new RPCHandler(appRouter, {
+	plugins: [requestLimit],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14941,11 +14892,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [requestLimit, apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14953,14 +14900,10 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	],
 });
 
-const fastify = Fastify({
-	logger: true,
-});
-{{else}}
-const fastify = Fastify({
-	logger: true,
-});
 {{/if}}
+const fastify = Fastify({
+	logger: true,
+});
 
 fastify.register(fastifyCors, baseCorsConfig);
 {{#if (eq auth "clerk")}}
@@ -14997,7 +14940,7 @@ fastify.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", async (request
 {{/if}}
 {{#if (eq api "orpc")}}
 fastify.register(async (rpcApp) => {
-	// Fully utilize oRPC features by letting oRPC parse the request body.
+	rpcApp.removeAllContentTypeParsers();
 	rpcApp.addContentTypeParser("*", (_, _payload, done) => {
 		done(null, undefined);
 	});
@@ -15013,7 +14956,7 @@ fastify.register(async (rpcApp) => {
 		}
 	});
 
-	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference/*", async (request, reply) => {
+	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference*", async (request, reply) => {
 		const { matched } = await apiHandler.handle(request, reply, {
 			context: await createContext({{#if (eq auth "clerk")}}request{{else}}request.headers{{/if}}),
 			prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
@@ -15097,8 +15040,7 @@ fastify.listen({ port: 3000{{#if (or (eq serverDeploy "docker") (eq serverDeploy
   ["backend/server/hono/src/index.ts.hbs", `{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}import { desktopOrigins, ENV } from "./env.server";{{else}}import { ENV } from "./env.server";{{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
@@ -15178,11 +15120,7 @@ app.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", (c) => {
 {{/if}}
 {{#if (eq api "orpc")}}
 export const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -15199,11 +15137,11 @@ export const rpcHandler = new RPCHandler(appRouter, {
 });
 
 app.use("/*", async (c, next) => {
-	const context = await createContext({ context: c });
+	const context = () => createContext({ context: c });
 
 	const rpcResult = await rpcHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: context,
+		context,
 	});
 
 	if (rpcResult.matched) {
@@ -15212,7 +15150,7 @@ app.use("/*", async (c, next) => {
 
 	const apiResult = await apiHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: context,
+		context,
 	});
 
 	if (apiResult.matched) {
@@ -35655,4 +35593,4 @@ export default function Success() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 531;
+export const TEMPLATE_COUNT = 532;

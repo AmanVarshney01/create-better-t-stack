@@ -7,15 +7,17 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 {{> getServerUrlSpaces}}
 
 export default defineNuxtPlugin(() => {
-  const requestURL = useRequestURL();
   const config = useRuntimeConfig();
   const serverUrl =
     (import.meta.server && config.serverUrl) || config.public.serverUrl;
-  const resolvedServerUrl = {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}getServerUrl(serverUrl){{else}}serverUrl.replace(/\/$/, ""){{/if}};
-  const rpcUrl = new URL(`${resolvedServerUrl}/rpc`, requestURL.origin).href;
 
   const rpcLink = new RPCLink({
-    url: rpcUrl,
+    {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
+    origin: getServerUrl(serverUrl),
+    {{else}}
+    origin: new URL(serverUrl, useRequestURL().origin).href,
+    {{/if}}
+    url: "/rpc",
     headers: import.meta.server ? useRequestHeaders(["cookie"]) : {},
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {

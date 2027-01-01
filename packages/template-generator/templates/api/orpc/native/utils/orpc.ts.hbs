@@ -19,31 +19,20 @@ export const queryClient = new QueryClient({
 	}),
 });
 
-async function expoFetch(request: Request, init?: RequestInit) {
-	const { fetch } = await import("expo/fetch");
-
-	return fetch(request.url, {
-		body: await request.blob(),
-		headers: request.headers,
-		method: request.method,
-		signal: request.signal,
-		...init,
-	});
-}
-
 export const link = new RPCLink({
+	origin: ENV.EXPO_PUBLIC_SERVER_URL,
 {{#if (eq backend "self")}}
 {{#if (or (includes frontend "next") (includes frontend "tanstack-start"))}}
-	url: `${ENV.EXPO_PUBLIC_SERVER_URL}/api/rpc`,
+	url: "/api/rpc",
 {{else}}
-	url: `${ENV.EXPO_PUBLIC_SERVER_URL}/rpc`,
+	url: "/rpc",
 {{/if}}
 {{else}}
-	url: `${ENV.EXPO_PUBLIC_SERVER_URL}{{apiPrefix webDeploy serverDeploy}}/rpc`,
+	url: "{{apiPrefix webDeploy serverDeploy}}/rpc",
 {{/if}}
 {{#if (eq auth "better-auth")}}
-	fetch(request, init) {
-		return expoFetch(request, {
+	fetch(url, init) {
+		return fetch(url, {
 			...init,
 			// Better Auth Expo forwards the session cookie manually on native.
 			credentials: Platform.OS === "web" ? "include" : "omit",
@@ -53,21 +42,14 @@ export const link = new RPCLink({
 		if (Platform.OS === "web") {
 			return {};
 		}
-		const headers = new Map<string, string>();
-		const cookies = await authClient.getCookie();
-		if (cookies) {
-			headers.set("Cookie", cookies);
-		}
-		return Object.fromEntries(headers);
+		const cookie = await authClient.getCookie();
+		return cookie ? { Cookie: cookie } : {};
 	},
 {{else if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
 		return token ? { Authorization: `Bearer ${token}` } : {};
 	},
-	fetch: expoFetch,
-{{else}}
-	fetch: expoFetch,
 {{/if}}
 });
 

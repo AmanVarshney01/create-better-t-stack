@@ -5,7 +5,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 export default defineNuxtPlugin(() => {
   const rpcLink = new RPCLink({
-    url: `${window.location.origin}/rpc`,
+    url: "/rpc",
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {
         return fetch(url, {
