@@ -221,7 +221,14 @@ ${packageManagerRunCmd} dev:setup
 
 Follow the prompts to create a new Convex project and connect it to your application.
 
-Copy environment variables from \`packages/backend/.env.local\` to \`apps/*/.env\`.
+Copy only the public Convex URLs from \`packages/backend/.env.local\` into the matching variables in \`apps/*/.env\`.
+${
+  options.payments === "revenuecat"
+    ? `
+Before starting the dev server, set \`REVENUECAT_API_KEY\`, \`REVENUECAT_PROJECT_ID\` and \`REVENUECAT_WEBHOOK_AUTH\` on the Convex deployment. Follow the commands in \`packages/backend/.env.local\`. Keep these values on the backend.
+`
+    : ""
+}
 ${
   auth === "clerk"
     ? `

@@ -2,13 +2,13 @@ import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
 import { StyleSheet, View } from "react-native";
 
 import { NAV_THEME } from "@/lib/constants";
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 import { useColorScheme } from "@/lib/use-color-scheme";
 
 export function Paywall() {
   const { colorScheme } = useColorScheme();
   const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -18,14 +18,9 @@ export function Paywall() {
             Premium
           </ExpoUIText>
           <ExpoUIText textStyle=\{{ color: theme.text, fontSize: 13 }} style=\{{ opacity: 0.7 }}>
-            {!isRevenueCatConfigured
-              ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-              : isPro
-                ? "You're Premium. Thanks for your support!"
-                : "Unlock all features."}
+            {description}
           </ExpoUIText>
-          {isRevenueCatConfigured &&
-            !isPro &&
+          {showActions &&
             packages.map((pack) => (
               <Button
                 key={pack.identifier}
@@ -33,7 +28,7 @@ export function Paywall() {
                 disabled={isBusy} onPress={() => purchase(pack)}
               />
             ))}
-          {isRevenueCatConfigured && !isPro && (
+          {showActions && (
             <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
           )}
         </Column>

@@ -85,7 +85,10 @@ export function processPaymentsDeps(vfs: VirtualFileSystem, config: ProjectConfi
       addPackageDependency({
         vfs,
         packagePath: nativePath,
-        dependencies: ["react-native-purchases"],
+        dependencies:
+          backend === "convex" && config.auth !== "none"
+            ? ["react-native-purchases", "convex-revenuecat"]
+            : ["react-native-purchases"],
       });
     }
 

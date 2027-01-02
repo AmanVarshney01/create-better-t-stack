@@ -200,7 +200,10 @@ export async function displayPostInstallInstructions(
       "   (this will guide you through Convex project setup)",
     )}\n`;
 
-    output += `${pc.cyan(`${stepCounter++}.`)} Copy environment variables from\n${pc.white(
+    if (config.payments === "revenuecat") {
+      output += `${pc.cyan(`${stepCounter++}.`)} Set the Convex secrets under RevenueCat Payments Setup below.\n`;
+    }
+    output += `${pc.cyan(`${stepCounter++}.`)} Copy only the public Convex URLs from\n${pc.white(
       "   packages/backend/.env.local",
     )} to ${pc.white("apps/*/.env")}\n`;
     output += `${pc.cyan(`${stepCounter++}.`)} ${runCmd} dev\n\n`;
@@ -726,10 +729,12 @@ function getRevenueCatInstructions(backend: Backend, packageManager: string) {
     const cmd = packageManager === "npm" ? "npx" : packageManager;
     return (
       `${base}\n` +
-      `${pc.cyan("•")} Set the webhook secret (min 32 chars) from ${pc.white("packages/backend")}:\n` +
+      `${pc.cyan("•")} Set the secret V2 key, project ID, and webhook secret from ${pc.white("packages/backend")}:\n` +
       `${pc.white("   cd packages/backend")}\n` +
+      `${pc.white(`   ${cmd} convex env set REVENUECAT_API_KEY`)}\n` +
+      `${pc.white(`   ${cmd} convex env set REVENUECAT_PROJECT_ID`)}\n` +
       `${pc.white(`   ${cmd} convex env set REVENUECAT_WEBHOOK_AUTH "$(openssl rand -base64 32)"`)}\n` +
-      `${pc.cyan("•")} Add a RevenueCat webhook for ${pc.white("https://<your-convex-site-url>/webhooks/revenuecat")} with the secret as its Authorization header:\n` +
+      `${pc.cyan("•")} Add a RevenueCat webhook for ${pc.white("https://<your-deployment>.convex.site/webhooks/revenuecat")} with the secret as its Authorization header:\n` +
       `${pc.white(`   ${cmd} convex env get REVENUECAT_WEBHOOK_AUTH`)}`
     );
   }

@@ -1,23 +1,19 @@
 import { View } from "react-native";
 import { Button, Card } from "heroui-native";
 
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <Card variant="secondary" className="mb-4 p-4">
       <Card.Title className="mb-2">Premium</Card.Title>
       <Card.Description>
-        {!isRevenueCatConfigured
-          ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-          : isPro
-            ? "You're Premium. Thanks for your support!"
-            : "Unlock all features."}
+        {description}
       </Card.Description>
 
-      {isRevenueCatConfigured && !isPro && (
+      {showActions && (
         <View className="mt-4 gap-3">
           {packages.map((pack) => (
             <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>

@@ -1,6 +1,6 @@
 {
   "name": "create-better-t-stack",
-  "version": "3.49.8",
+  "version": "3.50.0",
   "description": "A modern CLI tool for scaffolding end-to-end type-safe TypeScript projects with best practices and customizable configurations",
   "keywords": [
     "better-auth",
@@ -75,7 +75,6 @@
     "@clack/core": "^1.6.0",
     "@clack/prompts": "^1.9.0",
     "@modelcontextprotocol/server": "2.6.0",
-    "@orpc/server": "^1.17.4",
     "better-result": "^3.0.1",
     "consola": "^3.4.2",
     "env-paths": "^4.0.0",
@@ -95,6 +94,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.6.0",
+    "@orpc/client": "^2.0.1",
     "@playwright/test": "1.66.1",
     "@types/bun": "^1.5.0",
     "@types/fs-extra": "^11.0.4",

@@ -366,12 +366,26 @@ function buildConvexBackendVars(
   }
 
   if (payments === "revenuecat") {
-    vars.push({
-      key: "REVENUECAT_WEBHOOK_AUTH",
-      value: "",
-      condition: true,
-      comment: "Shared secret for RevenueCat webhook authentication (min 32 characters)",
-    });
+    vars.push(
+      {
+        key: "REVENUECAT_API_KEY",
+        value: "",
+        condition: true,
+        comment: "Secret V2 key, Convex only",
+      },
+      {
+        key: "REVENUECAT_PROJECT_ID",
+        value: "",
+        condition: true,
+        comment: "RevenueCat project ID",
+      },
+      {
+        key: "REVENUECAT_WEBHOOK_AUTH",
+        value: "",
+        condition: true,
+        comment: "Webhook authorization header",
+      },
+    );
   }
 
   return vars;
@@ -435,8 +449,10 @@ ${needsConvexSiteUrl ? `# npx convex env set CONVEX_SITE_URL ${CONVEX_SITE_URL_P
 
   if (payments === "revenuecat") {
     commentBlocks += `# Set RevenueCat environment variables
+# npx convex env set REVENUECAT_API_KEY
+# npx convex env set REVENUECAT_PROJECT_ID
 # npx convex env set REVENUECAT_WEBHOOK_AUTH "$(openssl rand -base64 32)"
-# Create a RevenueCat webhook at https://<your-convex-site-url>/webhooks/revenuecat
+# Create a RevenueCat webhook at https://<your-deployment>.convex.site/webhooks/revenuecat
 # Set its Authorization header to the value from: npx convex env get REVENUECAT_WEBHOOK_AUTH
 
 `;

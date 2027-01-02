@@ -1,23 +1,19 @@
 import { Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Premium</Text>
       <Text style={styles.muted}>
-        {!isRevenueCatConfigured
-          ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-          : isPro
-            ? "You're Premium. Thanks for your support!"
-            : "Unlock all features."}
+        {description}
       </Text>
 
-      {isRevenueCatConfigured && !isPro && (
+      {showActions && (
         <>
           {packages.map((pack) => (
             <Pressable key={pack.identifier} style={styles.button} disabled={isBusy} onPress={() => purchase(pack)}>

@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { RPCLink } from "@orpc/client/fetch";
 import { execa } from "execa";
 import fs from "fs-extra";
 import { z } from "zod";
@@ -250,18 +251,31 @@ export async function bootAndValidateStartAuthRuntime(
     killDescendants: true,
     env: { ...process.env, BETTER_AUTH_URL: origin, HOST: "127.0.0.1", PORT: String(port) },
   });
+  const link = new RPCLink<{ cookie: string }>({
+    origin,
+    url: "/api/rpc",
+    headers: ({ context }) => ({ cookie: context.cookie }),
+  });
   const rpc = (procedure: string, cookie = "") =>
-    fetch(`${origin}/api/rpc/${procedure}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify({ json: null }),
-      signal: AbortSignal.timeout(5000),
-    });
+    link.call([procedure], undefined, { context: { cookie }, signal: AbortSignal.timeout(5000) });
 
   try {
     expect((await fetchWhenReady(`${origin}/`))?.status).toBe(200);
-    expect(await (await rpc("healthCheck")).json()).toEqual({ json: "OK" });
-    expect((await rpc("privateData")).status).toBe(401);
+    expect(await rpc("healthCheck")).toBe("OK");
+    await expect(rpc("privateData")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      cause: { response: { status: 401 } },
+    });
+
+    const reference = "/api/rpc/api-reference";
+    const spec = await fetch(`${origin}${reference}/spec.json`);
+    expect(await spec.json()).toMatchObject({
+      servers: [{ url: reference }],
+      paths: { "/healthCheck": { post: expect.any(Object) } },
+    });
+    const health = await fetch(`${origin}${reference}/healthCheck`, { method: "POST" });
+    expect(await health.json()).toBe("OK");
+
     const signup = await fetch(`${origin}/api/auth/sign-up/email`, {
       method: "POST",
       headers: { "content-type": "application/json", origin },
@@ -283,8 +297,13 @@ export async function bootAndValidateStartAuthRuntime(
       signal: AbortSignal.timeout(5000),
     });
     expect(await session.json()).toMatchObject({ user: { email: "generated@example.test" } });
-    expect((await rpc("privateData", cookie)).status).toBe(200);
-    expect((await rpc("privateData")).status).toBe(401);
+    expect(await rpc("privateData", cookie)).toMatchObject({
+      user: { email: "generated@example.test" },
+    });
+    await expect(rpc("privateData")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      cause: { response: { status: 401 } },
+    });
 
     // Todo CRUD and persistence are verified by the local live runner.
   } catch (error) {

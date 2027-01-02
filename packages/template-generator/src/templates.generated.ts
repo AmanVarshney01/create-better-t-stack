@@ -874,8 +874,7 @@ export type Context = Awaited<ReturnType<typeof createContext>>;
 `],
   ["api/orpc/fullstack/astro/src/pages/rpc/[...rest].ts.hbs", `import type { APIRoute } from "astro";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -890,11 +889,7 @@ const handler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-  plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-    }),
-  ],
+  plugins: [apiReference],
   interceptors: [
     onError((error) => {
       console.error(error);
@@ -925,8 +920,7 @@ export const ALL: APIRoute = async ({ request }) => {
   ["api/orpc/fullstack/next/src/app/api/rpc/[[...rest]]/route.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { NextRequest } from "next/server";
@@ -939,11 +933,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -952,15 +942,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handleRequest(req: NextRequest) {
+	const context = await createContext(req);
 	const rpcResult = await rpcHandler.handle(req, {
 		prefix: "/api/rpc",
-		context: await createContext(req),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(req, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext(req),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -979,7 +970,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 export default defineNuxtPlugin(() => {
   const rpcLink = new RPCLink({
-    url: \`\${window.location.origin}/rpc\`,
+    url: "/rpc",
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {
         return fetch(url, {
@@ -1040,10 +1031,9 @@ export default defineNuxtPlugin(() => {
 `],
   ["api/orpc/fullstack/nuxt/server/routes/rpc/[...].ts.hbs", `import { RPCHandler } from "@orpc/server/fetch";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { BatchHandlerPlugin } from "@orpc/server/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { createContext } from "@{{projectName}}/api/context";
 {{#if (eq webDeploy "cloudflare")}}
@@ -1060,11 +1050,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-  plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-    }),
-  ],
+  plugins: [apiReference],
   interceptors: [
     onError((error) => {
       console.error(error);
@@ -1102,10 +1088,9 @@ export default defineEventHandler(async (event) => {
   ["api/orpc/fullstack/solid/src/routes/rpc/[...rest].ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import type { APIHandler } from "filesystem-routing/api";
 
 const rpcHandler = new RPCHandler(appRouter, {
@@ -1117,11 +1102,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1213,8 +1194,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 import { ENV } from "../../../env.server";
 {{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { RequestHandler } from "@sveltejs/kit";
@@ -1228,11 +1208,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1273,8 +1249,7 @@ export const DELETE = handle;
   ["api/orpc/fullstack/tanstack-start/src/routes/api/rpc/$.ts.hbs", `import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createFileRoute } from "@tanstack/react-router";
@@ -1288,11 +1263,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -1301,15 +1272,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 async function handle({ request }: { request: Request }) {
+	const context = await createContext({ req: request });
 	const rpcResult = await rpcHandler.handle(request, {
 		prefix: "/api/rpc",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (rpcResult.response) return rpcResult.response;
 
 	const apiResult = await apiHandler.handle(request, {
 		prefix: "/api/rpc/api-reference",
-		context: await createContext({ req: request }),
+		context,
 	});
 	if (apiResult.response) return apiResult.response;
 
@@ -1349,31 +1321,20 @@ export const queryClient = new QueryClient({
 	}),
 });
 
-async function expoFetch(request: Request, init?: RequestInit) {
-	const { fetch } = await import("expo/fetch");
-
-	return fetch(request.url, {
-		body: await request.blob(),
-		headers: request.headers,
-		method: request.method,
-		signal: request.signal,
-		...init,
-	});
-}
-
 export const link = new RPCLink({
+	origin: ENV.EXPO_PUBLIC_SERVER_URL,
 {{#if (eq backend "self")}}
 {{#if (or (includes frontend "next") (includes frontend "tanstack-start"))}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}/api/rpc\`,
+	url: "/api/rpc",
 {{else}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}/rpc\`,
+	url: "/rpc",
 {{/if}}
 {{else}}
-	url: \`\${ENV.EXPO_PUBLIC_SERVER_URL}{{apiPrefix webDeploy serverDeploy}}/rpc\`,
+	url: "{{apiPrefix webDeploy serverDeploy}}/rpc",
 {{/if}}
 {{#if (eq auth "better-auth")}}
-	fetch(request, init) {
-		return expoFetch(request, {
+	fetch(url, init) {
+		return fetch(url, {
 			...init,
 			// Better Auth Expo forwards the session cookie manually on native.
 			credentials: Platform.OS === "web" ? "include" : "omit",
@@ -1383,21 +1344,14 @@ export const link = new RPCLink({
 		if (Platform.OS === "web") {
 			return {};
 		}
-		const headers = new Map<string, string>();
-		const cookies = await authClient.getCookie();
-		if (cookies) {
-			headers.set("Cookie", cookies);
-		}
-		return Object.fromEntries(headers);
+		const cookie = await authClient.getCookie();
+		return cookie ? { Cookie: cookie } : {};
 	},
 {{else if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
 		return token ? { Authorization: \`Bearer \${token}\` } : {};
 	},
-	fetch: expoFetch,
-{{else}}
-	fetch: expoFetch,
 {{/if}}
 });
 
@@ -1508,6 +1462,26 @@ const requireAuth = o.middleware(async ({ context, next }) => {
 export const protectedProcedure = publicProcedure.use(requireAuth);
 {{/if}}
 `],
+  ["api/orpc/server/src/openapi.ts.hbs", `import { OpenAPIGenerator } from "@orpc/openapi";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
+import { ZodToJsonSchemaConverter } from "@orpc/zod";
+import { appRouter } from "./routers/index";
+
+const generator = new OpenAPIGenerator({
+  converters: [new ZodToJsonSchemaConverter()],
+});
+
+export const apiReference = new OpenAPIReferenceHandlerPlugin({
+  provider: "scalar",
+  spec: ({ prefix }) =>
+    generator.generate(appRouter, {
+      base: {
+        info: { title: "{{projectName}}", version: "1.0.0" },
+        servers: [{ url: prefix ?? "/" }],
+      },
+    }),
+});
+`],
   ["api/orpc/server/src/routers/index.ts.hbs", `{{#if (eq api "orpc")}}
 import { {{#if (or (eq auth "better-auth") (eq auth "clerk"))}}protectedProcedure, {{/if}}publicProcedure } from "../index";
 import type { RouterClient } from "@orpc/server";
@@ -1589,8 +1563,7 @@ import { RPCLink } from "@orpc/client/fetch";
 
 {{#if (eq backend "self")}}
 export const link = new RPCLink({
-  // Lazy: this module is imported during SSR where window does not exist
-  url: () => \`\${window.location.origin}/rpc\`,
+  url: "/rpc",
 });
 {{else}}
 import { ENV } from "../env{{#if (eq webDeploy "cloudflare")}}.public{{/if}}";
@@ -1599,10 +1572,11 @@ import { ENV } from "../env{{#if (eq webDeploy "cloudflare")}}.public{{/if}}";
 
 export const link = new RPCLink({
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-  url: \`\${getServerUrl(ENV.PUBLIC_SERVER_URL)}/rpc\`,
+  origin: getServerUrl(ENV.PUBLIC_SERVER_URL),
 {{else}}
-  url: \`\${ENV.PUBLIC_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+  origin: ENV.PUBLIC_SERVER_URL,
 {{/if}}
+  url: "/rpc",
 {{#if (eq auth "better-auth")}}
   fetch(url, options) {
     return fetch(url, {
@@ -1625,15 +1599,17 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 {{> getServerUrlSpaces}}
 
 export default defineNuxtPlugin(() => {
-  const requestURL = useRequestURL();
   const config = useRuntimeConfig();
   const serverUrl =
     (import.meta.server && config.serverUrl) || config.public.serverUrl;
-  const resolvedServerUrl = {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}getServerUrl(serverUrl){{else}}serverUrl.replace(/\\/$/, ""){{/if}};
-  const rpcUrl = new URL(\`\${resolvedServerUrl}/rpc\`, requestURL.origin).href;
 
   const rpcLink = new RPCLink({
-    url: rpcUrl,
+    {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
+    origin: getServerUrl(serverUrl),
+    {{else}}
+    origin: new URL(serverUrl, useRequestURL().origin).href,
+    {{/if}}
+    url: "/rpc",
     headers: import.meta.server ? useRequestHeaders(["cookie"]) : {},
     {{#if (eq auth "better-auth")}}
     fetch(url, options) {
@@ -1786,8 +1762,8 @@ const getORPCClient = createIsomorphicFn()
 		}),
 	)
 	.client((): RouterClient<typeof appRouter> => {
-			const link = new RPCLink({
-			url: \`\${window.location.origin}/api/rpc\`,
+		const link = new RPCLink({
+			url: "/api/rpc",
 {{#if (eq auth "better-auth")}}
 			fetch(url, options) {
 				return fetch(url, {
@@ -1805,10 +1781,11 @@ export const client: RouterClient<typeof appRouter> = getORPCClient();
 {{else if (includes frontend "tanstack-start")}}
 const link = new RPCLink({
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{#if (eq auth "clerk")}}
 	headers: async () => {
 		const token = await getClerkAuthToken();
@@ -1829,19 +1806,22 @@ export const client: AppRouterClient = createORPCClient(link);
 {{else}}
 export const link = new RPCLink({
 {{#if (and (eq backend "self") (includes frontend "next"))}}
-	url: \`\${typeof window !== "undefined" ? window.location.origin : "http://localhost:3001"}/api/rpc\`,
+	origin: typeof window === "undefined" ? "http://localhost:3001" : undefined,
+	url: "/api/rpc",
 {{else if (includes frontend "next")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!)}/rpc\`,
+	origin: getServerUrl(process.env.NEXT_PUBLIC_SERVER_URL!),
 {{else}}
-	url: \`\${process.env.NEXT_PUBLIC_SERVER_URL!.replace(/\\/$/, "")}/rpc\`,
+	origin: process.env.NEXT_PUBLIC_SERVER_URL!,
 {{/if}}
+	url: "/rpc",
 {{else}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
+	url: "/rpc",
 {{/if}}
 {{#if (eq auth "clerk")}}
 	headers: async () => {
@@ -1876,7 +1856,7 @@ export const link = new RPCLink({
 		}
 
 		const { headers } = await import("next/headers")
-		return Object.fromEntries(await headers())
+		return headers()
 	},
 {{/if}}
 {{/if}}
@@ -1908,33 +1888,20 @@ declare global {
 	var $client: AppRouterClient | undefined;
 }
 
-const link = new RPCLink({
-	url: () => {
-    if (import.meta.env.SSR) {
-      throw new Error("RPCLink is not available on the server.");
-    }
-
-		return \`\${window.location.origin}/rpc\`;
-	},
-{{#if (eq auth "better-auth")}}
-	fetch(url, options) {
-		return fetch(url, {
-			...options,
-			credentials: "include",
-		});
-	},
-{{/if}}
-});
 {{else}}
 {{> getServerUrl}}
+{{/if}}
 
 const link = new RPCLink({
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.VITE_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.VITE_SERVER_URL),
 {{else}}
-	url: \`\${ENV.VITE_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.VITE_SERVER_URL,
 {{/if}}
 	headers: () => getRequestEvent()?.request.headers ?? {},
+{{/unless}}
+	url: "/rpc",
 {{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {
@@ -1944,7 +1911,6 @@ const link = new RPCLink({
 	},
 {{/if}}
 });
-{{/if}}
 
 export const client: AppRouterClient = {{#if (eq backend "self")}}globalThis.$client ?? {{/if}}createORPCClient(link);
 
@@ -1986,21 +1952,14 @@ export function createQueryClient() {
 
 {{/unless}}
 export const link = new RPCLink({
-	{{#if (eq backend "self")}}
-	url: () => {
-		if (typeof window === "undefined") {
-			throw new Error("This link is not allowed on the server side.");
-		}
-
-		return \`\${window.location.origin}/rpc\`;
-	},
-	{{else}}
+{{#unless (eq backend "self")}}
 {{#if (and (eq webDeploy serverDeploy) (or (eq webDeploy "vercel") (eq webDeploy "docker")))}}
-	url: \`\${getServerUrl(ENV.PUBLIC_SERVER_URL)}/rpc\`,
+	origin: getServerUrl(ENV.PUBLIC_SERVER_URL),
 {{else}}
-	url: \`\${ENV.PUBLIC_SERVER_URL.replace(/\\/$/, "")}/rpc\`,
+	origin: ENV.PUBLIC_SERVER_URL,
 {{/if}}
-	{{/if}}
+{{/unless}}
+	url: "/rpc",
 	{{#if (eq auth "better-auth")}}
 	fetch(url, options) {
 		return fetch(url, {
@@ -2859,9 +2818,6 @@ import { httpAction } from "./_generated/server";
 {{#if (eq payments "polar")}}
 import { polar } from "./polar";
 {{/if}}
-{{#if (eq payments "revenuecat")}}
-import { revenuecat } from "./revenuecat";
-{{/if}}
 
 const http = httpRouter();
 
@@ -2905,10 +2861,6 @@ authComponent.registerRoutes(http, createAuth);
 {{#if (eq payments "polar")}}
 
 polar.registerRoutes(http);
-{{/if}}
-{{#if (eq payments "revenuecat")}}
-
-revenuecat.registerRoutes(http);
 {{/if}}
 
 export default http;
@@ -14337,21 +14289,37 @@ import betterAuth from "@convex-dev/better-auth/convex.config";
 import polar from "@convex-dev/polar/convex.config.js";
 {{/if}}
 {{#if (eq payments "revenuecat")}}
+import { v } from "convex/values";
 import revenuecat from "convex-revenuecat/convex.config";
 {{/if}}
 {{#if (includes examples "ai")}}
 import agent from "@convex-dev/agent/convex.config";
 {{/if}}
 
+{{#if (eq payments "revenuecat")}}
+const app = defineApp({
+  env: {
+    REVENUECAT_API_KEY: v.string(),
+    REVENUECAT_PROJECT_ID: v.string(),
+    REVENUECAT_WEBHOOK_AUTH: v.string(),
+  },
+});
+app.use(revenuecat, {
+  httpPrefix: "/webhooks/",
+  env: {
+    API_KEY: app.env.REVENUECAT_API_KEY,
+    PROJECT_ID: app.env.REVENUECAT_PROJECT_ID,
+    WEBHOOK_AUTH: app.env.REVENUECAT_WEBHOOK_AUTH,
+  },
+});
+{{else}}
 const app = defineApp();
+{{/if}}
 {{#if (eq auth "better-auth")}}
 app.use(betterAuth);
 {{/if}}
 {{#if (eq payments "polar")}}
 app.use(polar);
-{{/if}}
-{{#if (eq payments "revenuecat")}}
-app.use(revenuecat);
 {{/if}}
 {{#if (includes examples "ai")}}
 app.use(agent);
@@ -14502,7 +14470,11 @@ export default defineSchema({
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
+    {{#if (eq payments "revenuecat")}}
+    "dev:setup": "convex init"
+    {{else}}
     "dev:setup": "convex dev --configure --until-success"
+    {{/if}}
   },
   "author": "",
   "license": "ISC",
@@ -14639,8 +14611,7 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14659,11 +14630,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14791,8 +14758,7 @@ import { appRouter } from "@{{projectName}}/api/routers/index";
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/node";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/node";
 import { onError } from "@orpc/server";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14878,11 +14844,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 	],
 });
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14893,13 +14855,13 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 app.use(async (req, res, next) => {
 	const rpcResult = await rpcHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (rpcResult.matched) return;
 
 	const apiResult = await apiHandler.handle(req, res, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: await createContext({ req }),
+		context: () => createContext({ req }),
 	});
 	if (apiResult.matched) return;
 
@@ -14936,9 +14898,9 @@ import { appRouter, type AppRouter } from "@{{projectName}}/api/routers/index";
 
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fastify";
+import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
 import { appRouter } from "@{{projectName}}/api/routers/index";
@@ -14968,7 +14930,9 @@ const baseCorsConfig = {
 };
 
 {{#if (eq api "orpc")}}
+const requestLimit = new RequestLimitHandlerPlugin({ maxBodySize: 1024 * 1024 });
 const rpcHandler = new RPCHandler(appRouter, {
+	plugins: [requestLimit],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14977,11 +14941,7 @@ const rpcHandler = new RPCHandler(appRouter, {
 });
 
 const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [requestLimit, apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -14989,14 +14949,10 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	],
 });
 
-const fastify = Fastify({
-	logger: true,
-});
-{{else}}
-const fastify = Fastify({
-	logger: true,
-});
 {{/if}}
+const fastify = Fastify({
+	logger: true,
+});
 
 fastify.register(fastifyCors, baseCorsConfig);
 {{#if (eq auth "clerk")}}
@@ -15033,7 +14989,7 @@ fastify.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", async (request
 {{/if}}
 {{#if (eq api "orpc")}}
 fastify.register(async (rpcApp) => {
-	// Fully utilize oRPC features by letting oRPC parse the request body.
+	rpcApp.removeAllContentTypeParsers();
 	rpcApp.addContentTypeParser("*", (_, _payload, done) => {
 		done(null, undefined);
 	});
@@ -15049,7 +15005,7 @@ fastify.register(async (rpcApp) => {
 		}
 	});
 
-	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference/*", async (request, reply) => {
+	rpcApp.all("{{apiPrefix webDeploy serverDeploy}}/api-reference*", async (request, reply) => {
 		const { matched } = await apiHandler.handle(request, reply, {
 			context: await createContext({{#if (eq auth "clerk")}}request{{else}}request.headers{{/if}}),
 			prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
@@ -15133,8 +15089,7 @@ fastify.listen({ port: 3000{{#if (or (eq serverDeploy "docker") (eq serverDeploy
   ["backend/server/hono/src/index.ts.hbs", `{{#if (and (ne backend "self") (or (includes addons "electrobun") (includes addons "tauri")))}}import { desktopOrigins, ENV } from "./env.server";{{else}}import { ENV } from "./env.server";{{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { apiReference } from "@{{projectName}}/api/openapi";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createContext } from "@{{projectName}}/api/context";
@@ -15214,11 +15169,7 @@ app.get("{{apiPrefix webDeploy serverDeploy}}/polar/success", (c) => {
 {{/if}}
 {{#if (eq api "orpc")}}
 export const apiHandler = new OpenAPIHandler(appRouter, {
-	plugins: [
-		new OpenAPIReferencePlugin({
-			schemaConverters: [new ZodToJsonSchemaConverter()],
-		}),
-	],
+	plugins: [apiReference],
 	interceptors: [
 		onError((error) => {
 			console.error(error);
@@ -15235,11 +15186,11 @@ export const rpcHandler = new RPCHandler(appRouter, {
 });
 
 app.use("/*", async (c, next) => {
-	const context = await createContext({ context: c });
+	const context = () => createContext({ context: c });
 
 	const rpcResult = await rpcHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/rpc",
-		context: context,
+		context,
 	});
 
 	if (rpcResult.matched) {
@@ -15248,7 +15199,7 @@ app.use("/*", async (c, next) => {
 
 	const apiResult = await apiHandler.handle(c.req.raw, {
 		prefix: "{{apiPrefix webDeploy serverDeploy}}/api-reference",
-		context: context,
+		context,
 	});
 
 	if (apiResult.matched) {
@@ -26449,9 +26400,6 @@ import { queryClient } from "@/utils/orpc";
 import { NAV_THEME } from "@/lib/constants";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { StyleSheet } from "react-native";
-{{#if (and (eq payments "revenuecat") (or (eq auth "better-auth") (eq auth "clerk")))}}
-import { RevenueCatUserSync } from "@/lib/revenuecat";
-{{/if}}
 
 const LIGHT_THEME = {
   ...DefaultTheme,
@@ -26499,15 +26447,9 @@ export default function RootLayout() {
 
   return (
     <>
-{{#if (and (eq payments "revenuecat") (eq auth "better-auth"))}}
-      <RevenueCatUserSync />
-{{/if}}
       {{#if (eq backend "convex")}}
         {{#if (eq auth "clerk")}}
           <ClerkProvider tokenCache={tokenCache} publishableKey={ENV.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}>
-{{#if (eq payments "revenuecat")}}
-            <RevenueCatUserSync />
-{{/if}}
             <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
@@ -26549,9 +26491,6 @@ export default function RootLayout() {
       {{else}}
         {{#if (eq auth "clerk")}}
           <ClerkProvider tokenCache={tokenCache} publishableKey={ENV.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}>
-{{#if (eq payments "revenuecat")}}
-            <RevenueCatUserSync />
-{{/if}}
             {{#unless (eq api "none")}}
               <ClerkApiAuthBridge />
               <QueryClientProvider client={queryClient}>
@@ -27749,9 +27688,6 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
 import { StatusBar } from "expo-status-bar";
-{{#if (and (eq payments "revenuecat") (or (eq auth "better-auth") (eq auth "clerk")))}}
-import { RevenueCatUserSync } from "@/lib/revenuecat";
-{{/if}}
 
 export const unstable_settings = {
   anchor: "(drawer)",
@@ -27783,19 +27719,12 @@ export default function RootLayout() {
   const { theme } = useUnistyles();
 
   return (
-{{#if (and (eq payments "revenuecat") (eq auth "better-auth"))}}
-    <>
-      <RevenueCatUserSync />
-{{/if}}
     {{#if (eq backend "convex")}}
     {{#if (eq auth "clerk")}}
     <ClerkProvider
       tokenCache={tokenCache}
       publishableKey={ENV.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}
     >
-{{#if (eq payments "revenuecat")}}
-      <RevenueCatUserSync />
-{{/if}}
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
         <GestureHandlerRootView style=\\{{ flex: 1 }}>
           <Stack
@@ -27870,9 +27799,6 @@ export default function RootLayout() {
         tokenCache={tokenCache}
         publishableKey={ENV.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}
       >
-{{#if (eq payments "revenuecat")}}
-        <RevenueCatUserSync />
-{{/if}}
         {{#unless (eq api "none")}}
         <ClerkApiAuthBridge />
         <QueryClientProvider client={queryClient}>
@@ -27966,9 +27892,6 @@ export default function RootLayout() {
         {{/unless}}
       {{/if}}
     {{/if}}
-{{#if (and (eq payments "revenuecat") (eq auth "better-auth"))}}
-    </>
-{{/if}}
   );
 }
 `],
@@ -29251,9 +29174,6 @@ import { HeroUINativeProvider } from "heroui-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { AppThemeProvider } from "@/contexts/app-theme-context";
-{{#if (and (eq payments "revenuecat") (or (eq auth "better-auth") (eq auth "clerk")))}}
-import { RevenueCatUserSync } from "@/lib/revenuecat";
-{{/if}}
 
 {{#if (eq api "trpc")}}
   import { queryClient } from "@/utils/trpc";
@@ -29290,10 +29210,6 @@ function ClerkApiAuthBridge() {
 
 function StackLayout() {
   return (
-{{#if (and (eq payments "revenuecat") (or (eq auth "better-auth") (eq auth "clerk")))}}
-    <>
-      <RevenueCatUserSync />
-{{/if}}
     <Stack screenOptions=\\{{}}>
       <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
       {{#if (eq auth "clerk")}}
@@ -29301,9 +29217,6 @@ function StackLayout() {
       {{/if}}
       <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
     </Stack>
-{{#if (and (eq payments "revenuecat") (or (eq auth "better-auth") (eq auth "clerk")))}}
-    </>
-{{/if}}
   );
 }
 
@@ -35750,40 +35663,56 @@ export default function Success() {
 	{/if}
 </div>
 `],
-  ["payments/revenuecat/convex/backend/convex/revenuecat.ts.hbs", `import { RevenueCat } from "convex-revenuecat";
+  ["payments/revenuecat/convex/backend/convex/revenuecat.ts.hbs", `import { RevenueCat, vCustomer } from "convex-revenuecat";
+import { v } from "convex/values";
 
 import { components } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
 
-export const revenuecat = new RevenueCat(components.revenuecat, {
-  REVENUECAT_WEBHOOK_AUTH: process.env.REVENUECAT_WEBHOOK_AUTH,
+const revenuecat = new RevenueCat(components.revenuecat);
+
+export const customer = query({
+  args: {},
+  returns: v.union(v.object({ appUserId: v.string(), customer: v.union(vCustomer, v.null()) }), v.null()),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const appUserId = identity.subject;
+    return { appUserId, customer: await revenuecat.getCustomer(ctx, { appUserId }) };
+  },
 });
-{{#if (or (eq auth "better-auth") (eq auth "clerk"))}}
 
-// Resolves the signed-in user from the auth token subject, which the app passes to Purchases.logIn
-export const { hasEntitlement, isSubscriber, getActiveSubscriptions } = revenuecat.api();
-{{/if}}
-`],
-  ["payments/revenuecat/convex/http/convex/http.ts.hbs", `import { httpRouter } from "convex/server";
+export const hasEntitlement = query({
+  args: { entitlementId: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { entitlementId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+    return revenuecat.hasEntitlement(ctx, { appUserId: identity.subject, entitlementId });
+  },
+});
 
-import { revenuecat } from "./revenuecat";
-
-const http = httpRouter();
-
-revenuecat.registerRoutes(http);
-
-export default http;
+export const refreshPurchases = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not signed in");
+    return revenuecat.refresh(ctx, { appUserId: identity.subject });
+  },
+});
 `],
   ["payments/revenuecat/native/bare/components/paywall.tsx.hbs", `import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
 import { StyleSheet, View } from "react-native";
 
 import { NAV_THEME } from "@/lib/constants";
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 import { useColorScheme } from "@/lib/use-color-scheme";
 
 export function Paywall() {
   const { colorScheme } = useColorScheme();
   const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -35793,14 +35722,9 @@ export function Paywall() {
             Premium
           </ExpoUIText>
           <ExpoUIText textStyle=\\{{ color: theme.text, fontSize: 13 }} style=\\{{ opacity: 0.7 }}>
-            {!isRevenueCatConfigured
-              ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-              : isPro
-                ? "You're Premium. Thanks for your support!"
-                : "Unlock all features."}
+            {description}
           </ExpoUIText>
-          {isRevenueCatConfigured &&
-            !isPro &&
+          {showActions &&
             packages.map((pack) => (
               <Button
                 key={pack.identifier}
@@ -35808,7 +35732,7 @@ export function Paywall() {
                 disabled={isBusy} onPress={() => purchase(pack)}
               />
             ))}
-          {isRevenueCatConfigured && !isPro && (
+          {showActions && (
             <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
           )}
         </Column>
@@ -35826,16 +35750,19 @@ const styles = StyleSheet.create({
   },
 });
 `],
-  ["payments/revenuecat/native/base/lib/revenuecat.ts.hbs", `import { useEffect, useState } from "react";
+  ["payments/revenuecat/native/base/lib/revenuecat.ts.hbs", `import { useEffect, useRef, useState } from "react";
 import { Alert, Platform } from "react-native";
 import Purchases, { type CustomerInfo, type PurchasesError, type PurchasesPackage } from "react-native-purchases";
-{{#if (eq auth "clerk")}}
+{{#if (and (eq backend "convex") (ne auth "none"))}}
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useRevenueCat } from "convex-revenuecat/react";
+import { api } from "@{{projectName}}/backend/convex/_generated/api";
+{{else if (eq auth "clerk")}}
 import { useAuth } from "@clerk/expo";
-{{/if}}
-
-{{#if (eq auth "better-auth")}}
+{{else if (eq auth "better-auth")}}
 import { authClient } from "@/lib/auth-client";
 {{/if}}
+
 import { ENV } from "../src/env";
 
 const apiKey = Platform.select({
@@ -35846,64 +35773,29 @@ const apiKey = Platform.select({
 function configure() {
   if (!apiKey) return false;
   try {
-    // Expo Go only accepts Test Store keys; store keys need a development build
     Purchases.configure({ apiKey });
     return true;
-  } catch {
+  } catch (error) {
+    console.warn("RevenueCat configuration failed", error);
     return false;
   }
 }
 
-export const isRevenueCatConfigured = configure();
+const configured = configure();
+{{#if (ne auth "none")}}
 
-export function usePaywall() {
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
-
-  useEffect(() => {
-    if (!isRevenueCatConfigured) return;
-    Purchases.getOfferings()
-      .then((offerings) => setPackages(offerings.current?.availablePackages ?? []))
-      .catch(console.warn);
-    Purchases.getCustomerInfo().then(setCustomerInfo).catch(console.warn);
-    Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
-    return () => {
-      Purchases.removeCustomerInfoUpdateListener(setCustomerInfo);
-    };
-  }, []);
-
-  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
-
-  async function purchase(pack: PurchasesPackage) {
-    setIsBusy(true);
-    try {
-      await Purchases.purchasePackage(pack);
-    } catch (error) {
-      const { userCancelled, message } = error as PurchasesError;
-      if (!userCancelled) Alert.alert("Purchase failed", message);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  async function restore() {
-    setIsBusy(true);
-    try {
-      await Purchases.restorePurchases();
-    } catch (error) {
-      Alert.alert("Restore failed", (error as PurchasesError).message);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  return { isPro, packages, purchase, restore, isBusy };
-}
-{{#if (or (eq auth "better-auth") (eq auth "clerk"))}}
-
-// Uses the auth user id as the RevenueCat app user id, so webhook events match the signed-in user
-export function RevenueCatUserSync() {
+function useBillingUser() {
+{{#if (eq backend "convex")}}
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const account = useQuery(api.revenuecat.customer, configured && isAuthenticated ? {} : "skip");
+  const userId = !configured || isLoading ? undefined : isAuthenticated ? account?.appUserId : null;
+  const ready = useRevenueCat(Purchases, {
+    userId,
+    customer: account?.customer,
+    refresh: useMutation(api.revenuecat.refreshPurchases),
+  });
+  return { userId, ready };
+{{else}}
 {{#if (eq auth "better-auth")}}
   const { data: session, isPending } = authClient.useSession();
   const userId = isPending ? undefined : (session?.user.id ?? null);
@@ -35911,40 +35803,117 @@ export function RevenueCatUserSync() {
   const { isLoaded, userId: clerkUserId } = useAuth();
   const userId = isLoaded ? (clerkUserId ?? null) : undefined;
 {{/if}}
-
+  const [syncedId, setSyncedId] = useState<string>();
   useEffect(() => {
-    if (!isRevenueCatConfigured || userId === undefined) return;
-    const sync = async () => {
-      if (userId) await Purchases.logIn(userId);
-      else if (!(await Purchases.isAnonymous())) await Purchases.logOut();
-    };
+    if (!configured || userId === undefined) return;
+    let current = true;
+    async function sync() {
+      if (userId) {
+        await Purchases.logIn(userId);
+        if (current) setSyncedId(userId);
+      } else if (!(await Purchases.isAnonymous())) {
+        await Purchases.logOut();
+      }
+    }
     sync().catch(console.warn);
+    return () => {
+      current = false;
+      setSyncedId(undefined);
+    };
   }, [userId]);
-
-  return null;
+  return { userId, ready: !!userId && syncedId === userId };
+{{/if}}
 }
 {{/if}}
+
+export function usePaywall() {
+{{#if (ne auth "none")}}
+  const { userId, ready } = useBillingUser();
+{{else}}
+  const ready = configured;
+{{/if}}
+  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    Purchases.getOfferings()
+      .then((offerings) => {
+        if (current) setPackages(offerings.current?.availablePackages ?? []);
+      })
+      .catch(console.warn);
+    Purchases.getCustomerInfo().then((info) => {
+      if (current) setCustomerInfo(info);
+    }).catch(console.warn);
+    Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
+    return () => {
+      current = false;
+      Purchases.removeCustomerInfoUpdateListener(setCustomerInfo);
+      setPackages([]);
+      setCustomerInfo(null);
+    };
+  }, [ready]);
+
+  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+  const description = !configured
+    ? "Set the RevenueCat public SDK key in apps/native/.env. Expo Go needs a Test Store key."
+{{#if (ne auth "none")}}
+    : userId === null
+      ? "Sign in to manage your subscription."
+    : !ready
+      ? "Connecting to RevenueCat…"
+{{/if}}
+    : isPro
+      ? "You're Premium. Thanks for your support!"
+      : "Unlock all features.";
+
+  async function runPurchase(pack?: PurchasesPackage) {
+    if (!ready || inFlight.current) return;
+    inFlight.current = true;
+    setIsBusy(true);
+    try {
+      const info = pack
+        ? (await Purchases.purchasePackage(pack)).customerInfo
+        : await Purchases.restorePurchases();
+      setCustomerInfo(info);
+    } catch (error) {
+      const { userCancelled, message } = error as PurchasesError;
+      if (!userCancelled) Alert.alert(pack ? "Purchase failed" : "Restore failed", message);
+    } finally {
+      inFlight.current = false;
+      setIsBusy(false);
+    }
+  }
+
+  return {
+    description,
+    showActions: ready && !isPro,
+    packages,
+    purchase: (pack: PurchasesPackage) => runPurchase(pack),
+    restore: () => runPurchase(),
+    isBusy,
+  };
+}
 `],
   ["payments/revenuecat/native/unistyles/components/paywall.tsx.hbs", `import { Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Premium</Text>
       <Text style={styles.muted}>
-        {!isRevenueCatConfigured
-          ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-          : isPro
-            ? "You're Premium. Thanks for your support!"
-            : "Unlock all features."}
+        {description}
       </Text>
 
-      {isRevenueCatConfigured && !isPro && (
+      {showActions && (
         <>
           {packages.map((pack) => (
             <Pressable key={pack.identifier} style={styles.button} disabled={isBusy} onPress={() => purchase(pack)}>
@@ -36003,23 +35972,19 @@ const styles = StyleSheet.create((theme) => ({
   ["payments/revenuecat/native/uniwind/components/paywall.tsx.hbs", `import { View } from "react-native";
 import { Button, Card } from "heroui-native";
 
-import { isRevenueCatConfigured, usePaywall } from "@/lib/revenuecat";
+import { usePaywall } from "@/lib/revenuecat";
 
 export function Paywall() {
-  const { isPro, packages, purchase, restore, isBusy } = usePaywall();
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
 
   return (
     <Card variant="secondary" className="mb-4 p-4">
       <Card.Title className="mb-2">Premium</Card.Title>
       <Card.Description>
-        {!isRevenueCatConfigured
-          ? "Add your RevenueCat API keys to apps/native/.env. Expo Go needs a Test Store key."
-          : isPro
-            ? "You're Premium. Thanks for your support!"
-            : "Unlock all features."}
+        {description}
       </Card.Description>
 
-      {isRevenueCatConfigured && !isPro && (
+      {showActions && (
         <View className="mt-4 gap-3">
           {packages.map((pack) => (
             <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>

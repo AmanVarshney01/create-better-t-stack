@@ -1,7 +1,6 @@
 import { getAllJsonSchemas } from "@better-t-stack/types/json-schema";
-import { os } from "@orpc/server";
 import { Result } from "better-result";
-import { createCli, type TrpcCli, type TrpcCliMeta } from "trpc-cli";
+import { createCli, os as command, type TrpcCli } from "trpc-cli";
 import z from "zod";
 
 import { historyHandler } from "./commands/history";
@@ -106,8 +105,6 @@ const CreateVirtualInputSchema = ProjectConfigSchema.omit({
 
 export type SchemaName = z.infer<typeof SchemaNameSchema>;
 
-const command = os.$meta<TrpcCliMeta>({});
-
 function getCliSchemaJson(): unknown {
   return createCli({
     router,
@@ -130,7 +127,7 @@ export function getSchemaResult(name: SchemaName) {
   return schemas[name];
 }
 
-export const router = os.router({
+export const router = command.router({
   create: command
     .meta({
       description: "Create a new Better-T-Stack project",
@@ -235,13 +232,16 @@ export const router = os.router({
     .handler(({ input }) => getSchemaResult(input.name)),
   sponsors: command
     .meta({ description: "Show Better-T-Stack sponsors" })
-    .handler(() => showSponsorsCommand()),
+    .input(z.object({}))
+    .handler(showSponsorsCommand),
   docs: command
     .meta({ description: "Open Better-T-Stack documentation" })
-    .handler(() => openDocsCommand()),
+    .input(z.object({}))
+    .handler(openDocsCommand),
   builder: command
     .meta({ description: "Open the web-based stack builder" })
-    .handler(() => openBuilderCommand()),
+    .input(z.object({}))
+    .handler(openBuilderCommand),
   add: command
     .meta({
       description: "Add addons or a workspace package to an existing Better-T-Stack project",

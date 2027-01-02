@@ -10,20 +10,36 @@ export async function processPaymentsTemplates(
 ): Promise<void> {
   if (!config.payments || config.payments === "none") return;
 
+  if (config.payments === "revenuecat") {
+    const native = config.frontend.find((f) => f.startsWith("native-"));
+    if (!native) return;
+    for (const variant of ["base", native.slice("native-".length)]) {
+      processTemplatesFromPrefix(
+        vfs,
+        templates,
+        `payments/revenuecat/native/${variant}`,
+        "apps/native",
+        config,
+      );
+    }
+    if (config.backend === "convex" && config.auth !== "none") {
+      processTemplatesFromPrefix(
+        vfs,
+        templates,
+        "payments/revenuecat/convex/backend",
+        "packages/backend",
+        config,
+      );
+    }
+    return;
+  }
+
   const hasReactWeb = config.frontend.some((f) =>
     ["tanstack-router", "react-router", "tanstack-start", "next"].includes(f),
   );
   const hasNuxtWeb = config.frontend.includes("nuxt");
   const hasSvelteWeb = config.frontend.includes("svelte");
   const hasSolidWeb = config.frontend.includes("solid");
-
-  const nativeVariant = config.frontend.includes("native-bare")
-    ? "bare"
-    : config.frontend.includes("native-uniwind")
-      ? "uniwind"
-      : config.frontend.includes("native-unistyles")
-        ? "unistyles"
-        : null;
 
   if (config.backend === "convex") {
     processTemplatesFromPrefix(
@@ -33,17 +49,7 @@ export async function processPaymentsTemplates(
       "packages/backend",
       config,
     );
-
-    // Better Auth's http.ts registers payment webhooks; other setups need the provider's own router
-    if (config.auth !== "better-auth") {
-      processTemplatesFromPrefix(
-        vfs,
-        templates,
-        `payments/${config.payments}/convex/http`,
-        "packages/backend",
-        config,
-      );
-    }
+    return;
   } else if (config.backend !== "none") {
     processTemplatesFromPrefix(
       vfs,
@@ -53,25 +59,6 @@ export async function processPaymentsTemplates(
       config,
     );
   }
-
-  if (nativeVariant) {
-    processTemplatesFromPrefix(
-      vfs,
-      templates,
-      `payments/${config.payments}/native/base`,
-      "apps/native",
-      config,
-    );
-    processTemplatesFromPrefix(
-      vfs,
-      templates,
-      `payments/${config.payments}/native/${nativeVariant}`,
-      "apps/native",
-      config,
-    );
-  }
-
-  if (config.backend === "convex") return;
 
   if (hasReactWeb) {
     const reactFramework = config.frontend.find((f) =>

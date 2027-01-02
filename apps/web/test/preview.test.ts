@@ -19,8 +19,9 @@ import type { router } from "../src/server/router";
 
 const client: RouterClient<typeof router> = createORPCClient(
   new RPCLink({
-    url: "http://localhost/api/rpc",
-    fetch: (request, init) => POST(new Request(request, init)),
+    origin: "http://localhost",
+    url: "/api/rpc",
+    fetch: (url, init) => POST(new Request(url, init)),
   }),
 );
 
