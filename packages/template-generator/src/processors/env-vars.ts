@@ -187,6 +187,7 @@ function buildNativeVars(
   frontend: string[],
   backend: ProjectConfig["backend"],
   auth: ProjectConfig["auth"],
+  payments: ProjectConfig["payments"],
 ): EnvVariable[] {
   const hasAstro = frontend.includes("astro");
   const hasSvelte = frontend.includes("svelte");
@@ -230,6 +231,26 @@ function buildNativeVars(
       value: CONVEX_SITE_URL_PLACEHOLDER,
       condition: true,
     });
+  }
+
+  if (payments === "revenuecat") {
+    vars.push(
+      {
+        key: "EXPO_PUBLIC_REVENUECAT_IOS_KEY",
+        value: "",
+        condition: true,
+      },
+      {
+        key: "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY",
+        value: "",
+        condition: true,
+      },
+      {
+        key: "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID",
+        value: "pro",
+        condition: true,
+      },
+    );
   }
 
   return vars;
@@ -344,6 +365,29 @@ function buildConvexBackendVars(
     );
   }
 
+  if (payments === "revenuecat") {
+    vars.push(
+      {
+        key: "REVENUECAT_API_KEY",
+        value: "",
+        condition: true,
+        comment: "Secret V2 key, Convex only",
+      },
+      {
+        key: "REVENUECAT_PROJECT_ID",
+        value: "",
+        condition: true,
+        comment: "RevenueCat project ID",
+      },
+      {
+        key: "REVENUECAT_WEBHOOK_AUTH",
+        value: "",
+        condition: true,
+        comment: "Webhook authorization header",
+      },
+    );
+  }
+
   return vars;
 }
 
@@ -399,6 +443,17 @@ ${needsConvexSiteUrl ? `# npx convex env set CONVEX_SITE_URL ${CONVEX_SITE_URL_P
 # Optional: npx convex env set POLAR_SERVER production
 # Create a Polar webhook at https://<your-convex-site-url>/polar/events
 # Enable: product.created, product.updated, subscription.created, subscription.updated
+
+`;
+  }
+
+  if (payments === "revenuecat") {
+    commentBlocks += `# Set RevenueCat environment variables
+# npx convex env set REVENUECAT_API_KEY
+# npx convex env set REVENUECAT_PROJECT_ID
+# npx convex env set REVENUECAT_WEBHOOK_AUTH "$(openssl rand -base64 32)"
+# Create a RevenueCat webhook at https://<your-deployment>.convex.site/webhooks/revenuecat
+# Set its Authorization header to the value from: npx convex env get REVENUECAT_WEBHOOK_AUTH
 
 `;
   }
@@ -631,7 +686,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
     const nativeDir = "apps/native";
     if (vfs.directoryExists(nativeDir)) {
       const envPath = `${nativeDir}/.env`;
-      const nativeVars = buildNativeVars(frontend, backend, auth);
+      const nativeVars = buildNativeVars(frontend, backend, auth, payments);
       writeEnvFile(vfs, envPath, nativeVars);
     }
   }

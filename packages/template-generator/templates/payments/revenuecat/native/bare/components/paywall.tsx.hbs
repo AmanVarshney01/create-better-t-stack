@@ -1,0 +1,47 @@
+import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
+import { StyleSheet, View } from "react-native";
+
+import { NAV_THEME } from "@/lib/constants";
+import { usePaywall } from "@/lib/revenuecat";
+import { useColorScheme } from "@/lib/use-color-scheme";
+
+export function Paywall() {
+  const { colorScheme } = useColorScheme();
+  const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <Host matchContents=\{{ vertical: true }}>
+        <Column spacing={8}>
+          <ExpoUIText textStyle=\{{ color: theme.text, fontSize: 16, fontWeight: "bold" }}>
+            Premium
+          </ExpoUIText>
+          <ExpoUIText textStyle=\{{ color: theme.text, fontSize: 13 }} style=\{{ opacity: 0.7 }}>
+            {description}
+          </ExpoUIText>
+          {showActions &&
+            packages.map((pack) => (
+              <Button
+                key={pack.identifier}
+                label={`${pack.product.title} · ${pack.product.priceString}`}
+                disabled={isBusy} onPress={() => purchase(pack)}
+              />
+            ))}
+          {showActions && (
+            <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
+          )}
+        </Column>
+      </Host>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginBottom: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderRadius: 16,
+  },
+});

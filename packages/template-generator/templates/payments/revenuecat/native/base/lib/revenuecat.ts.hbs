@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import { Alert, Platform } from "react-native";
+import Purchases, { type CustomerInfo, type PurchasesError, type PurchasesPackage } from "react-native-purchases";
+{{#if (and (eq backend "convex") (ne auth "none"))}}
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useRevenueCat } from "convex-revenuecat/react";
+import { api } from "@{{projectName}}/backend/convex/_generated/api";
+{{else if (eq auth "clerk")}}
+import { useAuth } from "@clerk/expo";
+{{else if (eq auth "better-auth")}}
+import { authClient } from "@/lib/auth-client";
+{{/if}}
+
+import { ENV } from "../src/env";
+
+const apiKey = Platform.select({
+  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim(),
+  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?.trim(),
+});
+
+function configure() {
+  if (!apiKey) return false;
+  try {
+    Purchases.configure({ apiKey });
+    return true;
+  } catch (error) {
+    console.warn("RevenueCat configuration failed", error);
+    return false;
+  }
+}
+
+const configured = configure();
+{{#if (ne auth "none")}}
+
+function useBillingUser() {
+{{#if (eq backend "convex")}}
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const account = useQuery(api.revenuecat.customer, configured && isAuthenticated ? {} : "skip");
+  const userId = !configured || isLoading ? undefined : isAuthenticated ? account?.appUserId : null;
+  const ready = useRevenueCat(Purchases, {
+    userId,
+    customer: account?.customer,
+    refresh: useMutation(api.revenuecat.refreshPurchases),
+  });
+  return { userId, ready };
+{{else}}
+{{#if (eq auth "better-auth")}}
+  const { data: session, isPending } = authClient.useSession();
+  const userId = isPending ? undefined : (session?.user.id ?? null);
+{{else}}
+  const { isLoaded, userId: clerkUserId } = useAuth();
+  const userId = isLoaded ? (clerkUserId ?? null) : undefined;
+{{/if}}
+  const [syncedId, setSyncedId] = useState<string>();
+  useEffect(() => {
+    if (!configured || userId === undefined) return;
+    let current = true;
+    async function sync() {
+      if (userId) {
+        await Purchases.logIn(userId);
+        if (current) setSyncedId(userId);
+      } else if (!(await Purchases.isAnonymous())) {
+        await Purchases.logOut();
+      }
+    }
+    sync().catch(console.warn);
+    return () => {
+      current = false;
+      setSyncedId(undefined);
+    };
+  }, [userId]);
+  return { userId, ready: !!userId && syncedId === userId };
+{{/if}}
+}
+{{/if}}
+
+export function usePaywall() {
+{{#if (ne auth "none")}}
+  const { userId, ready } = useBillingUser();
+{{else}}
+  const ready = configured;
+{{/if}}
+  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    Purchases.getOfferings()
+      .then((offerings) => {
+        if (current) setPackages(offerings.current?.availablePackages ?? []);
+      })
+      .catch(console.warn);
+    Purchases.getCustomerInfo().then((info) => {
+      if (current) setCustomerInfo(info);
+    }).catch(console.warn);
+    Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
+    return () => {
+      current = false;
+      Purchases.removeCustomerInfoUpdateListener(setCustomerInfo);
+      setPackages([]);
+      setCustomerInfo(null);
+    };
+  }, [ready]);
+
+  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+  const description = !configured
+    ? "Set the RevenueCat public SDK key in apps/native/.env. Expo Go needs a Test Store key."
+{{#if (ne auth "none")}}
+    : userId === null
+      ? "Sign in to manage your subscription."
+    : !ready
+      ? "Connecting to RevenueCat…"
+{{/if}}
+    : isPro
+      ? "You're Premium. Thanks for your support!"
+      : "Unlock all features.";
+
+  async function runPurchase(pack?: PurchasesPackage) {
+    if (!ready || inFlight.current) return;
+    inFlight.current = true;
+    setIsBusy(true);
+    try {
+      const info = pack
+        ? (await Purchases.purchasePackage(pack)).customerInfo
+        : await Purchases.restorePurchases();
+      setCustomerInfo(info);
+    } catch (error) {
+      const { userCancelled, message } = error as PurchasesError;
+      if (!userCancelled) Alert.alert(pack ? "Purchase failed" : "Restore failed", message);
+    } finally {
+      inFlight.current = false;
+      setIsBusy(false);
+    }
+  }
+
+  return {
+    description,
+    showActions: ready && !isPro,
+    packages,
+    purchase: (pack: PurchasesPackage) => runPurchase(pack),
+    restore: () => runPurchase(),
+    isBusy,
+  };
+}

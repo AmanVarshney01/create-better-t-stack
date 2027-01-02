@@ -1,0 +1,32 @@
+import { View } from "react-native";
+import { Button, Card } from "heroui-native";
+
+import { usePaywall } from "@/lib/revenuecat";
+
+export function Paywall() {
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <Card variant="secondary" className="mb-4 p-4">
+      <Card.Title className="mb-2">Premium</Card.Title>
+      <Card.Description>
+        {description}
+      </Card.Description>
+
+      {showActions && (
+        <View className="mt-4 gap-3">
+          {packages.map((pack) => (
+            <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>
+              <Button.Label>
+                {pack.product.title} · {pack.product.priceString}
+              </Button.Label>
+            </Button>
+          ))}
+          <Button variant="ghost" isDisabled={isBusy} onPress={restore}>
+            <Button.Label>Restore purchases</Button.Label>
+          </Button>
+        </View>
+      )}
+    </Card>
+  );
+}

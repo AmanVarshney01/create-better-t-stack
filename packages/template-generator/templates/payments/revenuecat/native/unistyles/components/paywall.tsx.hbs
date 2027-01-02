@@ -1,0 +1,70 @@
+import { Pressable, Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+
+import { usePaywall } from "@/lib/revenuecat";
+
+export function Paywall() {
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Premium</Text>
+      <Text style={styles.muted}>
+        {description}
+      </Text>
+
+      {showActions && (
+        <>
+          {packages.map((pack) => (
+            <Pressable key={pack.identifier} style={styles.button} disabled={isBusy} onPress={() => purchase(pack)}>
+              <Text style={styles.buttonText}>
+                {pack.product.title} · {pack.product.priceString}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable style={styles.secondary} disabled={isBusy} onPress={restore}>
+            <Text style={styles.secondaryText}>Restore purchases</Text>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  card: {
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+  },
+  title: {
+    fontSize: theme.fontSize.lg,
+    fontWeight: "600",
+    color: theme.colors.foreground,
+  },
+  muted: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.mutedForeground,
+  },
+  button: {
+    alignItems: "center",
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.spacing.sm,
+    backgroundColor: theme.colors.primary,
+  },
+  buttonText: {
+    fontSize: theme.fontSize.base,
+    fontWeight: "600",
+    color: theme.colors.primaryForeground,
+  },
+  secondary: {
+    alignItems: "center",
+    paddingVertical: theme.spacing.sm,
+  },
+  secondaryText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.mutedForeground,
+  },
+}));

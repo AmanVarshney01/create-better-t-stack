@@ -53,6 +53,23 @@ describe("builder preview over oRPC", () => {
     });
   }
 
+  test("keeps RevenueCat in shared native stacks and clears it when native is removed", async () => {
+    const { stack } = applyStackUpdate(DEFAULT_STACK, {
+      nativeFrontend: ["native-bare"],
+      payments: "revenuecat",
+    });
+    const shared = await loadStackParams(Promise.resolve(new URL(generateStackSharingUrl(stack))));
+    expect(shared.payments).toBe("revenuecat");
+    expect(generateStackCommand(shared)).toContain("--payments revenuecat");
+    const preview = await client.preview(shared);
+    const output = files(preview.root);
+    expect(output.has("apps/native/components/paywall.tsx")).toBe(true);
+    expect(output.has("apps/web/components/paywall.tsx")).toBe(false);
+
+    const web = applyStackUpdate(shared, { nativeFrontend: ["none"] }).stack;
+    expect(web.payments).toBe("none");
+  });
+
   test("normalizes project names consistently and uses the folder basename", async () => {
     for (const projectName of ["My App", "apps/My App"]) {
       const input = StackStateSchema.parse({ ...DEFAULT_STACK, projectName });

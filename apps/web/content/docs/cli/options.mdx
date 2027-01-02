@@ -320,12 +320,29 @@ Payments provider:
 
 - `none`: No payments integration
 - `polar`: Polar payments integration
+- `revenuecat`: RevenueCat in-app subscriptions for native apps
 
 ```bash
 create-better-t-stack --payments polar --auth better-auth
+create-better-t-stack --payments revenuecat --frontend native-uniwind
 ```
 
-**Note:** Polar payments requires Better-Auth authentication.
+Polar requires Better Auth. RevenueCat requires a native frontend and a backend, and works with any auth option.
+
+For RevenueCat, set the public SDK keys in `apps/native/.env` and match `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` to your entitlement (default `pro`). Use a [Test Store key in Expo Go](https://www.revenuecat.com/docs/getting-started/installation/expo) or a development build for real store purchases. The Expo templates use [RevenueCat SDK 11 for CocoaPods](https://www.revenuecat.com/docs/sdk-guides/react-native-cocoapods-to-spm-migration#expo-apps).
+
+With Better Auth or Clerk, the paywall waits for the signed-in account to sync. Without authentication, RevenueCat assigns an anonymous customer ID.
+
+For [Convex](https://github.com/ramonclaudio/convex-revenuecat), run these commands in `packages/backend` after initializing your Convex deployment. Use a secret V2 API key with read access to customers, subscriptions, entitlements and products. Keep all three values on the backend.
+
+```bash
+npx convex env set REVENUECAT_API_KEY
+npx convex env set REVENUECAT_PROJECT_ID
+npx convex env set REVENUECAT_WEBHOOK_AUTH "$(openssl rand -base64 32)"
+npx convex dev
+```
+
+In RevenueCat, add a webhook for `https://<your-deployment>.convex.site/webhooks/revenuecat`. Set the Authorization header to the value of `REVENUECAT_WEBHOOK_AUTH`. For authenticated apps, check access in server functions using the signed-in identity before returning paid content.
 
 ## Addons
 

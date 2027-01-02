@@ -6174,6 +6174,9 @@ import { NAV_THEME } from "@/lib/constants";
 import { authClient } from "@/lib/auth-client";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { queryClient, orpc } from "@/utils/orpc";
@@ -6361,6 +6364,10 @@ return (
         <SignUp />
       </>
       )}
+
+      {{#if (eq payments "revenuecat")}}
+      <Paywall />
+      {{/if}}
     </View>
   </ScrollView>
 </Container>
@@ -6964,6 +6971,9 @@ import { StyleSheet } from "react-native-unistyles";
 import { Container } from "@/components/container";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { queryClient, orpc } from "@/utils/orpc";
@@ -7111,6 +7121,10 @@ export default function Home() {
               <SignUp />
             </>
           )}
+
+          {{#if (eq payments "revenuecat")}}
+          <Paywall />
+          {{/if}}
         </View>
       </ScrollView>
     </Container>
@@ -7705,6 +7719,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Card, Chip, useThemeColor } from "heroui-native";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { queryClient, orpc } from "@/utils/orpc";
@@ -7876,6 +7893,12 @@ return (
     <SignUp />
   </>
   )}
+
+  {{#if (eq payments "revenuecat")}}
+  <View className="mt-6">
+    <Paywall />
+  </View>
+  {{/if}}
 </Container>
 );
 }
@@ -14265,11 +14288,33 @@ import betterAuth from "@convex-dev/better-auth/convex.config";
 {{#if (eq payments "polar")}}
 import polar from "@convex-dev/polar/convex.config.js";
 {{/if}}
+{{#if (eq payments "revenuecat")}}
+import { v } from "convex/values";
+import revenuecat from "convex-revenuecat/convex.config";
+{{/if}}
 {{#if (includes examples "ai")}}
 import agent from "@convex-dev/agent/convex.config";
 {{/if}}
 
+{{#if (eq payments "revenuecat")}}
+const app = defineApp({
+  env: {
+    REVENUECAT_API_KEY: v.string(),
+    REVENUECAT_PROJECT_ID: v.string(),
+    REVENUECAT_WEBHOOK_AUTH: v.string(),
+  },
+});
+app.use(revenuecat, {
+  httpPrefix: "/webhooks/",
+  env: {
+    API_KEY: app.env.REVENUECAT_API_KEY,
+    PROJECT_ID: app.env.REVENUECAT_PROJECT_ID,
+    WEBHOOK_AUTH: app.env.REVENUECAT_WEBHOOK_AUTH,
+  },
+});
+{{else}}
 const app = defineApp();
+{{/if}}
 {{#if (eq auth "better-auth")}}
 app.use(betterAuth);
 {{/if}}
@@ -14425,7 +14470,11 @@ export default defineSchema({
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
+    {{#if (eq payments "revenuecat")}}
+    "dev:setup": "convex init"
+    {{else}}
     "dev:setup": "convex dev --configure --until-success"
+    {{/if}}
   },
   "author": "",
   "license": "ISC",
@@ -26732,6 +26781,9 @@ import { ENV } from "../../src/env";
 import { Container } from "@/components/container";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { NAV_THEME } from "@/lib/constants";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/utils/orpc";
@@ -27061,6 +27113,10 @@ return (
         <SignUp />
       </>
       )}
+      {{/if}}
+
+      {{#if (eq payments "revenuecat")}}
+      <Paywall />
       {{/if}}
     </View>
   </ScrollView>
@@ -28061,6 +28117,9 @@ import { ENV } from "../../src/env";
 {{/if}}
 import { StyleSheet } from "react-native-unistyles";
 import { Container } from "@/components/container";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
@@ -28349,6 +28408,10 @@ export default function Home() {
             <SignUp />
           </>
         )}
+        {{/if}}
+
+        {{#if (eq payments "revenuecat")}}
+        <Paywall />
         {{/if}}
       </ScrollView>
     </Container>
@@ -29465,6 +29528,9 @@ import { api } from "@{{projectName}}/backend/convex/_generated/api";
 import { Ionicons } from "@expo/vector-icons";
 {{/unless}}
 import { Button, Chip, Separator, Spinner, Surface, useThemeColor } from "heroui-native";
+{{#if (eq payments "revenuecat")}}
+import { Paywall } from "@/components/paywall";
+{{/if}}
 
 export default function Home() {
 {{#if (eq api "orpc")}}
@@ -29720,6 +29786,12 @@ return (
     <SignUp />
   </View>
   )}
+  {{/if}}
+
+  {{#if (eq payments "revenuecat")}}
+  <View className="mt-5">
+    <Paywall />
+  </View>
   {{/if}}
 </Container>
 );
@@ -35590,7 +35662,346 @@ export default function Success() {
 		<p>Checkout ID: {checkout_id}</p>
 	{/if}
 </div>
+`],
+  ["payments/revenuecat/convex/backend/convex/revenuecat.ts.hbs", `import { RevenueCat, vCustomer } from "convex-revenuecat";
+import { v } from "convex/values";
+
+import { components } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
+
+const revenuecat = new RevenueCat(components.revenuecat);
+
+export const customer = query({
+  args: {},
+  returns: v.union(v.object({ appUserId: v.string(), customer: v.union(vCustomer, v.null()) }), v.null()),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const appUserId = identity.subject;
+    return { appUserId, customer: await revenuecat.getCustomer(ctx, { appUserId }) };
+  },
+});
+
+export const hasEntitlement = query({
+  args: { entitlementId: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { entitlementId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+    return revenuecat.hasEntitlement(ctx, { appUserId: identity.subject, entitlementId });
+  },
+});
+
+export const refreshPurchases = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not signed in");
+    return revenuecat.refresh(ctx, { appUserId: identity.subject });
+  },
+});
+`],
+  ["payments/revenuecat/native/bare/components/paywall.tsx.hbs", `import { Button, Column, Host, Text as ExpoUIText } from "@expo/ui";
+import { StyleSheet, View } from "react-native";
+
+import { NAV_THEME } from "@/lib/constants";
+import { usePaywall } from "@/lib/revenuecat";
+import { useColorScheme } from "@/lib/use-color-scheme";
+
+export function Paywall() {
+  const { colorScheme } = useColorScheme();
+  const theme = colorScheme === "dark" ? NAV_THEME.dark : NAV_THEME.light;
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <Host matchContents=\\{{ vertical: true }}>
+        <Column spacing={8}>
+          <ExpoUIText textStyle=\\{{ color: theme.text, fontSize: 16, fontWeight: "bold" }}>
+            Premium
+          </ExpoUIText>
+          <ExpoUIText textStyle=\\{{ color: theme.text, fontSize: 13 }} style=\\{{ opacity: 0.7 }}>
+            {description}
+          </ExpoUIText>
+          {showActions &&
+            packages.map((pack) => (
+              <Button
+                key={pack.identifier}
+                label={\`\${pack.product.title} · \${pack.product.priceString}\`}
+                disabled={isBusy} onPress={() => purchase(pack)}
+              />
+            ))}
+          {showActions && (
+            <Button label="Restore purchases" variant="outlined" disabled={isBusy} onPress={restore} />
+          )}
+        </Column>
+      </Host>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginBottom: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderRadius: 16,
+  },
+});
+`],
+  ["payments/revenuecat/native/base/lib/revenuecat.ts.hbs", `import { useEffect, useRef, useState } from "react";
+import { Alert, Platform } from "react-native";
+import Purchases, { type CustomerInfo, type PurchasesError, type PurchasesPackage } from "react-native-purchases";
+{{#if (and (eq backend "convex") (ne auth "none"))}}
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useRevenueCat } from "convex-revenuecat/react";
+import { api } from "@{{projectName}}/backend/convex/_generated/api";
+{{else if (eq auth "clerk")}}
+import { useAuth } from "@clerk/expo";
+{{else if (eq auth "better-auth")}}
+import { authClient } from "@/lib/auth-client";
+{{/if}}
+
+import { ENV } from "../src/env";
+
+const apiKey = Platform.select({
+  ios: ENV.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim(),
+  android: ENV.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?.trim(),
+});
+
+function configure() {
+  if (!apiKey) return false;
+  try {
+    Purchases.configure({ apiKey });
+    return true;
+  } catch (error) {
+    console.warn("RevenueCat configuration failed", error);
+    return false;
+  }
+}
+
+const configured = configure();
+{{#if (ne auth "none")}}
+
+function useBillingUser() {
+{{#if (eq backend "convex")}}
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const account = useQuery(api.revenuecat.customer, configured && isAuthenticated ? {} : "skip");
+  const userId = !configured || isLoading ? undefined : isAuthenticated ? account?.appUserId : null;
+  const ready = useRevenueCat(Purchases, {
+    userId,
+    customer: account?.customer,
+    refresh: useMutation(api.revenuecat.refreshPurchases),
+  });
+  return { userId, ready };
+{{else}}
+{{#if (eq auth "better-auth")}}
+  const { data: session, isPending } = authClient.useSession();
+  const userId = isPending ? undefined : (session?.user.id ?? null);
+{{else}}
+  const { isLoaded, userId: clerkUserId } = useAuth();
+  const userId = isLoaded ? (clerkUserId ?? null) : undefined;
+{{/if}}
+  const [syncedId, setSyncedId] = useState<string>();
+  useEffect(() => {
+    if (!configured || userId === undefined) return;
+    let current = true;
+    async function sync() {
+      if (userId) {
+        await Purchases.logIn(userId);
+        if (current) setSyncedId(userId);
+      } else if (!(await Purchases.isAnonymous())) {
+        await Purchases.logOut();
+      }
+    }
+    sync().catch(console.warn);
+    return () => {
+      current = false;
+      setSyncedId(undefined);
+    };
+  }, [userId]);
+  return { userId, ready: !!userId && syncedId === userId };
+{{/if}}
+}
+{{/if}}
+
+export function usePaywall() {
+{{#if (ne auth "none")}}
+  const { userId, ready } = useBillingUser();
+{{else}}
+  const ready = configured;
+{{/if}}
+  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+  const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    Purchases.getOfferings()
+      .then((offerings) => {
+        if (current) setPackages(offerings.current?.availablePackages ?? []);
+      })
+      .catch(console.warn);
+    Purchases.getCustomerInfo().then((info) => {
+      if (current) setCustomerInfo(info);
+    }).catch(console.warn);
+    Purchases.addCustomerInfoUpdateListener(setCustomerInfo);
+    return () => {
+      current = false;
+      Purchases.removeCustomerInfoUpdateListener(setCustomerInfo);
+      setPackages([]);
+      setCustomerInfo(null);
+    };
+  }, [ready]);
+
+  const isPro = customerInfo?.entitlements.active[ENV.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID] !== undefined;
+  const description = !configured
+    ? "Set the RevenueCat public SDK key in apps/native/.env. Expo Go needs a Test Store key."
+{{#if (ne auth "none")}}
+    : userId === null
+      ? "Sign in to manage your subscription."
+    : !ready
+      ? "Connecting to RevenueCat…"
+{{/if}}
+    : isPro
+      ? "You're Premium. Thanks for your support!"
+      : "Unlock all features.";
+
+  async function runPurchase(pack?: PurchasesPackage) {
+    if (!ready || inFlight.current) return;
+    inFlight.current = true;
+    setIsBusy(true);
+    try {
+      const info = pack
+        ? (await Purchases.purchasePackage(pack)).customerInfo
+        : await Purchases.restorePurchases();
+      setCustomerInfo(info);
+    } catch (error) {
+      const { userCancelled, message } = error as PurchasesError;
+      if (!userCancelled) Alert.alert(pack ? "Purchase failed" : "Restore failed", message);
+    } finally {
+      inFlight.current = false;
+      setIsBusy(false);
+    }
+  }
+
+  return {
+    description,
+    showActions: ready && !isPro,
+    packages,
+    purchase: (pack: PurchasesPackage) => runPurchase(pack),
+    restore: () => runPurchase(),
+    isBusy,
+  };
+}
+`],
+  ["payments/revenuecat/native/unistyles/components/paywall.tsx.hbs", `import { Pressable, Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+
+import { usePaywall } from "@/lib/revenuecat";
+
+export function Paywall() {
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Premium</Text>
+      <Text style={styles.muted}>
+        {description}
+      </Text>
+
+      {showActions && (
+        <>
+          {packages.map((pack) => (
+            <Pressable key={pack.identifier} style={styles.button} disabled={isBusy} onPress={() => purchase(pack)}>
+              <Text style={styles.buttonText}>
+                {pack.product.title} · {pack.product.priceString}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable style={styles.secondary} disabled={isBusy} onPress={restore}>
+            <Text style={styles.secondaryText}>Restore purchases</Text>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  card: {
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+  },
+  title: {
+    fontSize: theme.fontSize.lg,
+    fontWeight: "600",
+    color: theme.colors.foreground,
+  },
+  muted: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.mutedForeground,
+  },
+  button: {
+    alignItems: "center",
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.spacing.sm,
+    backgroundColor: theme.colors.primary,
+  },
+  buttonText: {
+    fontSize: theme.fontSize.base,
+    fontWeight: "600",
+    color: theme.colors.primaryForeground,
+  },
+  secondary: {
+    alignItems: "center",
+    paddingVertical: theme.spacing.sm,
+  },
+  secondaryText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.mutedForeground,
+  },
+}));
+`],
+  ["payments/revenuecat/native/uniwind/components/paywall.tsx.hbs", `import { View } from "react-native";
+import { Button, Card } from "heroui-native";
+
+import { usePaywall } from "@/lib/revenuecat";
+
+export function Paywall() {
+  const { description, showActions, packages, purchase, restore, isBusy } = usePaywall();
+
+  return (
+    <Card variant="secondary" className="mb-4 p-4">
+      <Card.Title className="mb-2">Premium</Card.Title>
+      <Card.Description>
+        {description}
+      </Card.Description>
+
+      {showActions && (
+        <View className="mt-4 gap-3">
+          {packages.map((pack) => (
+            <Button key={pack.identifier} isDisabled={isBusy} onPress={() => purchase(pack)}>
+              <Button.Label>
+                {pack.product.title} · {pack.product.priceString}
+              </Button.Label>
+            </Button>
+          ))}
+          <Button variant="ghost" isDisabled={isBusy} onPress={restore}>
+            <Button.Label>Restore purchases</Button.Label>
+          </Button>
+        </View>
+      )}
+    </Card>
+  );
+}
 `]
 ]);
 
-export const TEMPLATE_COUNT = 532;
+export const TEMPLATE_COUNT = 537;

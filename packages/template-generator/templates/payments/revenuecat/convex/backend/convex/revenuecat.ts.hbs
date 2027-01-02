@@ -1,0 +1,38 @@
+import { RevenueCat, vCustomer } from "convex-revenuecat";
+import { v } from "convex/values";
+
+import { components } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
+
+const revenuecat = new RevenueCat(components.revenuecat);
+
+export const customer = query({
+  args: {},
+  returns: v.union(v.object({ appUserId: v.string(), customer: v.union(vCustomer, v.null()) }), v.null()),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const appUserId = identity.subject;
+    return { appUserId, customer: await revenuecat.getCustomer(ctx, { appUserId }) };
+  },
+});
+
+export const hasEntitlement = query({
+  args: { entitlementId: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { entitlementId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+    return revenuecat.hasEntitlement(ctx, { appUserId: identity.subject, entitlementId });
+  },
+});
+
+export const refreshPurchases = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not signed in");
+    return revenuecat.refresh(ctx, { appUserId: identity.subject });
+  },
+});

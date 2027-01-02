@@ -135,6 +135,7 @@ export const dependencyVersionMap = {
   "@convex-dev/react-query": "^0.1.0",
   "@convex-dev/agent": "^0.7.14",
   "@convex-dev/polar": "^0.10.0",
+  "convex-revenuecat": "^0.4.3",
   "convex-svelte": "^0.15.1",
   "convex-nuxt": "0.1.5",
   "convex-vue": "^0.1.5",
@@ -195,6 +196,8 @@ export const dependencyVersionMap = {
   "@polar-sh/sdk": "^1.9.0",
   "@stripe/react-stripe-js": "^8.0.1",
   "@stripe/stripe-js": "^10.5.1",
+  // Expo uses CocoaPods. RevenueCat 12 requires SwiftPM for iOS.
+  "react-native-purchases": "^11.1.1",
 
   evlog: "^2.41.0",
 } as const;

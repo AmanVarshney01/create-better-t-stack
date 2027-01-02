@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
+    {{#if (eq payments "revenuecat")}}
+    "dev:setup": "convex init"
+    {{else}}
     "dev:setup": "convex dev --configure --until-success"
+    {{/if}}
   },
   "author": "",
   "license": "ISC",

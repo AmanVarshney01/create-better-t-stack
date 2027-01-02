@@ -10,6 +10,30 @@ export async function processPaymentsTemplates(
 ): Promise<void> {
   if (!config.payments || config.payments === "none") return;
 
+  if (config.payments === "revenuecat") {
+    const native = config.frontend.find((f) => f.startsWith("native-"));
+    if (!native) return;
+    for (const variant of ["base", native.slice("native-".length)]) {
+      processTemplatesFromPrefix(
+        vfs,
+        templates,
+        `payments/revenuecat/native/${variant}`,
+        "apps/native",
+        config,
+      );
+    }
+    if (config.backend === "convex" && config.auth !== "none") {
+      processTemplatesFromPrefix(
+        vfs,
+        templates,
+        "payments/revenuecat/convex/backend",
+        "packages/backend",
+        config,
+      );
+    }
+    return;
+  }
+
   const hasReactWeb = config.frontend.some((f) =>
     ["tanstack-router", "react-router", "tanstack-start", "next"].includes(f),
   );
